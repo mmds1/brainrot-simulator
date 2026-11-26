@@ -2536,8 +2536,9 @@ local function playTurn(state: State, unit: Unit)
 	end
 end
 
--- Bolha: o primeiro inimigo vivo que ainda não está numa bolha (luta de 2 lados: pela fila, da frente; Arena: o alvo
--- dele, depois os de perto, depois qualquer um)
+-- Bolha: o primeiro inimigo vivo, com ou sem bolha (luta de 2 lados: pela fila, da frente; Arena: o alvo dele, depois
+-- os de perto, depois qualquer um). 26/11/2026 (pedido do usuário): não pula mais quem já está numa bolha; a bolha nova
+-- estoura a antiga (castBubble)
 local function bubbleFoe(state: State, unit: Unit): Unit?
 	local candidates: { Unit } = {}
 	if state.targetOf then
@@ -2555,7 +2556,7 @@ local function bubbleFoe(state: State, unit: Unit): Unit?
 		candidates = state.sides[other(unit.Side)]
 	end
 	for _, foe in candidates do
-		if foe.Side ~= unit.Side and foe.Alive and foe.Hp > 0 and not (foe :: any).Bubble then
+		if foe.Side ~= unit.Side and foe.Alive and foe.Hp > 0 then
 			return foe
 		end
 	end
@@ -2581,17 +2582,30 @@ castBubble = function(state: State, by: Unit, effect: any): boolean
 		damage, crit = rollDamage(state, by, target, { Multiplier = effect.Multiplier })
 		hurt(target, damage, pierceOf(by, "ShieldPierce"))
 	end
+	-- Já estava numa bolha (26/11/2026, pedido do usuário): a bolha nova estoura a antiga, que tira mais o Bonus DELA ×
+	-- o dano da bolha nova em dano verdadeiro (Pop/PopTrue no evento). Arena: estoura agora, com o Bonus × todo o dano
+	-- levado dentro dela (a bolha nova já conta, pelo hurt)
+	local old = (target :: any).Bubble
+	local popTrue = 0
+	if old then
+		(target :: any).Bubble = nil
+		local base = if old.Until then old.Taken or 0 else damage
+		if target.Alive and target.Hp > 0 and (old.Bonus or 0) > 0 and base > 0 then
+			popTrue = math.max(1, round(old.Bonus * base))
+			hurt(target, popTrue, 1)
+		end
+	end
 	local trapped = target.Alive and target.Hp > 0
 	local bonus = effect.PopBonus or 0
 	if trapped then
 		local bubble: { [string]: any } = { Bonus = bonus, By = by.Key }
 		-- Arena (26/11/2026, pedido do usuário): fica preso por ArenaSeconds e só estoura no fim (playTurn); o turno dele
-		-- vai para a hora do estouro (ResumeAt = o que ele já tinha, se for depois)
+		-- vai para a hora do estouro (ResumeAt = o que ele já tinha, se for depois; bolha em cima de bolha = o da antiga)
 		local arenaSeconds = effect.ArenaSeconds or 0
 		if timed(state) and arenaSeconds > 0 then
 			bubble.Until = worldNow(state) + arenaSeconds
 			bubble.Taken = 0
-			bubble.ResumeAt = target.Next
+			bubble.ResumeAt = if old and old.Until then old.ResumeAt else target.Next
 			target.Next = bubble.Until
 		end
 		(target :: any).Bubble = bubble
@@ -2604,6 +2618,8 @@ castBubble = function(state: State, by: Unit, effect: any): boolean
 		Fx = effect.Fx,
 		Dmg = if damage > 0 then damage else nil,
 		Crit = if crit > 1 then true else nil,
+		Pop = if old then true else nil, -- estourou a bolha que ele já tinha
+		PopTrue = if popTrue > 0 then popTrue else nil, -- extra da bolha antiga em dano verdadeiro (fora de Dmg)
 		Hp = target.Hp,
 		Shield = target.Shield,
 		Trapped = trapped,
@@ -2620,8 +2636,8 @@ castBubble = function(state: State, by: Unit, effect: any): boolean
 			Quiet = true,
 		})
 	end
-	if damage > 0 then
-		stealLife(state, by, damage)
+	if damage + popTrue > 0 then
+		stealLife(state, by, damage + popTrue)
 		onHurt(state, target)
 		checkDown(state, target, by)
 	end
@@ -8892,10 +8908,10 @@ local LIST: { Species } = {
 		Growth = { Hp = 35.4, Atk = 20.8, Spd = 5 },
 		Passive = {
 			Name = "Bolha",
-			Description = "No 1º ataque, em vez de bater, e a cada {1.EveryHitsTaken} golpes que levar, prende o primeiro inimigo numa bolha com {1.Multiplier} do seu ataque: ele fica atordoado até ser atacado. O golpe que estourar a bolha causa mais {1.PopBonus} do dano dele em dano verdadeiro.",
+			Description = "No 1º ataque, em vez de bater, e a cada {1.EveryHitsTaken} golpes que levar, prende o primeiro inimigo numa bolha com {1.Multiplier} do seu ataque: ele fica atordoado até ser atacado. O golpe que estourar a bolha causa mais {1.PopBonus} do dano dele em dano verdadeiro. Bolha em quem já está numa bolha estoura a antiga.",
 			-- Arena (26/11/2026, pedido do usuário): atordoa por ArenaSeconds e só estoura no fim, com PopBonus de TODO o
 			-- dano que ele levou dentro da bolha
-			ArenaDescription = "No 1º ataque, em vez de bater, e a cada {1.EveryHitsTaken} golpes que levar, prende o primeiro inimigo numa bolha com {1.Multiplier} do seu ataque por {1.ArenaSeconds} s: ele fica atordoado. No fim a bolha estoura e causa mais {1.PopBonus} de todo o dano que ele levou dentro dela, em dano verdadeiro.",
+			ArenaDescription = "No 1º ataque, em vez de bater, e a cada {1.EveryHitsTaken} golpes que levar, prende o primeiro inimigo numa bolha com {1.Multiplier} do seu ataque por {1.ArenaSeconds} s: ele fica atordoado. No fim a bolha estoura e causa mais {1.PopBonus} de todo o dano que ele levou dentro dela, em dano verdadeiro. Bolha em quem já está numa bolha estoura a antiga na hora.",
 			Fx = "Bubble",
 			Effects = {
 				{
@@ -8903,7 +8919,7 @@ local LIST: { Species } = {
 					FirstAttack = true,
 					Multiplier = 1,
 					EveryHitsTaken = 4,
-					PopBonus = 0.2,
+					PopBonus = 0.4, -- 26/11/2026: era 0.2 (a bolha agora vai em quem já está preso, pedido do usuário)
 					ArenaSeconds = 5,
 				},
 			},
