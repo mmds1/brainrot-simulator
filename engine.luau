@@ -4820,6 +4820,163 @@ end
 
 return BrawlSkills
 ]=]
+SOURCES["src/shared/Arena/BotFormation.luau"] = [=[
+--[[
+	BotFormation — onde os robôs do PvP põem os brainrots na Arena (26/11/2026, pedido do usuário). Na preparação os
+	robôs ficam em lugares sorteados (BotFormation.shuffle); quando a luta começa (LUTAR ou fim do tempo) o servidor chama
+	BotFormation.arrange e cada robô troca os lugares olhando a formação final dos outros times. A tela já desliza cada
+	brainrot para o lugar novo no "Fight" (ArenaBattleController), como quando o jogador arrasta.
+
+	Regras (etiquetas em Config/BattleTagConfig):
+	  - Meio (lugar 2): o Tank de mais Vida; sem Tank, o AoE de mais Vida; sem nenhum, o de mais Vida.
+	  - Lados (1 e 3): os outros dois, na ordem que dá o melhor confronto com quem está na frente de cada lado
+	    (Layout.opponent): SingleTarget quer pegar AoE (melhor) ou Tank e foge de outro SingleTarget; os outros fogem de
+	    SingleTarget (AoE mais que todos, porque é o alvo preferido dele).
+
+		BotFormation.shuffle(slots)           → embaralha os lugares (no lugar)
+		BotFormation.arrange(teams)           → troca team.Slots de cada time com Bot = true
+		BotFormation.slots(team, side, teams) → os lugares que o robô escolhe (sem mudar nada)
+		BotFormation.line(specs, get?)        → fila da luta por turnos (PvP Solo e Torre): mais tank na frente, mais frágil atrás
+	teams = lado → { Bot: boolean, Units = { { Spec } }, Slots = { índice em Units ou 0, por lugar 1–3 } }
+]]
+
+local Shared = script.Parent.Parent
+local BattleTagConfig = require(Shared.Config.BattleTagConfig)
+local Layout = require(Shared.Events.ArenaBattleLayout)
+
+local BotFormation = {}
+
+local MIDDLE = 2
+local SIDES = { 1, 3 }
+
+local function hp(unit: any): number
+	return unit and unit.Spec and unit.Spec.Stats and unit.Spec.Stats.Hp or 0
+end
+
+local function has(unit: any, tag: string): boolean
+	return unit ~= nil and unit.Spec ~= nil and BattleTagConfig.has(unit.Spec.Species, tag)
+end
+
+-- Quanto vale o brainrot `mine` começar a luta contra `foe` (maior = melhor para o robô)
+local function matchup(mine: any, foe: any): number
+	if not foe then
+		return 0
+	end
+	local foeSingle = has(foe, "SingleTarget")
+	if has(mine, "SingleTarget") then
+		if foeSingle then
+			return -3
+		elseif has(foe, "AoE") then
+			return 3
+		elseif has(foe, "Tank") then
+			return 2
+		end
+		return 0
+	end
+	if foeSingle then
+		return if has(mine, "AoE") then -2 else -1
+	end
+	return 0
+end
+
+-- O brainrot que outro time tem num lugar (nil = vazio)
+local function unitAt(teams: { [string]: any }, side: string, slot: number): any
+	local team = teams[side]
+	local index = team and team.Slots and team.Slots[slot] or 0
+	return if team and index > 0 then team.Units[index] else nil
+end
+
+function BotFormation.shuffle(slots: { number })
+	for index = #slots, 2, -1 do
+		local other = math.random(1, index)
+		slots[index], slots[other] = slots[other], slots[index]
+	end
+end
+
+function BotFormation.slots(team: any, side: string, teams: { [string]: any }): { number }
+	local indices = {}
+	for index in team.Units do
+		table.insert(indices, index)
+	end
+	if #indices == 0 then
+		return { 0, 0, 0 }
+	end
+	-- Meio: Tank de mais Vida, senão AoE de mais Vida, senão o de mais Vida
+	local middle
+	for _, tag in { "Tank", "AoE", "" } do
+		for _, index in indices do
+			local unit = team.Units[index]
+			if (tag == "" or has(unit, tag)) and (not middle or hp(unit) > hp(team.Units[middle])) then
+				middle = index
+			end
+		end
+		if middle then
+			break
+		end
+	end
+	local rest = {}
+	for _, index in indices do
+		if index ~= middle then
+			table.insert(rest, math.random(#rest + 1), index) -- empate = ordem sorteada
+		end
+	end
+	-- Lados: as duas ordens possíveis, fica a de melhor confronto
+	local best, bestScore = nil, -math.huge
+	for _, order in { { rest[1], rest[2] }, { rest[2], rest[1] } } do
+		local score = 0
+		for i, slot in SIDES do
+			local index = order[i]
+			if index then
+				local foeSide, foeSlot = Layout.opponent(side, slot)
+				score += matchup(team.Units[index], unitAt(teams, foeSide, foeSlot))
+			end
+		end
+		if score > bestScore then
+			best, bestScore = order, score
+		end
+	end
+	local slots = { 0, 0, 0 }
+	slots[MIDDLE] = middle
+	for i, slot in SIDES do
+		slots[slot] = best[i] or 0
+	end
+	return slots
+end
+
+-- Fila do PvP Solo (posição 1 = frente, apanha primeiro; 26/11/2026, pedido do usuário): os Tank primeiro, por Vida;
+-- depois os outros, por Vida, e o de menos Vida (o mais "de papel") fica no fim. Ordena no lugar.
+-- get(item) → (espécie, Vida) para listas que não são UnitSpec (inimigos da Torre, 28/11/2026); nil = spec.Species/Stats.Hp
+function BotFormation.line(specs: { any }, get: ((any) -> (string, number))?)
+	local function key(spec: any): (number, number)
+		local species, health
+		if get then
+			species, health = get(spec)
+		else
+			species, health = spec.Species, spec.Stats and spec.Stats.Hp or 0
+		end
+		return if BattleTagConfig.has(species, "Tank") then 1 else 0, health
+	end
+	table.sort(specs, function(a, b)
+		local tankA, hpA = key(a)
+		local tankB, hpB = key(b)
+		if tankA ~= tankB then
+			return tankA > tankB
+		end
+		return hpA > hpB
+	end)
+end
+
+function BotFormation.arrange(teams: { [string]: any })
+	for _, side in Layout.Sides do
+		local team = teams[side]
+		if team and team.Bot then
+			team.Slots = BotFormation.slots(team, side, teams)
+		end
+	end
+end
+
+return BotFormation
+]=]
 SOURCES["src/shared/Brainrot/BattleDamage.luau"] = [=[
 --[[
 	BattleDamage — quanto dano cada lutador causou, recebeu e quanta Vida curou numa luta, contado pelo roteiro do
@@ -5954,6 +6111,559 @@ function PassiveText.describe(
 end
 
 return PassiveText
+]=]
+SOURCES["src/shared/Brainrot/TowerRules.luau"] = [=[
+--[[
+	TowerRules — contas da Torre, iguais no servidor (que luta) e no cliente (que mostra o andar).
+
+		TowerRules.enemies(floor, rebirths?)    → inimigos do andar, na ordem da fila (1 = frente; Tanks na frente por Vida,
+	                                          como os robôs do PvP: BotFormation.line); rebirths do jogador
+		                                          (o Inferno fica mais forte a cada um: TowerConfig.extraStats;
+		                                          chefes mutados: TowerConfig.bossMutation; comuns: commonMutation;
+		                                          3★ por rebirth: TowerConfig.starsByRebirth)
+		TowerRules.power(floor, rebirths?)      → Poder do andar (soma do Poder dos inimigos)
+		TowerRules.chance(myPower, floorPower)  → "Good" | "Even" | "Hard"
+		TowerRules.killAura(nível, tipo?)       → Aura que um inimigo desse nível dá ao cair (tipo "MiniBoss"/"Boss")
+		TowerRules.auraGapShare(meu, inimigo)   → parte dessa Aura que um brainrot do nível `meu` ganha (1, 0.3 ou 0.08)
+
+	Os inimigos são brainrots "de mentira" (nada é salvo). Regras do usuário (24/11/2026; a Torre antiga, com Poder-alvo
+	calibrado, foi descartada): nível = número do andar (Inferno 200), talento de Talent.From a Talent.To da dificuldade, quantos
+	pelo EnemyCount. Andar comum: cada inimigo sorteia raridade (Rarities), estrelas (StarWeights; reta final FinalStarWeights) e tamanho (Sizes ±
+	SizeJitter) pelo andar dentro da dificuldade, com a semente do andar (mesmo resultado em qualquer servidor e na
+	tela); artefatos pelo ArtifactCount/ArtifactRarities, tipo pelo papel da espécie como os robôs do PvP (BattleTagConfig;
+	Inferno: BestArtifacts). Reta final (andares 25–29): Vida e
+	Ataque × 1,25. Mini chefe / chefe: o brainrot normal que ele é com o tamanho e os multiplicadores de
+	TowerConfig.MiniBossScaling / TowerConfig.BossScaling (Inferno: o time do chefe com os do mini chefe, AsMiniBoss).
+]]
+
+local Shared = script.Parent.Parent
+local BrainrotConfig = require(Shared.Config.BrainrotConfig)
+local TowerConfig = require(Shared.Config.TowerConfig)
+local SizeConfig = require(Shared.Config.SizeConfig)
+local ArtifactConfig = require(Shared.Config.ArtifactConfig)
+local BattleTagConfig = require(Shared.Config.BattleTagConfig)
+local BotFormation = require(Shared.Arena.BotFormation)
+local SpeciesConfig = require(Shared.Config.SpeciesConfig)
+local BrainrotStats = require(script.Parent.BrainrotStats)
+local Types = require(Shared.Types)
+
+export type Enemy = {
+	Brainrot: Types.BrainrotData,
+	Stats: BrainrotStats.Stats, -- já com o tamanho e os multiplicadores (chefe, reta final, rebirth)
+	BossName: string?,
+	Kind: string?, -- "MiniBoss" | "Boss" (nil = inimigo comum)
+	Scale: number, -- tamanho do modelo na luta
+	Size: number, -- % de tamanho (balão de stats da luta)
+	-- Efeitos a mais na luta (UnitSpec.ExtraEffects): escudo de chefe da dificuldade (TowerConfig BossShield)
+	ExtraEffects: { any }?,
+}
+
+local TowerRules = {}
+
+-- Quantos inimigos o andar tem (EnemyCount; andar de chefe = 1, o chefe sozinho, ou o time dele)
+function TowerRules.enemyCount(number: number): number
+	local floor = TowerConfig.floor(number)
+	if floor and floor.Boss then
+		return if floor.Boss.Team then #floor.Boss.Team else 1 -- chefe em time (Inferno)
+	end
+	for _, band in TowerConfig.EnemyCount do
+		if number <= band.UpTo then
+			return band.Count
+		end
+	end
+	return TowerConfig.MaxEnemies
+end
+
+-- Andar dentro da dificuldade (1–30)
+local function inStageOf(number: number): number
+	return (number - 1) % TowerConfig.FloorsPerStage + 1
+end
+
+-- 0 no 1º andar da dificuldade, 1 no último antes do chefe (29º)
+local function progressOf(number: number): number
+	local last = TowerConfig.FloorsPerStage - 1
+	return math.clamp((inStageOf(number) - 1) / (last - 1), 0, 1)
+end
+
+-- Peso de um item (From no 1º andar, To no 29º, em linha reta)
+local function weightAt(entry: TowerConfig.Weight, t: number): number
+	return math.max(0, entry.From + (entry.To - entry.From) * t)
+end
+
+-- Talento (%) dos inimigos do andar: Talent.From no 1º andar da dificuldade, Talent.To no 29º e no chefe
+local function talentFor(number: number): number
+	local range = TowerConfig.Stages[TowerConfig.stageOf(number)].Talent
+	return math.floor(range.From + (range.To - range.From) * progressOf(number) + 0.5)
+end
+
+-- Um item da lista de pesos, sorteado com rng
+local function weighted(list: { TowerConfig.Weight }, t: number, rng: Random): TowerConfig.Weight
+	local total = 0
+	for _, entry in list do
+		total += weightAt(entry, t)
+	end
+	local roll = rng:NextNumber() * total
+	for _, entry in list do
+		local weight = weightAt(entry, t)
+		if roll < weight then
+			return entry
+		end
+		roll -= weight
+	end
+	return list[#list]
+end
+
+-- Espécie do inimigo nº index, de raridade `rarity` (sempre a mesma no andar; não repete no andar)
+local function pickSpecies(number: number, index: number, rarity: string, used: { [string]: boolean }): string
+	local pool = TowerConfig.poolOf(TowerConfig.stageOf(number), rarity)
+	if #pool == 0 then
+		return "BobriniCococosini"
+	end
+	local start = Random.new(number * 104729 + index * 7919 + #rarity):NextInteger(1, #pool)
+	for step = 0, #pool - 1 do
+		local candidate = pool[(start + step - 1) % #pool + 1]
+		if not used[candidate] then
+			used[candidate] = true
+			return candidate
+		end
+	end
+	return pool[start]
+end
+
+-- Artefatos que fazem algo na luta, por raridade (o Olho só dá Aura); como o ArtifactConfig.equipRandom
+local usefulByRarity: { [string]: { any } } = {}
+local function usefulOf(rarity: string): { any }
+	local cached = usefulByRarity[rarity]
+	if cached then
+		return cached
+	end
+	local list = {}
+	for _, artifact in ArtifactConfig.List do
+		if artifact.Rarity == rarity and (artifact.Stats ~= nil or (artifact.Effects and #artifact.Effects > 0)) then
+			table.insert(list, artifact)
+		end
+	end
+	usefulByRarity[rarity] = list
+	return list
+end
+
+-- Artefatos sorteados de um inimigo pela dificuldade (ArtifactCount, ArtifactRarities; tipos diferentes); tipo pelo
+-- papel da espécie, com os pesos dos robôs do PvP (BattleTagConfig.artifactWeights; 28/11/2026, pedido do usuário: nada
+-- de artefato de tanque em quem só dá dano). Ordem fixa pelo Id, para a semente dar o mesmo em qualquer lugar.
+-- Fixos da espécie primeiro (BattleTagConfig.fixedArtifacts: MultiHit = Jakalopita, 28/11/2026, pedido do usuário).
+-- Inferno: uma das melhores duplas da espécie (TowerConfig.BestArtifacts), com os fixos no lugar dos que menos combinam
+local function withFixed(pair: { string }, speciesId: string, rarity: string): { string }
+	local fixed = BattleTagConfig.fixedArtifacts(speciesId)
+	if #fixed == 0 then
+		return pair
+	end
+	local weights = BattleTagConfig.artifactWeights(speciesId)
+	local result = {}
+	for _, base in fixed do
+		if #result < #pair and ArtifactConfig.get(`{base}_{rarity}`) then
+			table.insert(result, `{base}_{rarity}`)
+		end
+	end
+	-- O resto da dupla: os que mais combinam com o papel (empate = a ordem da dupla)
+	local rest = {}
+	for index, id in pair do
+		local artifact = ArtifactConfig.get(id)
+		if artifact and not table.find(fixed, artifact.Base) then
+			table.insert(rest, { Id = id, Weight = weights[artifact.Base] or 0, Index = index })
+		end
+	end
+	table.sort(rest, function(a, b)
+		if a.Weight ~= b.Weight then
+			return a.Weight > b.Weight
+		end
+		return a.Index < b.Index
+	end)
+	for _, entry in rest do
+		if #result < #pair then
+			table.insert(result, entry.Id)
+		end
+	end
+	return result
+end
+
+-- Uma das melhores duplas da espécie (TowerConfig.BestArtifacts), com os fixos da espécie; nil = espécie sem dupla.
+-- Também no Abismo (AbyssRules), com os dois artefatos Prismáticos
+function TowerRules.bestArtifacts(speciesId: string, rarity: string, rng: Random): { string }?
+	local best = TowerConfig.BestArtifacts[speciesId]
+	if not best or #best == 0 then
+		return nil
+	end
+	return withFixed(table.clone(best[rng:NextInteger(1, #best)]), speciesId, rarity)
+end
+
+-- `count` artefatos de tipos diferentes, tipo pelo papel da espécie (pesos dos robôs do PvP), fixos primeiro;
+-- rarityOf() dá a raridade de cada um (chamada no começo de cada lugar). Também no Abismo (AbyssRules)
+function TowerRules.pickArtifacts(count: number, rarityOf: () -> string, speciesId: string, rng: Random): { string }
+	local roleWeights = BattleTagConfig.artifactWeights(speciesId)
+	local fixed = BattleTagConfig.fixedArtifacts(speciesId)
+	local ids, bases = {}, {}
+	for slot = 1, math.min(count, #ArtifactConfig.SlotFields) do
+		local rarity = rarityOf()
+		local fixedId = fixed[slot] and `{fixed[slot]}_{rarity}`
+		if fixedId and ArtifactConfig.get(fixedId) then
+			bases[fixed[slot]] = true
+			table.insert(ids, fixedId)
+			continue
+		end
+		local options, byRole, total = {}, {}, 0
+		for _, artifact in usefulOf(rarity) do
+			if not bases[artifact.Base] then
+				table.insert(options, artifact)
+				local weight = roleWeights[artifact.Base] or 0
+				if weight > 0 then
+					table.insert(byRole, { Artifact = artifact, Weight = weight })
+					total += weight
+				end
+			end
+		end
+		local artifact
+		if total > 0 then
+			table.sort(byRole, function(a, b)
+				return a.Artifact.Id < b.Artifact.Id
+			end)
+			local roll = rng:NextNumber() * total
+			for _, entry in byRole do
+				artifact = entry.Artifact
+				roll -= entry.Weight
+				if roll <= 0 then
+					break
+				end
+			end
+		elseif #options > 0 then
+			-- Nenhum tipo do papel nessa raridade: qualquer um que faça algo na luta
+			artifact = options[rng:NextInteger(1, #options)]
+		end
+		if artifact then
+			bases[artifact.Base] = true
+			table.insert(ids, artifact.Id)
+		end
+	end
+	return ids
+end
+
+local function rollArtifacts(stage: TowerConfig.Stage, speciesId: string, rng: Random): { string }
+	local count = math.min(stage.ArtifactCount or 0, #ArtifactConfig.SlotFields)
+	if count <= 0 then
+		return {}
+	end
+	local rarities = stage.ArtifactRarities or { "Common" }
+	if stage.BestArtifacts then
+		local pair = TowerRules.bestArtifacts(speciesId, rarities[#rarities], rng)
+		if pair then
+			return pair
+		end
+	end
+	return TowerRules.pickArtifacts(count, function()
+		return rarities[rng:NextInteger(1, #rarities)]
+	end, speciesId, rng)
+end
+
+-- O brainrot "de mentira" do inimigo nº index do andar
+local function enemyBrainrot(
+	number: number,
+	index: number,
+	speciesId: string,
+	stars: number,
+	size: number,
+	artifacts: { string }
+): Types.BrainrotData
+	local stage = TowerConfig.Stages[TowerConfig.stageOf(number)]
+	local talent = talentFor(number)
+	local brainrot: Types.BrainrotData = {
+		Id = `t{number}e{index}`,
+		Species = speciesId,
+		Level = math.clamp(stage.Level or number, 1, BrainrotConfig.MaxLevel), -- Inferno: 200 em todos
+		Aura = 0,
+		Talents = { Hp = talent, Atk = talent, Spd = talent },
+		TalentMax = { Hp = talent, Atk = talent, Spd = talent },
+		Stars = stars,
+		Passive = speciesId,
+		Locked = false,
+		Slot = 0,
+		HatchedAt = 0,
+	}
+	(brainrot :: any).Size = size -- até SizeConfig.NpcMax (chefe 500%)
+	for slot, id in artifacts do
+		local field = ArtifactConfig.SlotFields[slot]
+		if field and ArtifactConfig.get(id) then
+			(brainrot :: any)[field] = id
+		end
+	end
+	return brainrot
+end
+
+-- Um inimigo do plano do andar
+type Slot = { Species: string, Stars: number, Size: number, Artifacts: { string }, Name: string? }
+type Plan = {
+	Slots: { Slot },
+	Factor: number, -- Vida e Ataque
+	SpeedFactor: number, -- Velocidade
+}
+local plans: { [number]: Plan } = {}
+
+-- Andar da dificuldade onde entra o Guest (um só, sorteado pela dificuldade)
+local function guestFloorOf(stageIndex: number, guest: { Species: string, Floors: { number } }): number
+	return Random.new(stageIndex * 4441 + 7):NextInteger(guest.Floors[1], guest.Floors[2] or guest.Floors[1])
+end
+
+-- Estrelas de um chefe com o TowerConfig.StarCap (Pesadelo para trás: chefe Prismático com 1★)
+local function capStars(stageIndex: number, speciesId: string, stars: number): number
+	local cap = TowerConfig.StarCap
+	local species = SpeciesConfig.get(speciesId)
+	if cap and stageIndex <= cap.UpToStage and species and species.Rarity == cap.Rarity then
+		return math.min(stars, cap.Stars)
+	end
+	return stars
+end
+
+-- Andar comum: raridade, estrelas, tamanho e artefatos sorteados por inimigo; reta final com o bônus
+local function commonPlan(number: number): Plan
+	local stageIndex = TowerConfig.stageOf(number)
+	local stage = TowerConfig.Stages[stageIndex]
+	local count = TowerRules.enemyCount(number)
+	local t = progressOf(number)
+	local rng = Random.new(number * 104729 + 31337)
+	local used = {}
+	local sizes = stage.Sizes
+	local slots: { Slot } = {}
+	-- Reta final (andares 25–29): estrelas próprias (FinalStarWeights), de From no 25º a To no 29º
+	local stretch = TowerConfig.FinalStretch
+	local final = inStageOf(number) >= TowerConfig.FloorsPerStage - stretch.Floors
+	local starList, starT = stage.StarWeights, t
+	-- Com FinalThreeStars (Pesadelo) a reta final sorteia pelo StarWeights (as 1★ ficam) e os 3★ vêm da lista fixa
+	if final and stage.FinalStarWeights and not stage.FinalThreeStars then
+		starList = stage.FinalStarWeights
+		starT = math.clamp(
+			(inStageOf(number) - (TowerConfig.FloorsPerStage - stretch.Floors)) / math.max(1, stretch.Floors - 1),
+			0,
+			1
+		)
+	end
+	for index = 1, count do
+		local rarity = weighted(stage.Rarities, t, rng).Rarity :: string
+		local species = pickSpecies(number, index, rarity, used)
+		local stars = weighted(starList, starT, rng).Stars :: number
+		local middle = sizes.From + (sizes.To - sizes.From) * t
+		local jitter = (rng:NextNumber() * 2 - 1) * TowerConfig.SizeJitter * (sizes.To - sizes.From)
+		local size = math.floor(math.clamp(middle + jitter, sizes.From, sizes.To) + 0.5)
+		table.insert(slots, { Species = species, Stars = stars, Size = size, Artifacts = {} })
+	end
+	-- Quantos 3★ fixos por andar da reta final (FinalThreeStars, Pesadelo, 02/12/2026): sem o sorteio, que podia dar
+	-- três 3★ num andar e nenhum no seguinte. Quem ganha é sorteado num Random à parte (o resto do andar fica igual)
+	local fixedThree = if final then stage.FinalThreeStars else nil
+	if fixedThree then
+		local wanted = fixedThree[inStageOf(number) - (TowerConfig.FloorsPerStage - stretch.Floors) + 1] or 0
+		-- Quem tirou menos que 2★ (Pesadelo: 1★) fica assim; o resto vira 2★ e os 3★ saem dele
+		local order = {}
+		for index, slot in slots do
+			if slot.Stars >= 2 then
+				table.insert(order, index)
+				slot.Stars = 2
+			end
+		end
+		local pick = Random.new(number * 6007 + 17)
+		for index = 1, math.min(wanted, #order) do
+			local chosen = pick:NextInteger(index, #order)
+			order[index], order[chosen] = order[chosen], order[index]
+			slots[order[index]].Stars = 3
+		end
+	end
+	-- Raridade com estrelas demais (TowerConfig.StarCap; Pesadelo para trás: Prismático só com 1★): sorteia a
+	-- raridade de novo entre as outras da dificuldade, num Random à parte (o resto do andar fica igual)
+	local cap = TowerConfig.StarCap
+	if cap and stageIndex <= cap.UpToStage then
+		local others = {}
+		for _, entry in stage.Rarities do
+			if entry.Rarity ~= cap.Rarity then
+				table.insert(others, entry)
+			end
+		end
+		for index, slot in slots do
+			local species = SpeciesConfig.get(slot.Species)
+			if species and species.Rarity == cap.Rarity and slot.Stars > cap.Stars and #others > 0 then
+				local reroll = Random.new(number * 3571 + index * 613 + 5)
+				slot.Species = pickSpecies(number, index, weighted(others, t, reroll).Rarity :: string, used)
+			end
+		end
+	end
+	-- Guest (Pesadelo: a Giraffa Celeste num andar da reta final), no lugar de um deles
+	local guest = stage.Guest
+	if guest and inStageOf(number) == guestFloorOf(stageIndex, guest) and #slots > 0 then
+		slots[rng:NextInteger(1, #slots)].Species = guest.Species
+	end
+	for _, slot in slots do
+		slot.Artifacts = rollArtifacts(stage, slot.Species, rng)
+	end
+	-- FinalBonus da dificuldade no lugar do TowerConfig.FinalStretch.Bonus (Inferno, 26/11/2026)
+	local bonus = if stage.FinalBonus ~= nil then stage.FinalBonus else stretch.Bonus
+	return { Slots = slots, Factor = if final then 1 + bonus else 1, SpeedFactor = 1 }
+end
+
+-- Mini chefe / chefe: o brainrot normal (nível do andar, BossStars, talento, artefatos fixos ou da dificuldade) com o
+-- tamanho e os multiplicadores de TowerConfig.MiniBossScaling / TowerConfig.BossScaling (AsMiniBoss: os do mini chefe)
+local function bossPlan(number: number, boss: TowerConfig.Boss): Plan
+	local stageIndex = TowerConfig.stageOf(number)
+	local stage = TowerConfig.Stages[stageIndex]
+	local numbers = if boss.Kind == "Boss" and not boss.AsMiniBoss
+		then TowerConfig.BossScaling
+		else TowerConfig.MiniBossScaling
+	local members: { TowerConfig.BossMember } = boss.Team
+		or { { Species = boss.Species, Name = boss.Name, Artifacts = boss.Artifacts } }
+	local rng = Random.new(number * 7727 + 131)
+	local slots: { Slot } = {}
+	for _, member in members do
+		table.insert(slots, {
+			Species = member.Species,
+			Stars = capStars(
+				stageIndex,
+				member.Species,
+				if boss.Kind == "MiniBoss" then stage.MiniBossStars or stage.BossStars or 0 else stage.BossStars or 0
+			),
+			Size = numbers.Size,
+			Artifacts = if member.Artifacts
+				then table.clone(member.Artifacts)
+				else rollArtifacts(stage, member.Species, rng),
+			Name = member.Name,
+		})
+	end
+	-- BossStats / MiniBossStats da dificuldade: Vida e Ataque a mais (ou a menos) nos chefes dela (26/11/2026)
+	-- (mini chefe com Stats próprio: × isto também; Inferno, 26/11/2026)
+	local own = if boss.Kind == "Boss" then stage.BossStats else stage.MiniBossStats
+	local single = if boss.Kind == "MiniBoss" then boss.Stats else nil
+	return { Slots = slots, Factor = numbers.Stats * (own or 1) * (single or 1), SpeedFactor = numbers.Speed }
+end
+
+local function planOf(number: number): Plan
+	local cached = plans[number]
+	if cached then
+		return cached
+	end
+	local boss = TowerConfig.bossOf(number)
+	local plan = if boss then bossPlan(number, boss) else commonPlan(number)
+	plans[number] = plan
+	return plan
+end
+
+-- Inimigos do andar (tabelas novas a cada chamada)
+-- rebirths: do jogador (multiplicador a mais do Inferno, TowerConfig.extraStats); nil = 0
+function TowerRules.enemies(number: number, rebirths: number?): { Enemy }
+	if not TowerConfig.floor(number) then
+		return {}
+	end
+	local plan = planOf(number)
+	local boss = TowerConfig.bossOf(number)
+	local stageIndex = TowerConfig.stageOf(number)
+	local extra = TowerConfig.extraStats(stageIndex, rebirths)
+	local bossShield = if boss then TowerConfig.Stages[stageIndex].BossShield else nil
+	-- Sem rebirth, estrelas cortadas por raridade (Inferno: Prismático no máximo 2★, chefes também; 02/12/2026)
+	local starCap = if math.floor(tonumber(rebirths) or 0) <= 0
+		then TowerConfig.Stages[stageIndex].NoRebirthMaxStars
+		else nil
+	local factor = plan.Factor * extra
+	local speedFactor = plan.SpeedFactor * extra
+	local result = {}
+	for index, slot in plan.Slots do
+		-- 3★ pelos rebirths (Inferno: TowerConfig.ThreeStarsFrom; 04/12/2026)
+		local stars = TowerConfig.starsByRebirth(stageIndex, number, slot.Species, rebirths) or slot.Stars
+		local species = starCap and SpeciesConfig.get(slot.Species)
+		local maxStars = species and (starCap :: any)[species.Rarity]
+		if maxStars then
+			stars = math.min(stars, maxStars)
+		end
+		local brainrot = enemyBrainrot(number, index, slot.Species, stars, slot.Size, slot.Artifacts)
+		-- Chefes mutados pelos rebirths (Inferno: TowerConfig.bossMutation, um por vez no time do chefe); a mutação soma
+		-- nos stats como num brainrot
+		-- Comuns mutados aos poucos pelos rebirths (Inferno: TowerConfig.commonMutation; 04/12/2026)
+		local mutation = if boss
+			then TowerConfig.bossMutation(stageIndex, boss.Kind, rebirths, index)
+			else TowerConfig.commonMutation(stageIndex, number, index, rebirths)
+		if mutation then
+			brainrot.Mutation = mutation
+		end
+		local stats = BrainrotStats.get(brainrot)
+		if factor ~= 1 or speedFactor ~= 1 then
+			stats = {
+				Hp = math.floor(stats.Hp * factor + 0.5),
+				Atk = math.floor(stats.Atk * factor + 0.5),
+				Spd = math.floor(stats.Spd * speedFactor + 0.5),
+			}
+		end
+		table.insert(result, {
+			Brainrot = brainrot,
+			Stats = stats,
+			BossName = slot.Name or (if boss then boss.Name else nil),
+			Kind = if boss then boss.Kind else nil,
+			Scale = SizeConfig.battleModelScale(slot.Size),
+			Size = slot.Size, -- % mostrado no balão de stats da luta
+			ExtraEffects = if bossShield and bossShield > 0
+				then { { Type = "Shield", Percent = bossShield, Silent = true, Name = "Escudo do chefe" } }
+				else nil,
+		})
+	end
+	-- Fila igual à dos robôs do PvP (28/11/2026, pedido do usuário): Tanks na frente por Vida, mais frágil atrás
+	BotFormation.line(result, function(enemy: Enemy): (string, number)
+		return enemy.Brainrot.Species, enemy.Stats.Hp
+	end)
+	return result
+end
+
+local function powerOfList(list: { Enemy }): number
+	local total = 0
+	for _, enemy in list do
+		total += BrainrotStats.powerOf(enemy.Stats)
+	end
+	return total
+end
+
+function TowerRules.power(number: number, rebirths: number?): number
+	return powerOfList(TowerRules.enemies(number, rebirths))
+end
+
+function TowerRules.chance(myPower: number, floorPower: number): string
+	local ratio = if floorPower > 0 then myPower / floorPower else math.huge
+	if ratio >= TowerConfig.ChanceGood then
+		return "Good"
+	elseif ratio >= TowerConfig.ChanceEven then
+		return "Even"
+	end
+	return "Hard"
+end
+
+-- Aura que um inimigo de nível `level` dá a cada brainrot do time quando cai (13/11/2026, pedido do usuário):
+-- TowerConfig.killAuraShare(nível) do XP para ir do nível dele ao seguinte, × MiniBossAura / BossAura nos chefes
+function TowerRules.killAura(level: number, kind: string?): number
+	local multiplier = if kind == "Boss"
+		then TowerConfig.BossAura
+		elseif kind == "MiniBoss" then TowerConfig.MiniBossAura
+		else 1
+	return math.floor(
+		TowerConfig.killAuraShare(level)
+				* TowerConfig.highLevelAuraShare(level)
+				* BrainrotStats.xpCurve(level)
+				* multiplier
+				* TowerConfig.AuraGain
+			+ 0.5
+	)
+end
+
+-- Parte da Aura de um inimigo de nível `enemyLevel` que vai para um brainrot de nível `myLevel` (13/11/2026, pedido
+-- do usuário): com muitos níveis a menos que o inimigo, ganha só TowerConfig.AuraLevelGap[i].Share
+function TowerRules.auraGapShare(myLevel: number, enemyLevel: number): number
+	local gap = enemyLevel - myLevel
+	for _, step in TowerConfig.AuraLevelGap do
+		if gap >= step.Gap then
+			return step.Share
+		end
+	end
+	return 1
+end
+
+return TowerRules
 ]=]
 SOURCES["src/shared/Config/ArenaBattleConfig.luau"] = [=[
 --[[
@@ -7170,6 +7880,146 @@ BattleFxConfig.ShieldBreak = {
 }
 
 return BattleFxConfig
+]=]
+SOURCES["src/shared/Config/BattleTagConfig.luau"] = [=[
+--[[
+	BattleTagConfig — etiquetas de papel de luta de cada espécie (26/11/2026, pedido do usuário). Usado pelos robôs do
+	PvP (Shared/Arena/BotFormation e Shared/Arena/ArenaBots) e pelos artefatos dos inimigos da Torre (Shared/Brainrot/
+	TowerRules, 28/11/2026); o jogador não vê.
+
+		Tank         → aguenta pancada (muita Vida, redução, escudo, espinhos, cura)
+		AoE          → dano em área (acerta vários inimigos)
+		SingleTarget → dano forte num alvo só
+		MultiHit     → bate várias vezes num ataque (rajada, pulos, Za Warudo); mais chance de Jakalopita (o dano extra dela
+		               sai em cada golpe; 28/11/2026, pedido do usuário). Lirilì e Bobrito: Jakalopita sempre (FixedArtifacts)
+
+	Uma espécie pode ter mais de uma (Tralalero = AoE + SingleTarget; Boneca Ambalabu = Tank + AoE) ou nenhuma.
+	Espécie nova: uma linha em Species (sem linha = sem etiqueta).
+
+		BattleTagConfig.has(espécie, etiqueta) → boolean
+		BattleTagConfig.of(espécie)            → { etiqueta } (lista vazia se não tiver)
+		BattleTagConfig.artifactWeights(espécie) → tipo de artefato → peso (sorteio dos que não são fixos)
+		BattleTagConfig.fixedArtifacts(espécie)  → { tipo } que a espécie sempre leva, na ordem (antes do sorteio)
+]]
+
+local BattleTagConfig = {}
+
+BattleTagConfig.Species = {
+	-- Comuns
+	PenguinoCocosino = { "Tank" },
+	BobriniCococosini = { "Tank" },
+	PotHotspot = { "SingleTarget" },
+	Pakrahmatmamat = { "SingleTarget" },
+	-- Incomuns
+	OrangutiniAnanassini = { "Tank" },
+	BallerinoLololo = { "Tank" },
+	BrriBrriBicusDicusBombicus = { "Tank" },
+	EspressonaSignora = { "SingleTarget", "MultiHit" }, -- bate de novo até 2 vezes
+	SpioniroGolubiro = { "SingleTarget" },
+	OrcaleroOrcala = { "AoE" },
+	-- Raros
+	IlCactoHipopotamo = { "Tank" },
+	CocofantoElefanto = { "Tank" },
+	RhinoToasterino = { "SingleTarget" },
+	-- Épicos
+	BlueberriniOctopussini = { "Tank" },
+	LaVacaSaturnoSaturnita = { "Tank" },
+	-- Lendários
+	BobritoBandito = { "SingleTarget", "MultiHit" }, -- rajada de 5 balas
+	OdinDinDinDun = { "SingleTarget" },
+	GlorboFruttodrillo = { "SingleTarget" },
+	ChimpanziniBananini = { "SingleTarget", "MultiHit" }, -- 3 pulos na cabeça
+	-- Míticos
+	BurbaloniLuliloli = { "Tank" },
+	BonecaAmbalabu = { "Tank", "AoE" },
+	FrigoCamelo = { "Tank" },
+	LiriliLarila = { "AoE", "MultiHit" }, -- Za Warudo: 4 golpes em todos
+	BallerinaCappuccina = { "SingleTarget" },
+	BombombiniGusini = { "SingleTarget" },
+	-- Prismáticos
+	BrrBrrPatapim = { "Tank" },
+	PrrPrrAquapim = { "Tank" },
+	PaPaPimPaPaPum = { "SingleTarget" }, -- veneno + gororoba no 1º alvo
+	BombardiroCrocodilo = { "AoE" },
+	TralaleroTralala = { "AoE", "SingleTarget" },
+	TungTungTungSahur = { "SingleTarget", "MultiHit" }, -- 3 pancadas
+	CappuccinoAssassino = { "SingleTarget" },
+} :: { [string]: { string } }
+
+-- Artefatos dos robôs do PvP e dos inimigos da Torre por etiqueta: tipo (Base do ArtifactConfig) → peso. Espécie com mais de uma etiqueta soma
+-- as tabelas; sem etiqueta usa None. O sorteio é na raridade do brainrot, sem repetir tipo (ArenaBots)
+BattleTagConfig.Artifacts = {
+	Tank = { Chestplate = 4, Heart = 4, Wine = 4, Cactus = 3, GoldenApple = 3, Scythe = 1 },
+	SingleTarget = { Trident = 4, Arrow = 4, Torch = 3, Crystal = 3, Judgment = 2, Scythe = 2, Boots = 1 },
+	-- Julgamento e Chamas de Goes valem em CADA alvo da área (o Julgamento a 33%, mas em até 9 alvos), Jakalopita em cada golpe
+	AoE = { Judgment = 4, Torch = 4, Crystal = 4, Trident = 3, Arrow = 2, Scythe = 2, Boots = 1 },
+	MultiHit = { Crystal = 4 }, -- soma nas outras etiquetas: Jakalopita em cada golpe
+	None = { Trident = 3, Chestplate = 3, Scythe = 3, Arrow = 2, Dagger = 2, Boots = 2, GoldenApple = 2 },
+} :: { [string]: { [string]: number } }
+
+-- Artefatos que a espécie sempre leva (tipo, na raridade do brainrot), nos primeiros lugares, antes do sorteio dos outros
+-- (28/11/2026, pedido do usuário: só esses dois garantidos; os outros MultiHit só têm mais chance)
+BattleTagConfig.FixedArtifacts = {
+	LiriliLarila = { "Crystal" }, -- Jakalopita
+	BobritoBandito = { "Crystal" }, -- Jakalopita
+} :: { [string]: { string } }
+
+-- Peso a mais por espécie, quando a habilidade combina com um artefato (soma em cima da tabela da etiqueta)
+BattleTagConfig.SpeciesArtifacts = {
+	BombardiroCrocodilo = { Judgment = 4, Torch = 3 }, -- NUKE no 1º ataque em todos os inimigos
+	LiriliLarila = { Judgment = 2, Torch = 2 }, -- Za Warudo no 1º ataque em todos
+	CappuccinoAssassino = { Dagger = 5 }, -- esquiva e revida
+	BananitaDolphinita = { Dagger = 4 }, -- contra-ataque ao esquivar
+	ZibraZubraZibralini = { Dagger = 4 }, -- bônus depois de esquivar
+	IlCactoHipopotamo = { Cactus = 4 }, -- espinhos
+	OrangutiniAnanassini = { Cactus = 3 }, -- espinhos
+	BallerinoLololo = { Heart = 3 }, -- escudo
+} :: { [string]: { [string]: number } }
+
+local EMPTY: { string } = {}
+
+function BattleTagConfig.of(speciesId: string?): { string }
+	return if speciesId then BattleTagConfig.Species[speciesId] or EMPTY else EMPTY
+end
+
+function BattleTagConfig.has(speciesId: string?, tag: string): boolean
+	return table.find(BattleTagConfig.of(speciesId), tag) ~= nil
+end
+
+-- Pesos de artefato da espécie (tipo → peso)
+function BattleTagConfig.artifactWeights(speciesId: string?): { [string]: number }
+	local weights = {}
+	local tags = BattleTagConfig.of(speciesId)
+	local weighted = {}
+	for _, tag in tags do
+		if BattleTagConfig.Artifacts[tag] and tag ~= "MultiHit" then
+			table.insert(weighted, tag)
+		end
+	end
+	if #weighted == 0 then
+		table.insert(weighted, "None")
+	end
+	-- MultiHit só soma em cima das outras (sozinha = None + ela)
+	if table.find(tags, "MultiHit") then
+		table.insert(weighted, "MultiHit")
+	end
+	for _, tag in weighted do
+		for base, weight in BattleTagConfig.Artifacts[tag] do
+			weights[base] = (weights[base] or 0) + weight
+		end
+	end
+	for base, weight in (if speciesId then BattleTagConfig.SpeciesArtifacts[speciesId] else nil) or {} do
+		weights[base] = (weights[base] or 0) + weight
+	end
+	return weights
+end
+
+-- Tipos fixos da espécie (FixedArtifacts), na ordem
+function BattleTagConfig.fixedArtifacts(speciesId: string?): { string }
+	return if speciesId then BattleTagConfig.FixedArtifacts[speciesId] or EMPTY else EMPTY
+end
+
+return BattleTagConfig
 ]=]
 SOURCES["src/shared/Config/BlockAnimConfig.luau"] = [=[
 --[[
@@ -9788,6 +10638,389 @@ end
 
 return SizeConfig
 ]=]
+SOURCES["src/shared/Config/SkillConfig.luau"] = [=[
+--[[
+	SkillConfig — a árvore de skills (pedido do usuário, 05/11/2026; refeita em 06/11/2026; regras em
+	Shared/Skills/SkillRules).
+
+	Três árvores, uma por aba (Client/SkillTreeController): o símbolo no centro e as skills em roda, TODAS liberadas
+	desde o começo (não há mais linhas de pré-requisito):
+	  Economy   (💰) — mochila, valor das tralhas, Cofre e multiplicador de moedas
+	  Player    (🏃) — o jogador: Vida, pulo, velocidade, lentidão das tralhas e dos ovos
+	  Brainrots (⚔️) — os brainrots na luta: dano, Vida, Velocidade, escudo, crítico, roubo de vida e armadura
+
+	Cada skill:
+	  Id, Name, Icon (emoji), Description ("{v}" = o valor somado até o nível, formatado pelo Unit)
+	  Unit    → "Percent" (0.4 = +40%), "Reduction" (0.15 = 15%, sem o "+"), "Number" (+20) ou nil (sem número; ex.: teleporte)
+	  Effect  → { Type, Value? } (tipos em SkillRules; Value só nos que não somam, como o Teleport)
+	  Ranks   → um { custo em 💎, valor, tipo? } por nível (o tipo, quando há, troca o Effect só daquele nível: ex. o
+	            nível 4 do Couro grosso é BrainrotArmor; esses valores não entram no "{v}"). Um nível só = skill de um ponto (cristal embaixo);
+	            vários = compra várias vezes ("3/10" embaixo). Os valores dos níveis SOMAM.
+
+	Antes (05/11) eram nós repetidos ligados por linhas ("Cofre maior", "Cofre reforçado"...); cada grupo virou uma
+	skill com níveis, com os mesmos valores e preços. Os nós finais (Magnata, Lenda do Coliseu) viraram o último nível
+	de Moedas e de Ataque/Vida/Velocidade. A migração 7 devolveu os diamantes de quem tinha skills antigas.
+]]
+
+export type Node = {
+	Id: string,
+	Name: string,
+	Icon: string,
+	Description: string,
+	Unit: string?,
+	Effect: { Type: string, Value: any? },
+	Ranks: { { any } }, -- { custo, valor, tipo? }
+	RankText: { [number]: string }?, -- frase a mais na descrição a partir do nível
+}
+export type Tree = { Id: string, Name: string, Icon: string, Color: Color3, Nodes: { Node } }
+
+local SkillConfig = {
+	Currency = "Diamonds",
+
+	Trees = {
+		{
+			Id = "Economy",
+			Name = "Economia",
+			Icon = "💰",
+			Color = Color3.fromRGB(255, 200, 60),
+			Nodes = {
+				{
+					Id = "Vault",
+					Name = "Cofre maior",
+					Icon = "🏦",
+					Description = "O Cofre guarda {v} a mais.",
+					Unit = "Percent",
+					Effect = { Type = "VaultCapPercent" },
+					Ranks = {
+						-- 04/12/2026 (pedido do usuário): do nível 2 em diante o preço dobrou (era 50, 80, 110... 4800)
+						{ 30, 0.4 },
+						{ 100, 0.6 },
+						{ 160, 0.8 },
+						{ 220, 1 },
+						{ 260, 1.2 },
+						{ 300, 1.5 },
+						{ 400, 2 },
+						{ 440, 2.3 },
+						{ 520, 2.5 },
+						{ 700, 3.5 },
+						-- 12/11/2026 (pedido do usuário): +10 níveis; o valor sobe parecido (+0,3 a +0,5 por nível) e o preço
+						-- ×1,3 a cada nível (antes subia ~×1,2)
+						{ 900, 3.8 },
+						{ 1200, 4.1 },
+						{ 1500, 4.4 },
+						{ 2000, 4.7 },
+						{ 2600, 5 },
+						{ 3400, 5.3 },
+						{ 4400, 5.6 },
+						{ 5800, 5.9 },
+						{ 7400, 6.2 },
+						{ 9600, 7 },
+					},
+				},
+				{
+					Id = "Bag",
+					Name = "Mochila maior",
+					Icon = "🎒",
+					Description = "Carrega {v} tralhas a mais.",
+					Unit = "Number",
+					Effect = { Type = "BackpackBonus" },
+					-- 07/11/2026: preços novos, 4 níveis; 13/11/2026 (pedido do usuário): +2 níveis bem mais caros
+					Ranks = { { 50, 1 }, { 150, 1 }, { 500, 2 }, { 1000, 2 }, { 5000, 2 }, { 15000, 3 } },
+				},
+				{
+					Id = "Junk",
+					Name = "Tralha valiosa",
+					Icon = "🥫",
+					-- 07/11/2026 (pedido do usuário): todas as raridades, +10 por nível; 12/11/2026: +60 por nível (+50 em cada);
+					-- depois (mesmo dia): cada nível dá 20 a mais que o anterior (60, 80 … 180) e 2 níveis a mais
+					-- 13/11/2026: 10 níveis (até +240)
+					-- 17/11/2026: o valor cresce com a raridade (JunkConfig.SkillCoinsFactor: Comum ×1 … Lendária ×13,3)
+					Description = "Tralhas comuns valem {v} moedas a mais.",
+					Unit = "Number",
+					NoPlus = true, -- 16/11/2026, pedido do usuário: "valem 60 moedas a mais", sem "+"
+					Effect = { Type = "JunkFlatCoins" },
+					Ranks = {
+						{ 30, 60 },
+						{ 60, 80 },
+						{ 90, 100 },
+						{ 150, 120 },
+						{ 220, 140 },
+						{ 300, 160 },
+						{ 400, 180 },
+						-- 13/11/2026 (pedido do usuário): +3 níveis na mesma toada (o preço sobe 20 a mais a cada nível)
+						{ 520, 200 },
+						{ 660, 220 },
+						{ 820, 240 },
+						-- 17/11/2026 (pedido do usuário): +5 níveis, do 11 (1.500 💎, +400) ao 15 (10.000 💎, +1000); preço
+						-- ~×1,6 por nível e valor +150 por nível
+						{ 1500, 400 },
+						{ 2400, 550 },
+						{ 3900, 700 },
+						{ 6200, 850 },
+						{ 10000, 1000 },
+					},
+				},
+				{
+					Id = "Coins",
+					Name = "Moedas",
+					Icon = "💰",
+					Description = "Ganha {v} a mais de moedas.",
+					Unit = "Percent",
+					Effect = { Type = "CoinBonus" },
+					-- 12/11/2026 (pedido do usuário): preços 75, 250, 800, 2.000, 5.000 (eram 50, 100, 150, 250, 650)
+					-- 13/11/2026 (pedido do usuário): +2 níveis bem mais caros (15.000 e 40.000); depois (mesmo dia) níveis 5–7 por
+					-- 4.000, 9.000 e 15.000 (eram 5.000, 15.000 e 40.000)
+					Ranks = {
+						{ 75, 0.5 },
+						{ 250, 0.5 },
+						{ 800, 1 },
+						{ 2000, 1 },
+						{ 4000, 1.5 },
+						{ 9000, 1.5 },
+						{ 15000, 2 },
+					},
+				},
+				{
+					Id = "RareJunk",
+					Name = "Caçador de raras",
+					Icon = "💎",
+					-- 07/11/2026 (pedido do usuário): % no valor de todas as tralhas (+20%, +30%, +50%). 12/11/2026: +5 níveis,
+					-- cada um +20% a mais que o anterior (70% … 150%); preços refeitos no mesmo dia (pedido do usuário: o
+					-- último custa 10K): ~×2,08 a cada nível, de 60 a 10.000
+					-- 14/11/2026 (pedido do usuário): 10 níveis até +1000% (eram 8, até +650%), com +170% e +180% nos
+					-- novos; os 6 primeiros iguais e daí ~×1,6 por nível até o 10º custar 15K (o 7º era 4.800 e o 8º 10.000)
+					Description = "Todas as tralhas valem {v} a mais.",
+					Unit = "Percent",
+					Effect = { Type = "JunkValuePercent" },
+					Ranks = {
+						-- 17/11/2026 (pedido do usuário): começa em +30% e chega a +1500% (era +20% … +1000%): cada nível × 1,5
+						{ 60, 0.3 },
+						{ 125, 0.45 },
+						{ 260, 0.75 },
+						{ 540, 1.05 },
+						{ 1100, 1.35 },
+						{ 2300, 1.65 },
+						{ 3800, 1.95 },
+						{ 6000, 2.25 },
+						{ 9500, 2.55 },
+						{ 15000, 2.7 },
+					},
+				},
+				{
+					-- 07/12/2026 (pedido do usuário): libera o botão 🚚 ao lado do "i" da mochila, que manda um brainrot
+					-- buscar tralhas no Coliseu (Config/JunkCourierConfig, Server/Services/JunkCourierService)
+					Id = "HomeDelivery",
+					Name = "Entrega à domicílio",
+					Icon = "🚚",
+					Description = "Mande um brainrot buscar tralhas no Coliseu para você.",
+					Effect = { Type = "HomeDelivery" },
+					Ranks = { { 50000, 1 } },
+				},
+			},
+		},
+		{
+			Id = "Player",
+			Name = "Jogador",
+			Icon = "🏃",
+			Color = Color3.fromRGB(80, 200, 255),
+			Nodes = {
+				{
+					Id = "Health",
+					Name = "Vida",
+					Icon = "❤️",
+					Description = "Você tem {v} de Vida a mais (começa com 100).",
+					Unit = "Number",
+					Effect = { Type = "MaxHealthBonus" },
+					Ranks = { { 500, 20 }, { 2500, 30 }, { 10000, 50 } }, -- 21/11/2026 (pedido do usuário): eram 40, 80, 150
+				},
+				{
+					Id = "Jump",
+					Name = "Pulo alto",
+					Icon = "🦘",
+					Description = "Pula {v} mais alto.",
+					Unit = "Percent",
+					Effect = { Type = "JumpBonus" },
+					-- 06/12/2026 (pedido do usuário): pulo duplo virou de todo mundo; os 2 níveis são +15% e +20% de ALTURA
+					-- (somam: 35% no nível 2; CharacterService converte em força de pulo). Era +25% e pulo duplo
+					Ranks = { { 400, 0.15 }, { 5000, 0.2 } },
+				},
+				{
+					Id = "Boots",
+					Name = "Botas velozes",
+					Icon = "👢",
+					-- 12/11/2026 (pedido do usuário): 3 níveis de +5%, valendo também dentro do Coliseu (era 1 nível de +30%
+					-- só fora dele)
+					Description = "Anda {v} mais rápido, em qualquer lugar (também no Coliseu).",
+					Unit = "Percent",
+					Effect = { Type = "SpeedBonus" },
+					Ranks = { { 1000, 0.05 }, { 7000, 0.05 }, { 25000, 0.05 } },
+				},
+				{
+					Id = "StrongBack",
+					Name = "Costas fortes",
+					Icon = "💪",
+					-- 06/11/2026 (pedido do usuário): % da lentidão total, não mais pontos por tralha
+					Description = "Reduz a lentidão causada pelas tralhas em {v}.",
+					Unit = "Reduction",
+					Effect = { Type = "JunkSlowReduction" },
+					Ranks = { { 200, 0.15 }, { 500, 0.15 }, { 2000, 0.2 }, { 5000, 0.2 } }, -- metade do preço (07/11/2026)
+				},
+				{
+					-- 12/11/2026 (pedido do usuário): no lugar do "Teleporte: Ovos". Tira uma % DA lentidão do ovo do campo
+					-- (75% de lentidão com 6% a menos = 70,5%, não 69%; EggFieldConfig.carrySlow)
+					Id = "EggCarry",
+					Name = "Ovo leve",
+					Icon = "🥚",
+					Description = "Reduz a lentidão causada pelos ovos em {v}.",
+					Unit = "Reduction",
+					Effect = { Type = "EggSlowReduction" },
+					Ranks = { { 1000, 0.06 }, { 8000, 0.06 }, { 20000, 0.06 } }, -- 21/11/2026 (pedido do usuário): eram 500, 2K, 6K
+				},
+				{
+					-- 18/11/2026 (pedido do usuário): +10 lugares de brainrot por nível (SkillRules.inventoryCapacity)
+					Id = "BrainrotSpace",
+					Name = "Inventário maior",
+					Icon = "📦",
+					Description = "Cabem {v} brainrots a mais no inventário.",
+					Unit = "Number",
+					NoPlus = true,
+					Effect = { Type = "InventoryBonus" },
+					-- 07/12/2026 (pedido do usuário): até o nível 10, o 10 por 500K (6 a 9 subindo ~45% por nível)
+					Ranks = {
+						{ 1000, 10 },
+						{ 7000, 10 },
+						{ 20000, 10 },
+						{ 40000, 10 },
+						{ 80000, 10 },
+						{ 120000, 10 },
+						{ 170000, 10 },
+						{ 240000, 10 },
+						{ 350000, 10 },
+						{ 500000, 10 },
+					},
+				},
+			},
+		},
+		{
+			Id = "Brainrots",
+			Name = "Brainrots",
+			Icon = "⚔️",
+			Color = Color3.fromRGB(255, 90, 110),
+			Nodes = {
+				{
+					Id = "BrAtk",
+					Name = "Garras afiadas",
+					Icon = "⚔️",
+					Description = "Seus brainrots causam {v} a mais de dano.",
+					Unit = "Percent",
+					Effect = { Type = "BrainrotAtk" },
+					Ranks = { { 150, 0.06 }, { 1500, 0.06 }, { 5000, 0.08 }, { 15000, 0.1 } }, -- 07/11/2026
+				},
+				{
+					Id = "BrHp",
+					Name = "Couro grosso",
+					Icon = "🛡️",
+					-- 07/11/2026: preços novos e o nível 4 = 8% menos dano (era a skill "Armadura", que saiu)
+					-- 13/11/2026 (pedido do usuário): a frase do nível 4 só aparece a partir dele (RankText), não em todo nível
+					Description = "Seus brainrots têm {v} a mais de Vida.",
+					RankText = { [4] = "Também levam 8% menos dano." },
+					Unit = "Percent",
+					Effect = { Type = "BrainrotHp" },
+					Ranks = { { 150, 0.08 }, { 1500, 0.12 }, { 5000, 0.1 }, { 10000, 0.08, "BrainrotArmor" } },
+				},
+				{
+					Id = "BrSpd",
+					Name = "Patas ligeiras",
+					Icon = "⚡",
+					-- 07/11/2026: as mesmas % e preços das Garras afiadas e um nível 5 com arrancada (+20% de Velocidade até o
+					-- fim do 1º turno de cada brainrot; ícone StatusConfig.SpdUp)
+					-- 13/11/2026 (pedido do usuário): a frase do nível 5 só aparece a partir dele (RankText), não em todo nível
+					Description = "Seus brainrots têm {v} a mais de Velocidade.",
+					RankText = { [5] = "Começam a luta com +20% de Velocidade até o fim do 1º turno." },
+					Unit = "Percent",
+					Effect = { Type = "BrainrotSpd" },
+					Ranks = {
+						{ 150, 0.06 },
+						{ 1500, 0.06 },
+						{ 5000, 0.08 },
+						{ 15000, 0.1 },
+						{ 25000, 0.2, "BrainrotRush" },
+					},
+				},
+				{
+					Id = "BrShield",
+					Name = "Casca dura",
+					Icon = "🐢",
+					Description = "Seus brainrots começam a luta com um escudo de {v} da Vida.",
+					Unit = "Percent",
+					Effect = { Type = "BrainrotShield" },
+					Ranks = { { 500, 0.02 }, { 8000, 0.08 } }, -- 07/11/2026
+				},
+				{
+					Id = "BrCrit",
+					Name = "Olho de águia",
+					Icon = "🎯",
+					Description = "Seus brainrots têm {v} de chance a mais de golpe crítico.",
+					Unit = "Percent",
+					Effect = { Type = "BrainrotCrit" },
+					Ranks = { { 5000, 0.1 } },
+				},
+				{
+					Id = "BrLife",
+					Name = "Mordida vampira",
+					Icon = "🦇",
+					Description = "Seus brainrots curam {v} do dano que causam.",
+					Unit = "Percent",
+					Effect = { Type = "BrainrotLifesteal" },
+					Ranks = { { 4000, 0.06 } },
+				},
+				{
+					Id = "BrXp",
+					Name = "Treino puxado",
+					Icon = "📚",
+					Description = "Seus brainrots ganham {v} a mais de XP.",
+					Unit = "Percent",
+					Effect = { Type = "BrainrotXp" },
+					Ranks = { { 250, 0.15 }, { 1000, 0.15 }, { 3000, 0.2 }, { 10000, 0.5 } }, -- 13/11/2026 (era 100 e 800 nos 2 primeiros)
+				},
+			},
+		},
+	} :: { Tree },
+}
+
+local byId: { [string]: Node } = {}
+local treeOf: { [string]: Tree } = {}
+for _, tree in SkillConfig.Trees do
+	for _, node in tree.Nodes do
+		byId[node.Id] = node
+		treeOf[node.Id] = tree
+	end
+end
+
+-- Lembrete das Skills (13/11/2026, pedido do usuário; Client/Controllers/SkillNudgeController): depois do tutorial,
+-- FirstWait segundos sem comprar nenhuma skill → o ícone "Skills" chacoalha Shakes vezes em ShakeSpan segundos, e de
+-- novo a cada Repeat segundos. Abriu a janela e não comprou → espera AfterOpen e volta a cada Repeat. Comprou → para
+-- (e conta FirstWait de novo a partir da compra).
+SkillConfig.Nudge = {
+	FirstWait = 180,
+	Repeat = 15,
+	AfterOpen = 90,
+	Shakes = 3,
+	ShakeSpan = 2,
+	-- Só chacoalha para quem comprou até esta quantidade de skills diferentes (14/11/2026, pedido do usuário)
+	MaxSkillsOwned = 2,
+}
+
+function SkillConfig.get(id: string): Node?
+	return byId[id]
+end
+
+function SkillConfig.treeOf(id: string): Tree?
+	return treeOf[id]
+end
+
+return SkillConfig
+]=]
 SOURCES["src/shared/Config/SpeciesConfig.luau"] = [=[
 --[[
 	SpeciesConfig — as espécies de brainrot (gerado a partir de docs/brainrots-design.md).
@@ -10888,6 +12121,812 @@ end
 
 return SpeciesConfig
 ]=]
+SOURCES["src/shared/Config/TowerConfig.luau"] = [=[
+--[[
+	TowerConfig — a Torre de Batalha (13/11/2026, pedido do usuário: virou uma escalada por dificuldades).
+
+	Sete dificuldades (Stages) de FloorsPerStage (30) andares cada: Novato 1–30, Fácil 31–60, Médio 61–90, Difícil
+	91–120, Muito difícil 121–150, Pesadelo 151–180 e Inferno 181–210 (24/11/2026; só aparece depois do Pesadelo).
+	Cada uma é uma subida: começa no 1º andar dela e, vencendo, sobe sozinho para o próximo, com a Vida que sobrou (+ HealPerFloor). A cada MiniBossEvery (10) andares tem um mini chefe
+	(andares 10 e 20 da dificuldade) e no último (30) o chefe. Mini chefe vencido: o time recupera MiniBossHeal (50%) da
+	Vida máxima (só quem está de pé). Chefe vencido = dificuldade completa: na 1ª vez paga o Reward dela e libera a
+	próxima. Caiu, a subida acaba; recomeça do 1º andar da dificuldade.
+
+	Aura (XP) por inimigo derrotado, na hora em que ele cai (13/11/2026): um inimigo de nível X dá a cada brainrot do
+	time KillAuraShare(X) do XP que falta para ir do nível X ao X+1 (Shared/Brainrot/BrainrotStats.xpCurve). A fração
+	vai em linha reta entre os pontos de KillAura (nível 1 = 35,28%, 50 = 23,52%, 100 = 15,68%, 150 = 9,8%, 200 = 1,96%). Mini chefe
+	vale MiniBossAura (3x) e chefe BossAura (6x). Vale na Torre e no Chefão (PvP e Arena não dão). Brainrot do time com
+	15 a 39 níveis a menos que o inimigo ganha 30% disso, com 40 ou mais a menos 8% (AuraLevelGap; eram 50% e 10%).
+
+	Recompensa de cada dificuldade na 1ª vez (Stages[n].Reward): +EventBonusPerStage (15%) em tudo o que os eventos
+	pagam (Server/Events/Reward.bonus, pelo data.TowerStages), diamantes, um ovo de prêmio (vai para a mochila) e, no
+	Pesadelo, um título.
+
+	Inimigos (24/11/2026, pedido do usuário: a Torre inteira refeita pelas regras dele, sem Poder-alvo nem calibragem):
+	  - Nível = número do andar (Inferno: 200 em todos, Level).
+	  - Andares comuns: raridade, estrelas e tamanho sorteados por inimigo (igual no servidor e na tela) pelos pesos de
+	    cada dificuldade (Rarities / StarWeights: From no 1º andar, To no 29º, em linha reta) e pelo tamanho que sobe de
+	    Sizes.From a Sizes.To (com um pouco de sorteio, SizeJitter). Talento de Talent.From a Talent.To (26/11/2026:
+    Novato 10→20%, Fácil 20→30, Médio 30→40, Difícil 40→55, Muito difícil 55→70, Pesadelo 70→85, Inferno 85→100).
+	  - Artefatos: ArtifactCount por inimigo (Difícil 1, Muito difícil para cima 2) na raridade ArtifactRarities (sorteada
+	    por artefato quando são várias). Inferno: as melhores duplas de cada espécie (BestArtifacts, maiores vitórias no
+	    simulador: tools/battlesim/artifact_combos).
+	  - Reta final: os FinalStretch.Floors (5) andares antes do chefe com Vida e Ataque × (1 + FinalStretch.Bonus) (+25%).
+	  - Mini chefe (andares 10 e 20; MiniBossScaling): 400% de tamanho, Vida e Ataque × 2,5, Velocidade × 1,1.
+	    Chefe (30; BossScaling): 500% (tamanho só dos NPCs, SizeConfig.NpcMax), Vida e Ataque × 3,5, Velocidade × 1,2.
+	    Chefe em time (Inferno, AsMiniBoss): três com os números do mini chefe. Estrelas dos chefes: BossStars / MiniBossStars.
+	  - 3★ (24/11/2026, pedido do usuário): do Muito difícil ao Inferno só na reta final (FinalStarWeights) e no chefe do
+	    30; nenhuma dificuldade tem mais 3★ que o Inferno.
+	Conta em Shared/Brainrot/TowerRules; conferir com `lune run tools/battlesim/tower_check`.
+]]
+
+local SpeciesConfig = require(script.Parent.SpeciesConfig)
+
+export type Reward = { Egg: string }
+
+-- Um chefe com artefatos fixos (Inferno; ids do ArtifactConfig, ex.: "Cactus_Secret")
+-- Stats: Vida e Ataque desse mini chefe × isto, em cima do MiniBossStats da dificuldade (nil = 1; 26/11/2026)
+export type BossMember = { Species: string, Name: string, Artifacts: { string }?, Stats: number? }
+
+export type Boss = {
+	Name: string,
+	Species: string,
+	Kind: string, -- "MiniBoss" ou "Boss"
+	Artifacts: { string }?, -- artefatos fixos (nil = sorteados pelo ArtifactCount da dificuldade)
+	Team: { BossMember }?, -- chefe em time (Inferno): todos lutam juntos, o 1º na frente
+	AsMiniBoss: boolean?, -- o chefe (time) luta com os números do mini chefe (TowerConfig.MiniBossScaling)
+	Stats: number?, -- mini chefe: Vida e Ataque × isto (BossMember.Stats)
+}
+
+export type Floor = {
+	Enemies: { { any } },
+	Coins: number,
+	Boss: Boss?,
+}
+
+-- Coins: moedas fixas, sem o multiplicador (14/11/2026, pedido do usuário)
+export type StageReward = { Diamonds: number, Coins: number?, Egg: string?, Title: string?, Unlocks: { string }? }
+
+-- Peso de uma raridade (ou de um número de estrelas) no 1º andar (From) e no 29º (To); em linha reta no meio
+export type Weight = { Rarity: string?, Stars: number?, From: number, To: number }
+
+export type Stage = {
+	Name: string,
+	Color: Color3,
+	Nightmare: boolean?, -- letra animada de preto e vermelho (Client/TowerController)
+	Fire: boolean?, -- letra animada de vermelho, laranja e amarelo (Inferno)
+	-- Só aparece na tela depois de completar a dificuldade de antes (Inferno: a janela cresce e ganha a 3ª linha)
+	HiddenUntilUnlocked: boolean?,
+	Level: number?, -- nível fixo de todos os inimigos (nil = o número do andar)
+	CardLabel: string?, -- texto embaixo do quadro (nil = "NV. primeiro-último")
+	-- Multiplicador a mais nos 3 stats de todos os inimigos da dificuldade (TowerConfig.extraStats): Base no rebirth 0 e
+	-- o PODER sobe PerRebirth do de rebirth 0 a cada rebirth, em linha reta (26/11/2026: 0,2 = +20% do Poder de rebirth
+	-- 0 por rebirth; os stats sobem (1 + PerRebirth × rebirths)^(2/3), porque o Poder é √(Vida × Ataque × Velocidade))
+	-- (Inferno, 24/11/2026; TowerConfig.extraStats). First (04/12/2026): o 1º rebirth soma First no lugar do PerRebirth
+	-- (Inferno: +20% no 1º, +7,5% em cada um depois, para sempre)
+	ExtraStats: { Base: number, PerRebirth: number, First: number? }?,
+	-- Mutação dos chefes pelos rebirths do jogador (Inferno, 24/11/2026): a de maior From que ele já tem (From = quantos
+	-- rebirths). MiniBoss = os dois mini chefes, Boss = o chefe do 30. Member = só aquele do time do chefe (nº no
+	-- Boss.Team; nil = todos; 26/11/2026). Soma nos stats como num brainrot
+	BossMutations: {
+		MiniBoss: { { From: number, Mutation: string, Member: number? } }?,
+		Boss: { { From: number, Mutation: string, Member: number? } }?,
+	}?,
+	-- Mutação dos inimigos comuns pelos rebirths (Inferno, 04/12/2026): rebirth → fração Dourada e Arco-íris (vale a de
+	-- maior rebirth que o jogador já tem). Cada inimigo tem um número fixo de 0 a 1 (TowerConfig.commonMutation): abaixo
+	-- de Rainbow = Arco-íris, abaixo de Rainbow + Golden = Dourado; quem mutou nunca desmuta
+	CommonMutations: { [number]: { Golden: number?, Rainbow: number? } }?,
+	-- 3★ pelos rebirths (Inferno, 04/12/2026): andar → espécie → rebirth em que ela fica 3★ naquele andar (chefes
+	-- também); quem não está na lista do andar fica no máximo 2★
+	ThreeStarsFrom: { [number]: { [string]: number } }?,
+	CardColors: { Color3 }?, -- fundo do quadro liberado (nil = o azul de sempre)
+
+	-- Inimigos dos andares comuns (24/11/2026, regras do usuário)
+	Rarities: { Weight }, -- raridades (pesos)
+	StarWeights: { Weight }, -- estrelas (pesos)
+	-- Estrelas da reta final (andares 25–29, FinalStretch; nil = StarWeights); From no 25º, To no 29º
+	FinalStarWeights: { Weight }?,
+	-- Quantos 3★ em cada andar da reta final, do 25º ao 29º (o resto 2★, menos quem tirou menos que 2★ no StarWeights;
+	-- no lugar do FinalStarWeights; Pesadelo)
+	FinalThreeStars: { number }?,
+	-- Sem rebirth, nenhum inimigo da dificuldade (chefes também) passa destas estrelas na raridade dele (Inferno:
+	-- Prismático no máximo 2★; 02/12/2026, pedido do usuário)
+	NoRebirthMaxStars: { [string]: number }?,
+	Sizes: { From: number, To: number }, -- tamanho no 1º andar e no 29º
+	-- Talento (%, atual = teto, igual nos 3 stats) no 1º andar e no 29º, em linha reta; mini chefes no meio do caminho,
+	-- chefe do 30 com o To (26/11/2026, pedido do usuário)
+	Talent: { From: number, To: number },
+	-- Uma espécie de fora das Rarities que entra em UM andar sorteado entre os andares Floors (dentro da dificuldade)
+	-- no lugar de um dos inimigos (Pesadelo: a Giraffa Celeste, a única Épica, num andar da reta final)
+	Guest: { Species: string, Floors: { number } }?,
+	ArtifactCount: number, -- artefatos em cada inimigo (andares e chefes; chefe com Artifacts fixos fica com os dele)
+	ArtifactRarities: { string }?, -- raridade de cada artefato (várias = sorteada por artefato)
+	BestArtifacts: boolean?, -- comuns com as melhores duplas da espécie (TowerConfig.BestArtifacts)
+	-- Vida e Ataque do chefe do 30 / dos mini chefes × isto, em cima do BossScaling/MiniBossScaling (nil = 1;
+	-- 26/11/2026, rebalanceio do Pesadelo e do Inferno)
+	BossStats: number?,
+	MiniBossStats: number?,
+	-- Escudo de início nos mini chefes e no chefe (fração da Vida máxima de cada um; nil = sem; Inferno 5%, 26/11/2026)
+	BossShield: number?,
+	FinalBonus: number?, -- Vida e Ataque a mais na reta final (nil = TowerConfig.FinalStretch.Bonus)
+	BossStars: number, -- estrelas do chefe (e dos mini chefes, sem MiniBossStars)
+	MiniBossStars: number?, -- estrelas dos mini chefes (nil = BossStars)
+
+	MiniBosses: { BossMember },
+	-- AsMiniBoss: o time do chefe luta com os números do mini chefe (Inferno: três mini chefes)
+	Boss: { Species: string, Name: string, Artifacts: { string }?, Team: { BossMember }?, AsMiniBoss: boolean? },
+	Reward: StageReward,
+}
+
+local TowerConfig = {
+	-- Distância máxima (studs) da entrada da Torre para poder lutar
+	MaxDistance = 30,
+
+	FloorsPerStage = 30,
+	MiniBossEvery = 10, -- andares 10 e 20 de cada dificuldade: mini chefe; o 30: chefe
+
+	-- Aura por inimigo derrotado: fração do XP do nível dele (Level → Share), em linha reta entre os pontos
+	KillAura = {
+		-- 13/11/2026 (pedido do usuário): tudo 30% menor (era 90/60/40/25/5%), depois mais 20%
+		-- (era 63/42/28/17,5/3,5%) e mais 30% (era 50,4/33,6/22,4/14/2,8%)
+		{ Level = 1, Share = 0.3528 },
+		{ Level = 50, Share = 0.2352 },
+		{ Level = 100, Share = 0.1568 },
+		{ Level = 150, Share = 0.098 },
+		-- 27/11/2026 (pedido do usuário: inimigo de nível maior dá SEMPRE mais Aura que um de nível menor). Era só o ponto
+		-- 200 com 0,0196, e a Aura caía do 150 em diante (151: 73K, 180: 58K, 200: 29K). Agora quantos inimigos comuns
+		-- sobem um nível continua no ritmo de antes do 150 (100: 15, 150: 24, 175: 29, 200: 35) e a Aura sobe nível a
+		-- nível do 1 ao 200 (150: 72,9K, 180: 89,9K, 200: 99,1K)
+		{ Level = 175, Share = 0.0811 },
+		{ Level = 200, Share = 0.0672 },
+	},
+	MiniBossAura = 3, -- mini chefe dá 3x a Aura de um inimigo comum do mesmo nível
+	BossAura = 6, -- chefe: 6x
+	-- Multiplica TODA Aura (XP) ganha no jogo: a dos inimigos que caem na Torre e no Chefão é a única fonte
+	-- (TowerRules.killAura). 14/11/2026 (pedido do usuário): -15%
+	AuraGain = 0.85,
+	-- Inimigo de nível alto dá menos Aura (24/11/2026, pedido do usuário): do nível To em diante × Share (25% a menos);
+	-- de From até To cai em linha reta de 1 até Share, para nenhum nível antes do 60 dar mais Aura que o 60
+	HighLevelAura = { From = 40, To = 60, Share = 0.75 },
+	-- Inimigo do nível To em diante dá Share da Aura, em cima do HighLevelAura (26/11/2026, pedido do usuário: um terço
+	-- a menos do nível 50 em diante); de From até To cai em linha reta de 1 até Share. From = 29 é o mais alto em que
+	-- nenhum nível dá mais Aura que um nível acima dele
+	LevelAuraCut = { From = 29, To = 50, Share = 2 / 3 },
+	-- Brainrot do time bem mais fraco que o inimigo que caiu ganha menos (13/11/2026, pedido do usuário): Gap = quantos
+	-- níveis a menos que o inimigo, a partir dali ganha Share da Aura (do maior Gap para o menor)
+	AuraLevelGap = {
+		-- 24/11/2026 (pedido do usuário): era 10% e 50%
+		{ Gap = 40, Share = 0.08 },
+		{ Gap = 15, Share = 0.3 },
+	},
+
+	-- Cada dificuldade completa (1ª vez) soma isto em tudo o que os eventos pagam (6 dificuldades = +150%)
+	EventBonusPerStage = 0.15, -- 13/11/2026 (pedido do usuário): era 0.25; vale para quem já completou (a conta é na hora)
+
+	-- Inimigos de cada andar (06/11/2026, pedido do usuário): quantos (EnemyCount: até o andar UpTo; depois 3) e o nível
+	-- é o número do andar. As estrelas vêm do StarWeights de cada dificuldade
+	EnemyCount = { { UpTo = 3, Count = 1 }, { UpTo = 5, Count = 2 } },
+	MaxEnemies = 3,
+
+	-- +20% no valor das tralhas por dificuldade completa (data.TowerStages; JunkService; 21/11/2026, pedido do usuário)
+	JunkValuePerStage = 0.2,
+
+	-- Dificuldade que libera o rebirth: o Inferno (24/11/2026, pedido do usuário; era o Pesadelo, 6)
+	RebirthStage = 7,
+	-- Aviso para o servidor de quem completa uma dificuldade: só desta em diante (6 = Pesadelo e Inferno; 05/12/2026,
+	-- pedido do usuário)
+	AnnounceFromStage = 6,
+
+	HealPerFloor = 0.15, -- fração da Vida máxima que cada brainrot de pé recupera ao subir (02/12/2026, pedido do usuário: era 10%; 26/11/2026: 25% >> 10%; antes de 24/11/2026, 10%)
+	-- Tela da Torre: "Poder necessário" = Poder do chefe do último andar da dificuldade × isto (13/11/2026)
+	RecommendedPower = 1, -- 14/11/2026 (pedido do usuário): só o Poder do chefe (era 150%; antes 3x)
+	MiniBossHeal = 0.5, -- ...depois de vencer um mini chefe (24/11/2026, pedido do usuário: era 40%; quem caiu continua fora)
+
+	-- Talento dos inimigos: Stages[n].Talent (26/11/2026; a tabela antiga por andar, TalentBands, parava no andar 60 e
+	-- deixava do 50 ao 210 todos com 30%)
+
+	-- Mini chefe e chefe lutam sozinhos (24/11/2026, regras do usuário): tamanho, Vida e Ataque × Stats e Velocidade ×
+	-- Speed, em cima do brainrot normal que eles são (nível, estrelas, talento, tamanho, artefatos). 500% = tamanho só
+	-- dos NPCs (SizeConfig.NpcMax)
+	MiniBossScaling = { Size = 400, Stats = 2.5, Speed = 1.1 },
+	BossScaling = { Size = 500, Stats = 3.5, Speed = 1.2 },
+	-- Reta final: os Floors andares antes do chefe (25 a 29) com Vida e Ataque × (1 + Bonus); Velocidade não
+	FinalStretch = { Floors = 5, Bonus = 0.25 },
+	-- Tamanho dos comuns: em linha reta de Sizes.From a Sizes.To pelos andares, ± isto × (To − From) sorteado
+	SizeJitter = 0.15,
+
+	-- Do Novato até a dificuldade UpToStage (Pesadelo), raridade Rarity nunca com mais de Stars estrelas: inimigo comum
+	-- troca de raridade (sorteada de novo só entre as outras da dificuldade) e fica com as estrelas; mini chefe e chefe
+	-- ficam com Stars estrelas. 02/12/2026 (pedido do usuário: Pesadelo pedia time todo Prismático): Prismático só com 1★
+	-- ou menos
+	StarCap = { Rarity = "Secret", Stars = 1, UpToStage = 6 },
+
+	-- Cor da chance (seu Poder ÷ Poder do andar)
+	ChanceGood = 1.1, -- "Boa chance" a partir daqui
+	ChanceEven = 0.95, -- "Disputado" a partir daqui; abaixo, "Difícil"
+
+	-- Dicas quando perde (sorteia uma)
+	Tips = {
+		"Coloque um Tanque (muita Vida) na frente do time.",
+		"Suba o nível dos seus brainrots para ficar mais forte.",
+		"Junte cópias iguais para ganhar estrelas na Máquina de Fusão.",
+		"Abra ovos melhores: raridade alta = muito mais Poder.",
+		"Os mini chefes curam 50% da Vida do seu time: chegue neles com todo mundo de pé.",
+	},
+
+	-- As sete dificuldades (13/11/2026; o chefe do Novato é o da foto do usuário). Reward = só na 1ª vez
+	Stages = {
+		{
+			Name = "Novato",
+			Color = Color3.fromRGB(140, 225, 70),
+			Rarities = { { Rarity = "Common", From = 100, To = 100 } },
+			StarWeights = { { Stars = 0, From = 100, To = 100 } },
+			Sizes = { From = 25, To = 25 },
+			Talent = { From = 10, To = 20 },
+			-- Vida, Ataque e Velocidade × 0,75 = 65% do Poder (02/12/2026, pedido do usuário: Pesadelo ficou ~65% do Poder
+			-- com as 1★ e o Prismático só com 1★; as de antes baixaram junto para a escada continuar igual)
+			ExtraStats = { Base = 0.75, PerRebirth = 0 },
+			ArtifactCount = 0,
+			BossStars = 0,
+			MiniBosses = {
+				-- 24/11/2026 (pedido do usuário: raridades certas e sem o Bobrito, que é Lendário): mini chefes Incomuns
+				-- (só há 4 Raros e o Fácil usa 3) e o chefe Raro. Eram Cocofanto, Giraffa (Épica) e Dom Bobrito
+				{ Species = "OrangutiniAnanassini", Name = "Orangutini, o Rei do Abacaxi" },
+				{ Species = "BallerinoLololo", Name = "Ballerino, o Fortão de Frappé" },
+			},
+			Boss = { Species = "CocofantoElefanto", Name = "Cocofanto, o Elefante de Coco" },
+			Reward = { Diamonds = 100, Coins = 60000, Egg = "RareEgg" },
+		},
+		{
+			Name = "Fácil",
+			Color = Color3.fromRGB(140, 225, 70),
+			-- Comuns e Incomuns, mais Incomuns (e maiores) no fim
+			Rarities = { { Rarity = "Common", From = 75, To = 25 }, { Rarity = "Uncommon", From = 25, To = 75 } },
+			StarWeights = { { Stars = 0, From = 100, To = 100 } },
+			Sizes = { From = 50, To = 75 },
+			Talent = { From = 20, To = 30 },
+			-- Vida, Ataque e Velocidade × 0,75 = 65% do Poder (02/12/2026, pedido do usuário: Pesadelo ficou ~65% do Poder
+			-- com as 1★ e o Prismático só com 1★; as de antes baixaram junto para a escada continuar igual)
+			ExtraStats = { Base = 0.75, PerRebirth = 0 },
+			ArtifactCount = 0,
+			BossStars = 0,
+			MiniBosses = {
+				{ Species = "IlCactoHipopotamo", Name = "Il Cacto, o Espinhento" },
+				{ Species = "BananitaDolphinita", Name = "Bananita, a Golfinha Veloz" },
+			},
+			Boss = { Species = "RhinoToasterino", Name = "Rhino, a Torradeira de Ferro" },
+			Reward = { Diamonds = 300, Coins = 150000, Egg = "EpicEgg" },
+		},
+		{
+			Name = "Médio",
+			Color = Color3.fromRGB(140, 225, 70),
+			-- Incomuns e Raros com um pouco de Épicos; alguns com 1★
+			Rarities = {
+				{ Rarity = "Uncommon", From = 65, To = 25 },
+				{ Rarity = "Rare", From = 30, To = 55 },
+				{ Rarity = "Epic", From = 5, To = 20 },
+			},
+			StarWeights = { { Stars = 0, From = 85, To = 55 }, { Stars = 1, From = 15, To = 45 } },
+			Sizes = { From = 75, To = 125 },
+			Talent = { From = 30, To = 40 },
+			-- Vida, Ataque e Velocidade × 0,75 = 65% do Poder (02/12/2026, pedido do usuário: Pesadelo ficou ~65% do Poder
+			-- com as 1★ e o Prismático só com 1★; as de antes baixaram junto para a escada continuar igual)
+			ExtraStats = { Base = 0.75, PerRebirth = 0 },
+			ArtifactCount = 0,
+			BossStars = 1,
+			MiniBosses = {
+				-- 14/11/2026: o Odin virou Lendário e foi para os mini chefes do Difícil; aqui entrou o Trulimero
+				{ Species = "TrulimeroTrulichina", Name = "Trulimero, o Peixe-Gato" },
+				-- 24/11/2026: o Glorbo (Lendário) saiu; a Giraffa (Épica) veio do Novato
+				{ Species = "GiraffaCeleste", Name = "Giraffa, a Estrela Cadente" },
+			},
+			Boss = { Species = "LaVacaSaturnoSaturnita", Name = "Vaca Saturno, a Imperatriz Cósmica" },
+			Reward = { Diamonds = 800, Coins = 500000, Egg = "LegendaryEgg" },
+		},
+		{
+			Name = "Difícil",
+			Color = Color3.fromRGB(225, 60, 60),
+			-- 13/11/2026 (pedido do usuário): o Lirilì virou Mítico e sobraram 2 Lendários; Trippi nos dois mini chefes.
+			-- 14/11/2026: o Odin virou Lendário e ficou com o 2º mini chefe
+			-- Raros, Épicos e Lendários; bastantes 1★ e um ou outro 2★; um artefato Épico
+			Rarities = {
+				{ Rarity = "Rare", From = 50, To = 15 },
+				{ Rarity = "Epic", From = 35, To = 45 },
+				{ Rarity = "Legendary", From = 15, To = 40 },
+			},
+			StarWeights = {
+				{ Stars = 0, From = 50, To = 15 },
+				{ Stars = 1, From = 45, To = 70 },
+				{ Stars = 2, From = 5, To = 15 },
+			},
+			Sizes = { From = 125, To = 225 },
+			Talent = { From = 40, To = 55 },
+			-- Vida, Ataque e Velocidade × 0,75 = 65% do Poder (02/12/2026, pedido do usuário: Pesadelo ficou ~65% do Poder
+			-- com as 1★ e o Prismático só com 1★; as de antes baixaram junto para a escada continuar igual)
+			ExtraStats = { Base = 0.75, PerRebirth = 0 },
+			ArtifactCount = 1,
+			ArtifactRarities = { "Epic" },
+			BossStars = 2,
+			MiniBosses = {
+				{ Species = "TrippiTroppi", Name = "Trippi Troppi, o Caçador" },
+				{ Species = "OdinDinDinDun", Name = "Odin, o Senhor do Trovão" },
+			},
+			Boss = { Species = "ChimpanziniBananini", Name = "Chimpanzini, o Rei Bananeiro" },
+			-- Unlocks (20/11/2026, pedido do usuário): só textos; quem libera é o DepotService (Config/DepotConfig.UnlockStage):
+			-- comprar no Correio (vender já vale antes) e a doação de ovo
+			Reward = {
+				Diamonds = 2000,
+				Coins = 2000000,
+				Egg = "MythicEgg",
+				Unlocks = { "📮 Libera comprar no Correio", "🤝 Libera a troca de ovos" },
+			},
+		},
+		{
+			Name = "Muito difícil",
+			Color = Color3.fromRGB(205, 30, 115),
+			-- Épicos, Lendários e Míticos; tudo 2★ e alguns poucos 3★ (só na reta final); dois artefatos Míticos
+			Rarities = {
+				{ Rarity = "Epic", From = 45, To = 10 },
+				{ Rarity = "Legendary", From = 40, To = 40 },
+				{ Rarity = "Mythic", From = 15, To = 50 },
+			},
+			StarWeights = { { Stars = 2, From = 100, To = 100 } },
+			FinalStarWeights = { { Stars = 2, From = 90, To = 75 }, { Stars = 3, From = 10, To = 25 } },
+			Sizes = { From = 225, To = 300 },
+			Talent = { From = 55, To = 70 },
+			-- Vida, Ataque e Velocidade × 0,75 = 65% do Poder (02/12/2026, pedido do usuário: Pesadelo ficou ~65% do Poder
+			-- com as 1★ e o Prismático só com 1★; as de antes baixaram junto para a escada continuar igual)
+			ExtraStats = { Base = 0.75, PerRebirth = 0 },
+			ArtifactCount = 2,
+			ArtifactRarities = { "Mythic" },
+			BossStars = 2, -- 24/11/2026 (pedido do usuário: 3★ era forte demais, a Pirueta da Ballerina 3★ = 6,9x)
+			MiniBossStars = 2,
+			MiniBosses = {
+				{ Species = "FrigoCamelo", Name = "Frigo, a Câmara Fria" },
+				-- 13/11/2026: o Lirilì (Mítico) entrou no lugar da Boneca Ambalabu
+				{ Species = "LiriliLarila", Name = "Lirilì, o Guardião do Tempo" },
+			},
+			Boss = { Species = "BallerinaCappuccina", Name = "Ballerina, a Prima Donna" },
+			Reward = { Diamonds = 5000, Coins = 15000000, Egg = "MasterEgg" },
+		},
+		{
+			Name = "Pesadelo",
+			Color = Color3.fromRGB(220, 20, 20),
+			Nightmare = true,
+			-- Lendários, Míticos e Prismáticos (mais Prismáticos, ainda mais no fim); 2★, com 3★ só na reta final (menos que
+			-- no Inferno; 24/11/2026, pedido do usuário: era 40% 2★ e o resto 3★ no Pesadelo inteiro);
+			-- a Giraffa Celeste (única Épica) num andar da reta final; artefatos Míticos (02/12/2026, pedido do usuário: eram
+			-- Míticos e Prismáticos misturados)
+			Rarities = {
+				{ Rarity = "Legendary", From = 30, To = 10 },
+				{ Rarity = "Mythic", From = 30, To = 20 },
+				{ Rarity = "Secret", From = 40, To = 70 },
+			},
+			-- 20% de 1★ (02/12/2026, pedido do usuário; era tudo 2★), também na reta final. Prismático só sai com 1★
+			-- (TowerConfig.StarCap): quem tirou 2★ ou 3★ é Lendário ou Mítico
+			StarWeights = { { Stars = 1, From = 20, To = 20 }, { Stars = 2, From = 80, To = 80 } },
+			-- 02/12/2026 (pedido do usuário: o sorteio deu três 3★ no 176 e no 179, 1,35M e 1,23M, acima até do Inferno):
+			-- quantos 3★ em cada andar da reta final, fixo e escolhido pelo Poder de cada andar (175–179: 794K, 879K, 817K,
+			-- 881K, 970K), para a curva subir sem pulo
+			FinalThreeStars = { 0, 0, 2, 2, 1 },
+			Sizes = { From = 300, To = 350 },
+			Talent = { From = 70, To = 85 },
+			Guest = { Species = "GiraffaCeleste", Floors = { 25, 29 } },
+			ArtifactCount = 2,
+			ArtifactRarities = { "Mythic" },
+			BossStars = 3,
+			MiniBossStars = 2,
+			-- Chefe do 30 (Tung) com 45% da Vida e do Ataque do BossScaling (02/12/2026, pedido do usuário: era 0,34, posto
+			-- em 26/11/2026 para o Tung ficar abaixo do Trio Infernal; no mesmo dia ficou sem corte e depois 0,45, igual ao Trio)
+			-- 0,59 desde 02/12/2026 (pedido do usuário: com o Tung 1★ ficava 518K, abaixo da reta final; 0,59 = 65% do Poder
+			-- de antes, como o resto do Pesadelo)
+			BossStats = 0.59,
+			-- Mini chefes (Prismáticos, 1★ pelo StarCap) com 85% da Vida e do Ataque = 65% do Poder de antes (02/12/2026)
+			MiniBossStats = 0.85,
+			-- Reta final (andares 25–29) +15% de Vida e Ataque (27/11/2026, pedido do usuário: Pesadelo difícil demais, o muro
+			-- era o 179; era o +25% do FinalStretch). O Inferno segue acima (+20%)
+			FinalBonus = 0.15,
+			MiniBosses = {
+				{ Species = "BombardiroCrocodilo", Name = "Bombardiro Imperador" },
+				{ Species = "BrrBrrPatapim", Name = "Patapim, a Floresta Viva" },
+			},
+			Boss = { Species = "TungTungTungSahur", Name = "Tung Tung Tung Sahur, o Pesadelo" },
+			-- 27/11/2026 (pedido do usuário): ovo de Mestre (era o Prismático, SecretEgg)
+			Reward = { Diamonds = 12000, Coins = 50000000, Egg = "MasterEgg", Title = "Conquistador da Torre" },
+		},
+		-- Inferno (24/11/2026, pedido do usuário): só aparece depois do Pesadelo (a janela da Torre cresce e ele entra
+		-- numa 3ª linha). Todos os inimigos no nível 200. Chefes com artefatos escolhidos pelo usuário, todos Prismáticos; o
+		-- chefe do 30 são três mini chefes Prismáticos juntos (AsMiniBoss)
+		{
+			Name = "Inferno",
+			Color = Color3.fromRGB(255, 120, 30),
+			Fire = true,
+			HiddenUntilUnlocked = true,
+			Level = 200,
+			CardLabel = "NV. 200",
+			-- +20% do Poder de rebirth 0 a cada rebirth, sem juros (26/11/2026, pedido do usuário: 969K → 1,16M → 1,36M...;
+			-- era +15% nos stats, que somava ~30% de Poder por rebirth; antes +10%; aviso na janela do rebirth). Base 0,75
+			-- desde 26/11/2026 (rebalanceio, pedido do usuário: era 1, impossível sem tudo 3★; calibrado para o time
+			-- Patapim/Tung/Cappuccino 2★ 300% teto 80 nível 200 com a árvore de combate passar ~60% com 0 rebirth:
+			-- `lune run tools/battlesim/tower_team`). 0,8 desde 26/11/2026 (pedido do usuário: fácil demais com as skills
+			-- no máximo; ~+10% de Poder no rebirth 0, stats × 1,1^(2/3))
+			-- 04/12/2026 (pedido do usuário): Poder +20% do de rebirth 0 no 1º rebirth e +7,5% em cada um depois, para
+			-- sempre (era +20% em todos); as 3★ e mutações por rebirth vêm por cima (ThreeStarsFrom, CommonMutations)
+			ExtraStats = { Base = 0.8, PerRebirth = 0.055, First = 0.2 },
+			-- Sem rebirth, Prismático no máximo 2★, chefes também (02/12/2026, pedido do usuário: Inferno impossível no
+			-- rebirth 0); do 1º rebirth em diante, 3★ como antes
+			NoRebirthMaxStars = { Secret = 2 },
+			-- 26/11/2026 (rebalanceio): reta final sem o +25% (as 3★ já sobem) e o Trio Infernal com 36% da Vida e do
+			-- Ataque do mini chefe (era a parede: 0% mesmo com a Vida cheia). Reta final +20% desde 26/11/2026 (pedido do
+			-- usuário: acima da do Pesadelo; com 0 ficava ~929K contra ~1,09M, agora ~1,12M)
+			FinalBonus = 0.2,
+			-- 0,315 desde 26/11/2026 (talento novo 85→100%: o Trio ficou no Poder de antes, ~1,07M; era 0,36). 0,45 desde
+			-- 02/12/2026 (pedido do usuário)
+			BossStats = 0.45,
+			-- Mini chefes e os três do Trio Infernal começam com escudo de 5% da Vida máxima (26/11/2026, pedido do usuário)
+			BossShield = 0.05,
+			-- Mutações (04/12/2026, pedido do usuário: Dourado desde o 2º rebirth, Arco-íris desde o 5º, tudo Arco-íris
+			-- no 9º). Mini chefes Dourados no 2º e Arco-íris no 5º (era 4º). Trio Infernal um por vez: Dourado no 2º
+			-- (Tralalero), 3º (Tung) e 4º (Patapim); Arco-íris no 5º, 7º e 9º, na mesma ordem (era Dourado 4/5/6 e
+			-- Arco-íris 7/8/9)
+			BossMutations = {
+				MiniBoss = { { From = 2, Mutation = "Golden" }, { From = 5, Mutation = "Rainbow" } },
+				Boss = {
+					{ From = 2, Mutation = "Golden", Member = 3 },
+					{ From = 3, Mutation = "Golden", Member = 2 },
+					{ From = 4, Mutation = "Golden", Member = 1 },
+					{ From = 5, Mutation = "Rainbow", Member = 3 },
+					{ From = 7, Mutation = "Rainbow", Member = 2 },
+					{ From = 9, Mutation = "Rainbow", Member = 1 },
+				},
+			},
+			-- Inimigos comuns: Dourados aos poucos do 2º rebirth, Arco-íris do 5º, todos Arco-íris no 9º
+			CommonMutations = {
+				[2] = { Golden = 0.2 },
+				[3] = { Golden = 0.4 },
+				[4] = { Golden = 0.6 },
+				[5] = { Golden = 0.7, Rainbow = 0.1 },
+				[6] = { Golden = 0.6, Rainbow = 0.3 },
+				[7] = { Golden = 0.5, Rainbow = 0.5 },
+				[8] = { Golden = 0.25, Rainbow = 0.75 },
+				[9] = { Rainbow = 1 },
+			},
+			CardColors = { Color3.fromRGB(255, 190, 90), Color3.fromRGB(215, 70, 20) },
+			-- Só Míticos e Prismáticos com as melhores duplas de artefatos Prismáticos de cada espécie; 2★, e 3★ só nos 5
+			-- andares antes do chefe e no chefe (24/11/2026, pedido do usuário: era 3★ em tudo). Reta final de 50% 3★ no
+			-- 25º a 100% no 29º (26/11/2026; era 100% em todos; continua mais 3★ que o Pesadelo, 50% → 80%)
+			Rarities = { { Rarity = "Mythic", From = 40, To = 25 }, { Rarity = "Secret", From = 60, To = 75 } },
+			-- 2★; as 3★ vêm do ThreeStarsFrom (04/12/2026; era o sorteio FinalStarWeights da reta final, 50% → 100%)
+			StarWeights = { { Stars = 2, From = 100, To = 100 } },
+			-- 3★ aos poucos (04/12/2026, pedido do usuário: o 1º rebirth com 3★ só no Patapim do 205, Bombardiro do 207,
+			-- Tung do 208 e o 209 inteiro; +1 a 2 por rebirth; chefes 3★ até o 9º; reta final toda 3★ no 10º). Quem não
+			-- está aqui fica 2★. Os andares comuns 181–204 ficam 2★ sempre
+			ThreeStarsFrom = {
+				[190] = { BurbaloniLuliloli = 3 }, -- mini chefe
+				[200] = { BombardiroCrocodilo = 7 }, -- mini chefe
+				[205] = { BrrBrrPatapim = 1, PrrPrrAquapim = 3, TralaleroTralala = 7 },
+				[206] = { BallerinaCappuccina = 2, PrrPrrAquapim = 5, BrrBrrPatapim = 9 },
+				[207] = { BombardiroCrocodilo = 1, PrrPrrAquapim = 4, CappuccinoAssassino = 8 },
+				[208] = { TungTungTungSahur = 1, CappuccinoAssassino = 6, BrrBrrPatapim = 10 },
+				[209] = { BonecaAmbalabu = 0, BombombiniGusini = 0, TralaleroTralala = 1 },
+				[210] = { TralaleroTralala = 4, TungTungTungSahur = 6, BrrBrrPatapim = 8 }, -- Trio Infernal
+			},
+			Sizes = { From = 350, To = 400 },
+			Talent = { From = 85, To = 100 },
+			ArtifactCount = 2,
+			ArtifactRarities = { "Secret" },
+			BestArtifacts = true,
+			-- 2★ desde 04/12/2026 (pedido do usuário; era 3); as 3★ deles pelo ThreeStarsFrom
+			BossStars = 2,
+			MiniBossStars = 2,
+			MiniBosses = {
+				{
+					Species = "BurbaloniLuliloli",
+					Name = "Burbaloni, a Casca de Lava",
+					-- 27/11/2026 (pedido do usuário): um Cacto virou Lâmina de Dante (eram dois Cactos)
+					-- 08/12/2026 (pedido do usuário): dois Cactos de novo (a Casca de Coco perdeu os espinhos); no mesmo dia
+					-- (pedido do usuário) um Cacto virou Lâmina de Dante de novo
+					Artifacts = { "Cactus_Secret", "Scythe_Secret" },
+					-- Mais forte que os mini chefes do Pesadelo (26/11/2026, pedido do usuário): ~56K de dano no time de teste
+					-- contra ~41K deles. O Poder (~366K) engana: espinhos dobrados e a Casca de Coco não entram nele; × 2,7
+					-- (Poder 759K) virava parede
+					Stats = 1.3,
+				},
+				{
+					Species = "BombardiroCrocodilo",
+					Name = "Bombardiro, o Bombardeiro do Inferno",
+					Artifacts = { "Torch_Secret", "Judgment_Secret" },
+					-- Mais forte que os mini chefes do Pesadelo (26/11/2026, pedido do usuário): ~57K de dano contra ~41K
+					Stats = 1.2,
+				},
+			},
+			Boss = {
+				Species = "TungTungTungSahur", -- foto do quadro (o do meio)
+				Name = "Trio Infernal",
+				AsMiniBoss = true, -- três mini chefes (400%, × 2,5, Velocidade × 1,1), não três chefes
+				Team = {
+					{
+						Species = "BrrBrrPatapim",
+						Name = "Patapim, a Raiz do Inferno",
+						Artifacts = { "Cactus_Secret", "Heart_Secret" },
+					},
+					{
+						Species = "TungTungTungSahur",
+						Name = "Tung Tung Tung Sahur, o Carrasco",
+						Artifacts = { "Boots_Secret", "Trident_Secret" },
+					},
+					{
+						Species = "TralaleroTralala",
+						Name = "Tralalero, o Tubarão das Cinzas",
+						Artifacts = { "Boots_Secret", "Judgment_Secret" },
+					},
+				},
+			},
+			Reward = { Diamonds = 30000, Coins = 150000000, Egg = "SecretEgg", Title = "Senhor do Inferno" },
+		},
+	} :: { Stage },
+}
+
+TowerConfig.MaxFloor = #TowerConfig.Stages * TowerConfig.FloorsPerStage
+
+-- Melhores duplas de artefatos Prismáticos de cada espécie (Inferno, BestArtifacts; 24/11/2026, pedido do usuário):
+-- as 3 de mais vitórias no simulador (`lune run tools/battlesim/artifact_combos 200`: nível 200, 3★, 375%, 200 lutas 3x3
+-- por dupla contra times de Míticos/Prismáticos). Cada inimigo usa uma delas, sorteada pelo andar
+TowerConfig.BestArtifacts = {
+	BallerinaCappuccina = {
+		{ "Heart_Secret", "Boots_Secret" },
+		{ "Heart_Secret", "Torch_Secret" },
+		{ "Heart_Secret", "Trident_Secret" },
+	},
+	BombardiroCrocodilo = {
+		{ "Heart_Secret", "Cactus_Secret" },
+		{ "Heart_Secret", "Judgment_Secret" },
+		{ "Heart_Secret", "Boots_Secret" },
+	},
+	BombombiniGusini = {
+		{ "Chestplate_Secret", "Cactus_Secret" },
+		{ "Heart_Secret", "Cactus_Secret" },
+		{ "Cactus_Secret", "Torch_Secret" },
+	},
+	BonecaAmbalabu = {
+		{ "Heart_Secret", "Boots_Secret" },
+		{ "Heart_Secret", "Crystal_Secret" },
+		{ "Heart_Secret", "Cactus_Secret" },
+	},
+	BrrBrrPatapim = {
+		{ "GoldenApple_Secret", "Cactus_Secret" },
+		{ "Chestplate_Secret", "Cactus_Secret" },
+		{ "Heart_Secret", "Cactus_Secret" },
+	},
+	BurbaloniLuliloli = {
+		{ "Heart_Secret", "Cactus_Secret" },
+		{ "Chestplate_Secret", "Cactus_Secret" },
+		{ "Wine_Secret", "Cactus_Secret" },
+	},
+	CappuccinoAssassino = {
+		{ "Arrow_Secret", "Trident_Secret" },
+		{ "Arrow_Secret", "Judgment_Secret" },
+		{ "Trident_Secret", "Judgment_Secret" },
+	},
+	FrigoCamelo = {
+		{ "Chestplate_Secret", "Cactus_Secret" },
+		{ "Wine_Secret", "Cactus_Secret" },
+		{ "Dagger_Secret", "Cactus_Secret" },
+	},
+	LiriliLarila = {
+		{ "Heart_Secret", "Judgment_Secret" },
+		{ "Judgment_Secret", "Wine_Secret" },
+		{ "Chestplate_Secret", "Judgment_Secret" },
+	},
+	TralaleroTralala = {
+		{ "Chestplate_Secret", "Heart_Secret" },
+		{ "Heart_Secret", "Judgment_Secret" },
+		{ "Heart_Secret", "Wine_Secret" },
+	},
+	TungTungTungSahur = {
+		{ "Boots_Secret", "Judgment_Secret" },
+		{ "GoldenApple_Secret", "Boots_Secret" },
+		{ "Heart_Secret", "Wine_Secret" },
+	},
+} :: { [string]: { { string } } }
+
+local generated: { [number]: Floor } = {}
+local pools: { [string]: { string } } = {} -- "dificuldade:raridade" → espécies, embaralhadas por dificuldade
+
+-- Espécies de uma raridade, numa ordem sorteada por dificuldade (cada dificuldade tem a sua ordem)
+function TowerConfig.poolOf(stage: number, rarity: string): { string }
+	local key = `{stage}:{rarity}`
+	local pool = pools[key]
+	if pool then
+		return pool
+	end
+	pool = {}
+	for _, species in SpeciesConfig.List do
+		if species.Rarity == rarity then
+			table.insert(pool, species.Id)
+		end
+	end
+	local rng = Random.new(stage * 7919 + #rarity)
+	for index = #pool, 2, -1 do
+		local other = rng:NextInteger(1, index)
+		pool[index], pool[other] = pool[other], pool[index]
+	end
+	pools[key] = pool
+	return pool
+end
+
+-- Andar comum: os inimigos saem do sorteio da dificuldade (Shared/Brainrot/TowerRules), não daqui
+local function generate(_number: number): Floor
+	return { Coins = 0, Enemies = {} }
+end
+
+-- Dificuldade do andar (1..#Stages)
+function TowerConfig.stageOf(number: number): number
+	return math.clamp(math.ceil(number / TowerConfig.FloorsPerStage), 1, #TowerConfig.Stages)
+end
+
+-- Primeiro e último andar de uma dificuldade
+function TowerConfig.stageRange(stage: number): (number, number)
+	local last = stage * TowerConfig.FloorsPerStage
+	return last - TowerConfig.FloorsPerStage + 1, last
+end
+
+-- O mini chefe ou o chefe do andar (nil = andar comum)
+function TowerConfig.bossOf(number: number): Boss?
+	local inStage = (number - 1) % TowerConfig.FloorsPerStage + 1
+	if inStage % TowerConfig.MiniBossEvery ~= 0 then
+		return nil
+	end
+	local stage = TowerConfig.Stages[TowerConfig.stageOf(number)]
+	if inStage == TowerConfig.FloorsPerStage then
+		local boss = stage.Boss
+		return {
+			Name = boss.Name,
+			Species = boss.Species,
+			Kind = "Boss",
+			Artifacts = boss.Artifacts,
+			Team = boss.Team,
+			AsMiniBoss = boss.AsMiniBoss,
+		}
+	end
+	local mini = stage.MiniBosses[inStage // TowerConfig.MiniBossEvery]
+	return if mini
+		then {
+			Name = mini.Name,
+			Species = mini.Species,
+			Kind = "MiniBoss",
+			Artifacts = mini.Artifacts,
+			Stats = mini.Stats,
+		}
+		else nil
+end
+
+-- Andar pelo número (nil fora de 1..MaxFloor)
+function TowerConfig.floor(number: number): Floor?
+	if number < 1 or number > TowerConfig.MaxFloor then
+		return nil
+	end
+	local cached = generated[number]
+	if cached then
+		return cached
+	end
+	local boss = TowerConfig.bossOf(number)
+	local floor: Floor = if boss
+		then { Coins = 0, Enemies = { { boss.Species, number } }, Boss = boss } -- (time: TowerRules.enemies)
+		else generate(number)
+	generated[number] = floor
+	return floor
+end
+
+-- Fração do XP do nível que um inimigo comum desse nível dá (em linha reta entre os pontos de KillAura)
+-- Multiplicador secreto a mais da dificuldade (Stages[n].ExtraStats) para quem tem `rebirths` rebirths; 1 = nenhum
+function TowerConfig.extraStats(stageIndex: number, rebirths: number?): number
+	local stage = TowerConfig.Stages[stageIndex]
+	local extra = stage and stage.ExtraStats
+	if not extra then
+		return 1
+	end
+	local count = math.max(0, math.floor(tonumber(rebirths) or 0))
+	-- Poder = √(Vida × Ataque × Velocidade): stats × f dá Poder × f^1,5; para o Poder subir em linha reta, f = alvo^(2/3)
+	-- First: o 1º rebirth soma ele; os outros, PerRebirth cada (nil = PerRebirth em todos)
+	local grow = if count <= 0
+		then 0
+		elseif extra.First then extra.First + extra.PerRebirth * (count - 1)
+		else extra.PerRebirth * count
+	return extra.Base * (1 + grow) ^ (2 / 3)
+end
+
+-- 3★ pelo ThreeStarsFrom da dificuldade: nil = o andar não tem lista (estrelas de sempre); senão 3 ou 2
+function TowerConfig.starsByRebirth(stageIndex: number, floor: number, species: string, rebirths: number?): number?
+	local stage = TowerConfig.Stages[stageIndex]
+	local list = stage and stage.ThreeStarsFrom and stage.ThreeStarsFrom[floor]
+	if not list then
+		return nil
+	end
+	local count = math.max(0, math.floor(tonumber(rebirths) or 0))
+	local from = list[species]
+	return if from and count >= from then 3 else 2
+end
+
+-- Mutação de um inimigo comum (andar `floor`, nº `index` no andar) pelo CommonMutations; nil = nenhuma
+function TowerConfig.commonMutation(stageIndex: number, floor: number, index: number, rebirths: number?): string?
+	local stage = TowerConfig.Stages[stageIndex]
+	local table_ = stage and stage.CommonMutations
+	if not table_ then
+		return nil
+	end
+	local count = math.max(0, math.floor(tonumber(rebirths) or 0))
+	local best = -1
+	for n in table_ do
+		if n <= count and n > best then
+			best = n
+		end
+	end
+	local shares = table_[best]
+	if not shares then
+		return nil
+	end
+	-- Número fixo do inimigo (o mesmo em todo rebirth: quem mutou continua mutado e só melhora)
+	local roll = Random.new(floor * 9173 + index * 131 + 3):NextNumber()
+	local rainbow = shares.Rainbow or 0
+	if roll < rainbow then
+		return "Rainbow"
+	elseif roll < rainbow + (shares.Golden or 0) then
+		return "Golden"
+	end
+	return nil
+end
+
+-- Mutação do chefe (kind "MiniBoss"/"Boss") da dificuldade para quem tem `rebirths` rebirths; nil = nenhuma.
+-- member = nº do brainrot no time do chefe (Boss.Team; nil = o 1º): regra com Member vale só para ele
+function TowerConfig.bossMutation(stageIndex: number, kind: string?, rebirths: number?, member: number?): string?
+	local stage = TowerConfig.Stages[stageIndex]
+	local rules = stage and stage.BossMutations and kind and (stage.BossMutations :: any)[kind]
+	local count = math.max(0, math.floor(tonumber(rebirths) or 0))
+	local who = member or 1
+	local best, bestFrom = nil, -1
+	for _, rule in rules or {} do
+		if count >= rule.From and rule.From > bestFrom and (rule.Member == nil or rule.Member == who) then
+			best, bestFrom = rule.Mutation, rule.From
+		end
+	end
+	return best
+end
+
+-- Parte da Aura que sobra pelo nível do inimigo (HighLevelAura: 1 até From, Share do To em diante, reta no meio;
+-- × LevelAuraCut, que tem a rampa dele)
+function TowerConfig.highLevelAuraShare(level: number): number
+	local cut = TowerConfig.HighLevelAura
+	local flat = TowerConfig.LevelAuraCut
+	local extra = if level <= flat.From
+		then 1
+		elseif level >= flat.To then flat.Share
+		else 1 + (flat.Share - 1) * (level - flat.From) / (flat.To - flat.From)
+	if level <= cut.From then
+		return extra
+	elseif level >= cut.To then
+		return cut.Share * extra
+	end
+	return (1 + (cut.Share - 1) * (level - cut.From) / (cut.To - cut.From)) * extra
+end
+
+function TowerConfig.killAuraShare(level: number): number
+	local points = TowerConfig.KillAura
+	if level <= points[1].Level then
+		return points[1].Share
+	end
+	for index = 2, #points do
+		local low, high = points[index - 1], points[index]
+		if level <= high.Level then
+			local t = (level - low.Level) / (high.Level - low.Level)
+			return low.Share + (high.Share - low.Share) * t
+		end
+	end
+	return points[#points].Share
+end
+
+return TowerConfig
+]=]
 SOURCES["src/shared/Events/ArenaBattleLayout.luau"] = [=[
 --[[
 	ArenaBattleLayout — os lugares do evento Arena no piso do Coliseu (iguais no servidor e no cliente; números em
@@ -11017,6 +13056,212 @@ function Layout.cameraCFrame(side: string): CFrame
 end
 
 return Layout
+]=]
+SOURCES["src/shared/Skills/SkillRules.luau"] = [=[
+--[[
+	SkillRules — regras da árvore de skills, iguais no servidor (que decide) e no cliente (que mostra).
+
+		SkillRules.rank(skills, id)           → quantos níveis comprou (0 = nenhum)
+		SkillRules.owned(skills, id)          → comprou pelo menos um?
+		SkillRules.maxRank(id)                → quantos níveis a skill tem
+		SkillRules.nextCost(skills, id)       → preço do próximo nível (nil = já está no máximo)
+		SkillRules.valueAt(id, rank)          → valor somado até esse nível
+		SkillRules.describe(id, rank)         → a Description com o "{v}" do valor somado até esse nível
+		SkillRules.available(skills, id)      → (pode comprar mais um nível?, motivo?) — não olha os diamantes
+		SkillRules.totals(skills)             → soma dos efeitos de tudo que comprou (tabela abaixo)
+
+	skills = data.Skills (id da skill → nível comprado; antes de 06/11/2026 era id → true, ver Migrations[7]).
+	Efeitos (SkillConfig, Effect.Type):
+	  BackpackBonus      +tralhas na mochila
+	  VaultCapPercent    +% no limite do Cofre          CoinBonus          +% de moedas (soma no multiplicador)
+	  JunkSlowReduction  −% da lentidão das tralhas     SpeedBonus         +% de velocidade (também no Coliseu)
+	  EggSlowReduction   −% da lentidão do ovo do campo (uma % DA lentidão, não pontos)
+	  JumpBonus          +% de pulo                     Teleport           libera um teleporte ("Eggs")
+	  BrainrotHp/Atk/Spd +% no stat dos seus brainrots na luta (BrainrotAll = os três)
+	  DiamondRate        +% de diamantes por minuto na vitrine
+	  MaxHealthBonus     +Vida máxima do jogador (começa com GameConfig.PlayerMaxHealth = 100)
+	  BrainrotShield     escudo de X da Vida no começo da luta  BrainrotCrit     +chance de crítico
+	  BrainrotLifesteal  cura X do dano causado                 BrainrotArmor    −X do dano recebido
+	  JunkFlatCoins      +moedas em toda tralha         JunkValuePercent +% no valor de toda tralha
+	  BrainrotXp         +% de XP (Aura) dos brainrots  BrainrotRush     +Velocidade no 1º turno da luta
+	  BrainrotDodge      +chance de esquiva                     BrainrotThorns   +X do dano recebido volta (espinhos)
+]]
+
+local Shared = script.Parent.Parent
+local SkillConfig = require(Shared.Config.SkillConfig)
+
+export type Totals = {
+	BackpackBonus: number,
+	VaultCapPercent: number,
+	CoinBonus: number,
+	JunkSlowReduction: number,
+	EggSlowReduction: number,
+	SpeedBonus: number,
+	JumpBonus: number,
+	Teleports: { [string]: boolean },
+	BrainrotHp: number,
+	BrainrotAtk: number,
+	BrainrotSpd: number,
+	DiamondRate: number,
+	MaxHealthBonus: number,
+	BrainrotShield: number,
+	BrainrotCrit: number,
+	BrainrotLifesteal: number,
+	BrainrotArmor: number,
+	BrainrotDodge: number,
+	BrainrotThorns: number,
+	JunkFlatCoins: number,
+	JunkValuePercent: number,
+	BrainrotXp: number,
+	BrainrotRush: number,
+	InventoryBonus: number,
+}
+
+local SkillRules = {}
+
+function SkillRules.maxRank(id: string): number
+	local node = SkillConfig.get(id)
+	return if node then #node.Ranks else 0
+end
+
+function SkillRules.rank(skills: { [string]: any }?, id: string): number
+	local value = skills and skills[id]
+	if typeof(value) == "number" then
+		return math.clamp(math.floor(value), 0, SkillRules.maxRank(id))
+	end
+	return 0
+end
+
+function SkillRules.owned(skills: { [string]: any }?, id: string): boolean
+	return SkillRules.rank(skills, id) > 0
+end
+
+function SkillRules.nextCost(skills: { [string]: any }?, id: string): number?
+	local node = SkillConfig.get(id)
+	local nextRank = node and node.Ranks[SkillRules.rank(skills, id) + 1]
+	return nextRank and nextRank[1]
+end
+
+function SkillRules.valueAt(id: string, rank: number): number
+	local node = SkillConfig.get(id)
+	local total = 0
+	for index = 1, math.min(rank, if node then #node.Ranks else 0) do
+		local entry = (node :: SkillConfig.Node).Ranks[index]
+		if entry[3] == nil then -- nível com outro efeito (3º campo) não entra no "{v}"
+			total += entry[2] or 0
+		end
+	end
+	return total
+end
+
+local function formatValue(node: SkillConfig.Node, value: number): string
+	if node.Unit == "Percent" then
+		local percent = math.floor(value * 1000 + 0.5) / 10
+		return `+{if percent % 1 == 0 then string.format("%d", percent) else tostring(percent)}%`
+	end
+	if node.Unit == "Reduction" then
+		local percent = math.floor(value * 1000 + 0.5) / 10
+		return `{if percent % 1 == 0 then string.format("%d", percent) else tostring(percent)}%`
+	end
+	if node.Unit == "Number" then
+		-- NoPlus (16/11/2026, pedido do usuário): sem o "+" na frente (ex.: Tralha valiosa)
+		return `{if (node :: any).NoPlus then "" else "+"}{if value % 1 == 0
+			then string.format("%d", value)
+			else tostring(value)}`
+	end
+	return ""
+end
+
+function SkillRules.describe(id: string, rank: number): string
+	local node = SkillConfig.get(id)
+	if not node then
+		return ""
+	end
+	-- Troca por função: no texto de troca do gsub o "%" é especial (e "+40%" tem um)
+	local value = formatValue(node, SkillRules.valueAt(id, rank))
+	local text = node.Description:gsub("{v}", function()
+		return value
+	end)
+	-- Frases a mais dos níveis já alcançados (RankText)
+	for level = 1, rank do
+		local extra = node.RankText and node.RankText[level]
+		if extra then
+			text ..= " " .. extra
+		end
+	end
+	return text
+end
+
+function SkillRules.available(skills: { [string]: any }?, id: string): (boolean, string?)
+	local node = SkillConfig.get(id)
+	if not node then
+		return false, "Essa skill não existe."
+	end
+	if SkillRules.rank(skills, id) >= #node.Ranks then
+		return false, if #node.Ranks > 1 then "Essa skill já está no máximo." else "Você já tem essa skill."
+	end
+	return true -- desde 06/11/2026 todas as skills ficam liberadas desde o começo
+end
+
+function SkillRules.totals(skills: { [string]: any }?): Totals
+	local totals: Totals = {
+		BackpackBonus = 0,
+		VaultCapPercent = 0,
+		CoinBonus = 0,
+		JunkSlowReduction = 0,
+		EggSlowReduction = 0,
+		SpeedBonus = 0,
+		JumpBonus = 0,
+		Teleports = {},
+		BrainrotHp = 0,
+		BrainrotAtk = 0,
+		BrainrotSpd = 0,
+		DiamondRate = 0,
+		MaxHealthBonus = 0,
+		BrainrotShield = 0,
+		BrainrotCrit = 0,
+		BrainrotLifesteal = 0,
+		BrainrotArmor = 0,
+		BrainrotDodge = 0,
+		BrainrotThorns = 0,
+		JunkFlatCoins = 0,
+		JunkValuePercent = 0,
+		BrainrotXp = 0,
+		BrainrotRush = 0,
+		InventoryBonus = 0,
+	}
+	for id in skills or {} do
+		local node = SkillConfig.get(id)
+		local rank = SkillRules.rank(skills, id)
+		local effect = node and node.Effect
+		if effect and rank > 0 then
+			if effect.Type == "Teleport" then
+				totals.Teleports[effect.Value] = true
+			end
+			-- Soma nível a nível: um nível pode ter outro tipo (3º campo do Ranks)
+			for index = 1, rank do
+				local entry = (node :: SkillConfig.Node).Ranks[index]
+				local kind = entry[3] or effect.Type
+				local value = entry[2] or 0
+				if kind == "BrainrotAll" then
+					totals.BrainrotHp += value
+					totals.BrainrotAtk += value
+					totals.BrainrotSpd += value
+				elseif kind ~= "Teleport" and (totals :: any)[kind] ~= nil then
+					(totals :: any)[kind] += value
+				end
+			end
+		end
+	end
+	return totals
+end
+
+-- Espaço de brainrots: o salvo (data.InventoryCapacity) + a skill "Inventário maior" (18/11/2026)
+function SkillRules.inventoryCapacity(base: number, skills: { [string]: any }?): number
+	return base + SkillRules.totals(skills).InventoryBonus
+end
+
+return SkillRules
 ]=]
 SOURCES["src/shared/Types.luau"] = [=[
 --[[
@@ -11834,7 +14079,8 @@ SOURCES["tools/simcore"] = [=[
 	Sim.data() → espécies (Épico para cima), artefatos de luta, raridades, mutações, limites
 	Sim.run({ Runs, Teams = { A = { ["1"] = brainrot, ... }, B = {...} } }) → vitórias, tempo e dano por brainrot
 	Sim.run({ Mode = "Pinata", Runs, Teams = { A = {...} } }) → dano do time A na Piñata Absurda (BrawlSkills de verdade)
-	brainrot = { Species, Level, Stars, Mutation?, Artifact?, Artifact2?, Talent? (% nos três stats) }
+	Sim.run({ Mode = "Tower", Rebirths, Runs?, Skills?, Teams = { A = {...} } }) → subida do Inferno (andar onde caiu, dano)
+	brainrot = { Species, Level, Stars, Mutation?, Artifact?, Artifact2?, Talent? (% nos três stats), Size? (0–400%) }
 	Monta o brainrot como o BattleService:SpecFromBrainrot + bônus de base (sem a árvore de skills do dono) e roda o
 	motor de verdade do PvP (src/server/Combat/ArenaEngine).
 ]]
@@ -11969,7 +14215,8 @@ return function(requireGame: (string) -> any, clock: any?)
 			TalentMax = { Hp = 100, Atk = 100, Spd = 100 },
 			Artifact = if entry.Artifact and entry.Artifact ~= "" then entry.Artifact else nil,
 			Artifact2 = if entry.Artifact2 and entry.Artifact2 ~= "" then entry.Artifact2 else nil,
-			Size = 0,
+			-- Tamanho (08/12/2026): +% nos stats como no jogo (BrainrotStats; SizeConfig até 400%)
+			Size = math.clamp(math.floor(tonumber(entry.Size) or 0), 0, 400),
 		}
 	end
 
@@ -11999,7 +14246,7 @@ return function(requireGame: (string) -> any, clock: any?)
 			ArtifactEffects = ArtifactConfig.effectsOf(brainrot),
 			Artifacts = ArtifactConfig.equipped(brainrot),
 			Scale = 1,
-			Size = 0,
+			Size = brainrot.Size,
 		}
 	end
 
@@ -12305,9 +14552,260 @@ return function(requireGame: (string) -> any, clock: any?)
 		}
 	end
 
+	---------------------------------------------------------------- Torre (Inferno)
+
+	-- Subida da Torre como o TowerService (08/12/2026, pedido do usuário): motor por turnos (BattleEngine), a Vida passa
+	-- de um andar para o outro, quem caiu fica fora, vitória cura TowerConfig.HealPerFloor (mini chefe: MiniBossHeal).
+	-- Inimigos de TowerRules.enemies(andar, rebirths). Skills = árvore "Brainrots" inteira (os bônus do dono do
+	-- BattleService:OwnerBonuses). Sem subir de nível no meio.
+	local function ownerBonuses(full: boolean)
+		local SkillConfig = requireGame("shared/Config/SkillConfig")
+		local SkillRules = requireGame("shared/Skills/SkillRules")
+		local skills = {}
+		if full then
+			for _, tree in SkillConfig.Trees do
+				if tree.Id == "Brainrots" then
+					for _, node in tree.Nodes do
+						skills[node.Id] = SkillRules.maxRank(node.Id)
+					end
+				end
+			end
+		end
+		local t = SkillRules.totals(skills)
+		local extras = {}
+		if t.BrainrotShield > 0 then
+			table.insert(extras, { Type = "Shield", Percent = t.BrainrotShield, Silent = true })
+		end
+		if t.BrainrotCrit > 0 then
+			table.insert(extras, { Type = "Crit", Chance = t.BrainrotCrit, Silent = true })
+		end
+		if t.BrainrotLifesteal > 0 then
+			table.insert(extras, { Type = "Lifesteal", Percent = t.BrainrotLifesteal, Silent = true })
+		end
+		if t.BrainrotArmor > 0 then
+			table.insert(extras, { Type = "DamageReduction", Percent = t.BrainrotArmor, Chance = 1, Silent = true })
+		end
+		local dodge = CombatConfig.BaseDodgeChance + t.BrainrotDodge
+		if dodge > 0 then
+			table.insert(extras, { Type = "Dodge", Chance = dodge, Silent = true })
+		end
+		local thorns = CombatConfig.BaseThornsPercent + t.BrainrotThorns
+		if thorns > 0 then
+			table.insert(extras, { Type = "Reflect", Percent = thorns, Silent = true })
+		end
+		if t.BrainrotRush > 0 then
+			table.insert(extras, { Type = "Initiative", Turns = 1, SpeedBonus = t.BrainrotRush, Silent = true })
+		end
+		return { Hp = t.BrainrotHp, Atk = t.BrainrotAtk, Spd = t.BrainrotSpd, Extras = extras }
+	end
+
+	local function runTower(input: any)
+		local TowerConfig = requireGame("shared/Config/TowerConfig")
+		local TowerRules = requireGame("shared/Brainrot/TowerRules")
+		local BattleEngine = requireGame("server/Combat/BattleEngine")
+		local stageIndex = math.clamp(math.floor(tonumber(input.Stage) or #TowerConfig.Stages), 1, #TowerConfig.Stages)
+		local rebirths = math.clamp(math.floor(tonumber(input.Rebirths) or 0), 0, 10)
+		local runs = math.clamp(math.floor(tonumber(input.Runs) or 1), 1, 50)
+		local bonuses = ownerBonuses(input.Skills ~= false)
+
+		local entries = {}
+		for key, entry in (input.Teams and input.Teams.A) or {} do
+			local slot = tonumber(key)
+			if slot and entry and entry.Species and SpeciesConfig.get(entry.Species) then
+				table.insert(entries, { Slot = slot, Entry = entry })
+			end
+		end
+		table.sort(entries, function(a, b)
+			return a.Slot < b.Slot
+		end)
+		if #entries == 0 then
+			return { Error = "Ponha pelo menos um brainrot no time." }
+		end
+		local specs = {}
+		for _, item in entries do
+			local spec = specOf(item.Entry)
+			spec.Size = (brainrotOf(item.Entry) :: any).Size
+			spec.Stats = {
+				Hp = math.floor(spec.Stats.Hp * (1 + bonuses.Hp) + 0.5),
+				Atk = math.floor(spec.Stats.Atk * (1 + bonuses.Atk) + 0.5),
+				Spd = math.floor(spec.Stats.Spd * (1 + bonuses.Spd) + 0.5),
+			}
+			spec.Slot = item.Slot
+			table.insert(specs, spec)
+		end
+
+		-- Inimigos de cada andar (iguais em todas as subidas)
+		local enemyCache = {}
+		local function enemiesOf(floor: number)
+			local cached = enemyCache[floor]
+			if not cached then
+				cached = {}
+				for _, enemy in TowerRules.enemies(floor, rebirths) do
+					local b = enemy.Brainrot
+					table.insert(cached, {
+						Species = b.Species,
+						Passive = b.Passive,
+						Level = b.Level,
+						Stars = b.Stars,
+						Mutation = b.Mutation,
+						Stats = enemy.Stats,
+						SpdTalent = b.Talents.Spd,
+						ArtifactEffects = ArtifactConfig.effectsOf(b),
+						Artifacts = ArtifactConfig.equipped(b),
+						ExtraEffects = enemy.ExtraEffects,
+						BossName = enemy.BossName,
+						Scale = enemy.Scale,
+						Size = enemy.Size,
+					})
+				end
+				enemyCache[floor] = cached
+			end
+			local out = {}
+			for _, spec in cached do
+				local copy = table.clone(spec)
+				copy.Stats = table.clone(spec.Stats)
+				table.insert(out, copy)
+			end
+			return out
+		end
+
+		local first, last = TowerConfig.stageRange(stageIndex)
+		-- Uma subida; detail = guarda andar a andar, dano dos seus e dos inimigos
+		local function climb(seed: number, detail: boolean)
+			local hp = {}
+			local mine = {}
+			for i, spec in specs do
+				mine[i] = {
+					Slot = spec.Slot,
+					Species = spec.Species,
+					Stars = spec.Stars,
+					Mutation = spec.Mutation,
+					MaxHp = spec.Stats.Hp,
+					Atk = spec.Stats.Atk,
+					Spd = spec.Stats.Spd,
+					Dealt = 0,
+					Taken = 0,
+					Healed = 0,
+					FellAt = nil,
+				}
+			end
+			local enemies, floors = {}, {}
+			for floor = first, last do
+				local alive, index = {}, {}
+				for i, spec in specs do
+					if hp[i] ~= 0 then
+						local copy = table.clone(spec)
+						copy.StartHp = hp[i]
+						local extras = {}
+						for _, effect in bonuses.Extras do
+							table.insert(extras, table.clone(effect))
+						end
+						copy.ExtraEffects = extras
+						table.insert(alive, copy)
+						table.insert(index, i)
+					end
+				end
+				if #alive == 0 then
+					return floor, mine, enemies, floors
+				end
+				local foes = enemiesOf(floor)
+				local script = BattleEngine.run(alive, foes, { Mode = "Tower", Floor = floor, Seed = seed + floor })
+				local won = script.Result.Winner == "A"
+				if detail then
+					local tally = BattleDamage.tally(script)
+					for slot, i in index do
+						local key = `A{slot}`
+						mine[i].Dealt += tally.Dealt[key] or 0
+						mine[i].Taken += tally.Taken[key] or 0
+						mine[i].Healed += tally.Healed[key] or 0
+					end
+					for slot, foe in foes do
+						local dealt = tally.Dealt[`B{slot}`] or 0
+						if dealt > 0 then
+							table.insert(enemies, {
+								Floor = floor,
+								Species = foe.Species,
+								Name = foe.BossName,
+								Stars = foe.Stars,
+								Mutation = foe.Mutation,
+								Dealt = math.floor(dealt + 0.5),
+							})
+						end
+					end
+				end
+				local boss = TowerConfig.bossOf(floor)
+				local heal = if boss and boss.Kind == "MiniBoss" then TowerConfig.MiniBossHeal else TowerConfig.HealPerFloor
+				local row = { Floor = floor, Won = won, Boss = boss and boss.Kind or nil, Hp = {} }
+				for slot, i in index do
+					local left = script.Result.FinalHp[`A{slot}`] or 0
+					if left > 0 and won then
+						local top = alive[slot].Stats.Hp
+						left = math.min(top, left + top * heal)
+					elseif not won then
+						left = 0
+					end
+					if left <= 0 and mine[i].FellAt == nil then
+						mine[i].FellAt = floor
+					end
+					hp[i] = left
+					row.Hp[tostring(mine[i].Slot)] = left / alive[slot].Stats.Hp
+				end
+				table.insert(floors, row)
+				if not won then
+					return floor, mine, enemies, floors
+				end
+			end
+			return nil, mine, enemies, floors
+		end
+
+		local wins, stops = 0, {}
+		local detail = nil
+		for index = 1, runs do
+			local seed = math.floor(tonumber(input.Seed) or 0) + index * 7919 + 900000
+			local ok, stop, mine, enemies, floors = pcall(climb, seed, index == 1)
+			if not ok then
+				return { Error = tostring(stop) }
+			end
+			if stop then
+				stops[tostring(stop)] = (stops[tostring(stop)] or 0) + 1
+			else
+				wins += 1
+			end
+			if index == 1 then
+				for _, unit in mine do
+					unit.Dealt = math.floor(unit.Dealt + 0.5)
+					unit.Taken = math.floor(unit.Taken + 0.5)
+					unit.Healed = math.floor(unit.Healed + 0.5)
+				end
+				table.sort(enemies, function(a, b)
+					return a.Dealt > b.Dealt
+				end)
+				local top = {}
+				for i = 1, math.min(10, #enemies) do
+					top[i] = enemies[i]
+				end
+				detail = { StoppedAt = stop, Units = mine, TopEnemies = top, Floors = floors }
+			end
+		end
+		return {
+			Mode = "Tower",
+			Stage = TowerConfig.Stages[stageIndex].Name,
+			First = first,
+			Last = last,
+			Rebirths = rebirths,
+			Skills = input.Skills ~= false,
+			Runs = runs,
+			Wins = wins,
+			Stops = stops,
+			Climb = detail,
+		}
+	end
+
 	local function run(input: any)
 		if input.Mode == "Pinata" then
 			return runPinata(input)
+		elseif input.Mode == "Tower" then
+			return runTower(input)
 		end
 		return runFights(input)
 	end

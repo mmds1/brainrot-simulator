@@ -3,7 +3,8 @@
 Simulador das lutas do **Brainrot Fighter** (Roblox). O motor é o mesmo código Luau do jogo (`engine.luau`), então o
 resultado é o mesmo do jogo. Não tem servidor: tudo roda no navegador (ou no seu terminal, com o Lune).
 
-> **For AI agents (English summary):** this is a static site. Three ways to use it:
+> **For AI agents (English summary):** this is a static site. Modes: 3v3 PvP fight, Piñata, and `"Mode": "Tower"`
+> (full Inferno climb, floors 181–210, with `Rebirths` 0–10). Three ways to use it:
 > 1. **Static data:** `GET data.json` → species, artifacts, rarities, mutations, limits (no JavaScript needed).
 > 2. **Browser page:** open `api.html?q=<URL-encoded JSON request>`; when `document.body.dataset.done == "1"` the
 >    result JSON is in `<pre id="result">`. `api.html?cmd=data` returns the same as `data.json`.
@@ -17,7 +18,9 @@ resultado é o mesmo do jogo. Não tem servidor: tudo roda no navegador (ou no s
 - **Luta 3x3 do PvP** (Arena Ranqueada, em tempo real): time A contra time B, centenas de lutas com sementes diferentes.
 - **Piñata Absurda** (`Mode = "Pinata"`): dano do time A no burro do evento do Coliseu.
 
-Não entram: árvore de skills do dono, tamanho (sempre 0%), Torre/Abismo (lutas por turnos).
+- **Torre: Inferno** (`Mode = "Tower"`): a subida inteira do Inferno com os inimigos de 0 a 10 rebirths.
+
+Não entram: árvore de skills do dono na luta 3x3 e na Piñata, Abismo.
 
 ## Pedido (`run`)
 
@@ -48,6 +51,11 @@ Não entram: árvore de skills do dono, tamanho (sempre 0%), Torre/Abismo (lutas
 | `Mutation` | `data.json` → `Mutations[].Id` (ex.: `Golden`, `Rainbow`) ou vazio |
 | `Artifact`, `Artifact2` | `data.json` → `Artifacts[].Id` (ex.: `Heart_Secret` = Carapaça de Dziga Prismática) |
 
+Torre (Inferno, andares 181–210): `{ "Mode": "Tower", "Rebirths": 10, "Runs": 1, "Skills": true, "Seed": 123, "Teams": { "A": { ... } } }`
+(`Rebirths` 0–10 = os inimigos daquele número de rebirths; `Runs` 1–50 subidas; `Skills` = árvore de skills de combate
+inteira, padrão `true`; `Seed` opcional; brainrots também aceitam `Size` 0–400). Vida passa de um andar para o outro e
+cada vitória cura 15% (50% depois do mini chefe), igual ao jogo.
+
 Piñata: `{ "Mode": "Pinata", "Runs": 50, "Duration": 60, "Reduction": 0.5, "Teams": { "A": { ... } } }`
 (`Duration` e `Reduction` são opcionais; padrão = os do jogo).
 
@@ -71,6 +79,10 @@ Luta:
 `Dealt`/`Taken`/`Healed` = média por luta; `Survived` = fração das lutas em que ele terminou vivo.
 
 Piñata: `Total`, `Best`, `Worst`, `Dps`, `Goal`, `Goals` e `Units[]` (`Total`, `Basic`, `Skill`, `Goes`, `Jakalopita`, `Hits`, `Dps`).
+
+Torre: `Wins` (subidas que passaram), `Stops` (andar → quantas caíram nele) e `Climb` = a 1ª subida: `StoppedAt` (nil =
+passou), `Floors[]` (`Floor`, `Won`, `Hp` = fração da Vida de cada lugar depois do andar), `Units[]` (`Dealt`, `Taken`,
+`Healed`, `FellAt`) e `TopEnemies[]` (os 10 inimigos que mais te bateram: `Floor`, `Species`, `Name` do chefe, `Dealt`).
 
 Erro: `{ "Error": "mensagem" }`.
 

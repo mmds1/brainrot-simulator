@@ -101,6 +101,33 @@ body.pinata .teams { grid-template-columns: minmax(0, 620px); justify-content: c
 .pinata-only { display: none; }
 body.pinata .pinata-only { display: flex; }
 .big { font-size: 30px; font-weight: 700; }
+/* Torre (Inferno) */
+body.tower .team.B, body.tower #swap { display: none; }
+body.tower .teams { grid-template-columns: minmax(0, 620px); justify-content: center; }
+.tower-only { display: none; }
+body.tower .tower-only { display: flex; }
+.rebirths { display: flex; gap: 4px; flex-wrap: wrap; }
+.rebirths .btn.on { background: linear-gradient(#ffb15a, #e8682a); color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+.verdict { font-size: 26px; font-weight: 700; margin-bottom: 4px; }
+.verdict.win { color: var(--ok); } .verdict.lose { color: var(--b); }
+.floors { display: grid; grid-template-columns: repeat(15, 1fr); gap: 3px; margin: 10px 0 16px; }
+.floors div { border: 2px solid var(--stroke); border-radius: 6px; text-align: center; font-size: 12px; font-weight: 700; padding: 3px 0; background: var(--row); color: var(--muted); }
+.floors .won { background: #c9f2d5; color: var(--ink); } .floors .lost { background: var(--b); color: #fff; }
+.floors .boss { box-shadow: inset 0 -4px 0 #e8682a; }
+@media (max-width: 600px) { .floors { grid-template-columns: repeat(10, 1fr); } }
+h3 { margin: 16px 0 8px; font-size: 17px; }
+.chart { display: grid; grid-template-columns: minmax(110px, auto) 1fr; gap: 8px 12px; align-items: center; }
+.chart .bars { display: flex; flex-direction: column; gap: 3px; }
+.chart .line { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.chart .line i { display: block; height: 14px; border-radius: 4px; border: 1.5px solid var(--stroke); min-width: 2px; }
+.legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1.5px solid var(--stroke); vertical-align: -2px; margin-right: 4px; }
+.top { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.top li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; background: var(--row); border-radius: 10px; padding: 6px 10px; }
+.top .rank { font-weight: 700; font-size: 18px; text-align: center; }
+.top .who small { display: block; color: var(--muted); font-size: 12px; }
+.top .dmg { font-weight: 700; color: var(--b); }
+.top .bar { margin-top: 4px; }
 .cards { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
 .card { background: var(--row); border-radius: 12px; padding: 8px 14px; min-width: 130px; }
 .card span { display: block; color: var(--muted); font-size: 12.5px; }
@@ -117,6 +144,7 @@ body.pinata .pinata-only { display: flex; }
   <div class="modes">
     <button class="btn mode" data-mode="Fight">⚔️ Luta 3x3</button>
     <button class="btn mode" data-mode="Pinata">🪅 Piñata Absurda</button>
+    <button class="btn mode" data-mode="Tower">🔥 Torre: Inferno</button>
   </div>
   <div class="teams">
     <section class="team A"><h2><span class="dot"></span>Time A</h2><div id="teamA"></div></section>
@@ -126,12 +154,15 @@ body.pinata .pinata-only { display: flex; }
     <span class="row"><label for="runs" id="runsLabel">Lutas:</label><input id="runs" type="number" min="1" max="2000" value="200"></span>
     <span class="row pinata-only"><label for="pDuration">Duração:</label><input id="pDuration" type="number" min="5" max="600" value="45"> s</span>
     <span class="row pinata-only"><label for="pReduction">Redução de dano:</label><input id="pReduction" type="number" min="0" max="95" value="30"> %</span>
+    <span class="row tower-only"><label>Rebirths:</label><span class="rebirths" id="rebirths"></span></span>
+    <span class="row tower-only"><label><input type="checkbox" id="skills" checked> Árvore de skills de combate inteira</label></span>
     <button class="btn go" id="go">LUTAR!</button>
     <button class="btn" id="swap">⇄ Trocar times</button>
   </div>
   <section class="result" id="result"></section>
   <p class="note" id="pinataNote" style="display:none">Piñata: a briga do Coliseu em tempo real (as habilidades do jogo, BrawlSkills), contra o burro parado. Os brainrots já começam colados nele; no jogo eles andam um pouco antes do 1º golpe. Sem árvore de skills.</p>
-  <p class="note" id="fightNote">Sem árvore de skills dos donos. Tamanho não muda a luta. Cada luta usa uma semente diferente; o sorteio não é o mesmo do Roblox, então a mesma semente não repete a luta do jogo.</p>
+  <p class="note" id="towerNote" style="display:none">Torre: a subida inteira do Inferno (andares 181–210) com o motor de verdade da Torre. A Vida passa de um andar para o outro, quem cai fica fora, cada vitória cura 15% (50% depois do mini chefe). Inimigos iguais aos do jogo para esse número de rebirths. Sem subir de nível no meio. Com mais de 1 subida, o andar a andar e os gráficos são da 1ª.</p>
+  <p class="note" id="fightNote">Sem árvore de skills dos donos. Cada luta usa uma semente diferente; o sorteio não é o mesmo do Roblox, então a mesma semente não repete a luta do jogo.</p>
 </main>
 <script type="module">
 import { LuauState } from "./vendor/luau-web/index.js";
@@ -143,7 +174,7 @@ const rarityById = {};
 const speciesById = {};
 const artifactById = {};
 
-function blank() { return { Species: "", Level: 1, Stars: 0, Mutation: "", Artifact: "", Artifact2: "", Talent: 0 }; }
+function blank() { return { Species: "", Level: 1, Stars: 0, Mutation: "", Artifact: "", Artifact2: "", Talent: 0, Size: 0 }; }
 
 function nameSpan(text, rarityId) {
   const span = document.createElement("span");
@@ -312,6 +343,13 @@ function renderTeam(side) {
       talentRow.className = "row";
       talentRow.append(talent, Object.assign(document.createElement("span"), { textContent: "% nos 3 stats", style: "color:var(--muted);font-size:13px" }));
 
+      const size = document.createElement("input");
+      size.type = "number"; size.min = 0; size.max = 400; size.step = 10; size.value = unit.Size || 0;
+      size.onchange = () => { unit.Size = Math.max(0, Math.min(400, Number(size.value) || 0)); size.value = unit.Size; save(); };
+      const sizeRow = document.createElement("div");
+      sizeRow.className = "row";
+      sizeRow.append(size, Object.assign(document.createElement("span"), { textContent: "% (até 400)", style: "color:var(--muted);font-size:13px" }));
+
       const art1 = picker(artifactItems(), unit.Artifact, "Sem artefato", id => { unit.Artifact = id; save(); });
       const art2 = picker(artifactItems(), unit.Artifact2, "Sem artefato", id => { unit.Artifact2 = id; save(); });
 
@@ -320,6 +358,7 @@ function renderTeam(side) {
       add("Estrelas", stars);
       add("Mutação", mutation);
       add("Talento", talentRow);
+      add("Tamanho", sizeRow);
       add("Artefato 1", art1);
       add("Artefato 2", art2);
       slot.appendChild(grid);
@@ -336,15 +375,35 @@ function renderTeam(side) {
 }
 
 let mode = "Fight";
-function save() { try { localStorage.setItem("battlesim", JSON.stringify(state)); localStorage.setItem("battlesim-mode", mode); } catch (e) {} }
+let rebirths = 0;
+function save() { try { localStorage.setItem("battlesim", JSON.stringify(state)); localStorage.setItem("battlesim-mode", mode); localStorage.setItem("battlesim-rebirths", String(rebirths)); } catch (e) {} }
+function renderRebirths() {
+  const host = document.getElementById("rebirths");
+  host.textContent = "";
+  for (let r = 0; r <= 10; r++) {
+    const b = document.createElement("button");
+    b.className = "btn small" + (r === rebirths ? " on" : "");
+    b.textContent = r;
+    b.onclick = () => { rebirths = r; renderRebirths(); save(); };
+    host.appendChild(b);
+  }
+}
+const RUNS_BY_MODE = { Fight: 200, Pinata: 50, Tower: 1 };
 function setMode(next) {
-  mode = next === "Pinata" ? "Pinata" : "Fight";
+  const before = mode;
+  mode = next === "Pinata" || next === "Tower" ? next : "Fight";
   document.body.classList.toggle("pinata", mode === "Pinata");
+  document.body.classList.toggle("tower", mode === "Tower");
   document.querySelectorAll(".btn.mode").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
-  document.getElementById("runsLabel").textContent = mode === "Pinata" ? "Simulações:" : "Lutas:";
-  document.querySelector(".team.A h2").lastChild.textContent = mode === "Pinata" ? "Seu time" : "Time A";
+  document.getElementById("runsLabel").textContent = mode === "Pinata" ? "Simulações:" : mode === "Tower" ? "Subidas:" : "Lutas:";
+  const runsBox = document.getElementById("runs");
+  runsBox.max = mode === "Tower" ? 50 : 2000;
+  if (before !== mode && DATA) runsBox.value = RUNS_BY_MODE[mode];
+  document.querySelector(".team.A h2").lastChild.textContent = mode === "Fight" ? "Time A" : "Seu time";
+  document.getElementById("go").textContent = mode === "Tower" ? "SUBIR!" : "LUTAR!";
   document.getElementById("pinataNote").style.display = mode === "Pinata" ? "" : "none";
-  document.getElementById("fightNote").style.display = mode === "Pinata" ? "none" : "";
+  document.getElementById("towerNote").style.display = mode === "Tower" ? "" : "none";
+  document.getElementById("fightNote").style.display = mode === "Fight" ? "" : "none";
   document.getElementById("result").classList.remove("show");
   if (DATA) { renderTeam("A"); renderTeam("B"); }
   save();
@@ -370,7 +429,7 @@ async function run() {
   const box = document.getElementById("result");
   const teams = { A: {}, B: {} };
   for (const side of ["A", "B"]) state[side].forEach((u, i) => { if (u.Species) teams[side][String(i + 1)] = u; });
-  go.disabled = true; go.textContent = "Lutando...";
+  go.disabled = true; go.textContent = mode === "Tower" ? "Subindo..." : "Lutando...";
   try {
     const runs = Math.max(1, Math.min(2000, Number(document.getElementById("runs").value) || 100));
     await new Promise(r => setTimeout(r, 30)); // deixa a tela mostrar "Lutando..." antes das contas
@@ -380,11 +439,19 @@ async function run() {
       input.Runs = Math.min(500, runs);
       input.Duration = Math.max(5, Math.min(600, Number(document.getElementById("pDuration").value) || 45));
       input.Reduction = Math.max(0, Math.min(95, Number(document.getElementById("pReduction").value) || 0)) / 100;
+    } else if (mode === "Tower") {
+      input.Mode = "Tower";
+      input.Runs = Math.min(50, runs);
+      input.Rebirths = rebirths;
+      input.Skills = document.getElementById("skills").checked;
+      input.Seed = Math.floor(Math.random() * 1e6); // cada clique, uma subida nova
+      delete input.Teams.B;
     }
     const res = JSON.parse(await engine("run", JSON.stringify(input)));
     box.classList.add("show");
     if (res.Error) { box.innerHTML = `<div class="err">${res.Error}</div>`; return; }
     if (res.Mode === "Pinata") { showPinata(box, res); return; }
+    if (res.Mode === "Tower") { showTower(box, res); return; }
     const wa = res.Wins.A || 0, wb = res.Wins.B || 0, wd = res.Draws || 0, total = res.Runs || 1;
     const seg = (cls, n, label) => n > 0 ? `<div class="${cls}" style="width:${n / total * 100}%">${label} ${pct(n / total)}</div>` : "";
     const maxDealt = Math.max(1, ...res.Units.map(u => u.Dealt));
@@ -418,8 +485,62 @@ async function run() {
     box.classList.add("show");
     box.innerHTML = `<div class="err">Deu erro na luta:\n${e}</div>`;
   } finally {
-    go.disabled = false; go.textContent = "LUTAR!";
+    go.disabled = false; go.textContent = mode === "Tower" ? "SUBIR!" : "LUTAR!";
   }
+}
+
+function unitName(id, stars, mutation, label) {
+  const s = speciesById[id];
+  const holder = document.createElement("span");
+  holder.appendChild(nameSpan(label || (s ? s.Name : id), s ? s.Rarity : ""));
+  const mut = mutation ? (DATA.Mutations.find(m => m.Id === mutation) || {}).Name : "";
+  return holder.innerHTML + (stars ? ` <span style="color:#e0a800">${"★".repeat(stars)}</span>` : "") + (mut ? ` <span style="color:var(--muted);font-size:12px">${mut}</span>` : "");
+}
+function showTower(box, res) {
+  const c = res.Climb;
+  const passed = c.StoppedAt == null;
+  const verdict = passed
+    ? `<div class="verdict win">🏆 Passou o ${res.Stage}!</div>`
+    : `<div class="verdict lose">💀 Caiu no andar ${c.StoppedAt}</div>`;
+  let floors = "";
+  const byFloor = {};
+  c.Floors.forEach(f => byFloor[f.Floor] = f);
+  for (let n = res.First; n <= res.Last; n++) {
+    const f = byFloor[n];
+    const cls = (f ? (f.Won ? "won" : "lost") : "") + (n % 10 === 0 ? " boss" : "");
+    const tip = f ? Object.entries(f.Hp).map(([slot, hp]) => `${slot}: ${Math.round(hp * 100)}%`).join(" · ") : "não chegou";
+    floors += `<div class="${cls}" title="Andar ${n} — Vida depois: ${tip}">${n}</div>`;
+  }
+  const stops = Object.entries(res.Stops).sort((a, b) => a[0] - b[0]).map(([f, n]) => `${f}: ${n}`).join(" · ");
+  const maxBar = Math.max(1, ...c.Units.map(u => Math.max(u.Dealt, u.Taken)));
+  let chart = "";
+  for (const u of c.Units) {
+    const fell = u.FellAt ? ` <small style="color:var(--b)">caiu no ${u.FellAt}</small>` : ` <small style="color:var(--ok)">de pé</small>`;
+    chart += `<div>${u.Slot}. ${unitName(u.Species, u.Stars, u.Mutation)}${fell}</div><div class="bars">
+      <div class="line"><i style="width:${u.Dealt / maxBar * 100}%;background:var(--a)"></i>${fmt(u.Dealt)}</div>
+      <div class="line"><i style="width:${u.Taken / maxBar * 100}%;background:var(--b)"></i>${fmt(u.Taken)}</div>
+      ${u.Healed ? `<div class="line"><i style="width:${u.Healed / maxBar * 100}%;background:var(--ok)"></i>${fmt(u.Healed)}</div>` : ""}
+    </div>`;
+  }
+  const medals = ["🥇", "🥈", "🥉"];
+  const topMax = Math.max(1, ...c.TopEnemies.map(e => e.Dealt));
+  const top = c.TopEnemies.map((e, i) => `<li><span class="rank">${medals[i] || (i + 1) + "º"}</span>
+    <span class="who">${unitName(e.Species, e.Stars, e.Mutation, e.Name)}<small>Andar ${e.Floor}${e.Name ? " · chefe" : ""}</small>
+      <div class="bar"><i style="width:${e.Dealt / topMax * 100}%;background:var(--b)"></i></div></span>
+    <span class="dmg">${fmt(e.Dealt)}</span></li>`).join("");
+  box.innerHTML = `${verdict}
+    <div class="summary">
+      <span>${res.Stage} · <b>${res.Rebirths}</b> rebirth${res.Rebirths === 1 ? "" : "s"}</span>
+      <span>Árvore de skills: <b>${res.Skills ? "inteira" : "nenhuma"}</b></span>
+      ${res.Runs > 1 ? `<span>Passou em <b>${res.Wins} de ${res.Runs}</b> subidas (${pct(res.Wins / res.Runs)})</span>` : ""}
+      ${res.Runs > 1 && stops ? `<span>Caiu em: <b>${stops}</b></span>` : ""}
+    </div>
+    <div class="floors">${floors}</div>
+    <h3>Dano dos seus brainrots</h3>
+    <div class="legend"><span><i style="background:var(--a)"></i>Causou</span><span><i style="background:var(--b)"></i>Recebeu</span><span><i style="background:var(--ok)"></i>Curou</span></div>
+    <div class="chart">${chart}</div>
+    <h3>Inimigos que mais te bateram</h3>
+    <ol class="top">${top || "<li>Ninguém te acertou.</li>"}</ol>`;
 }
 
 function showPinata(box, res) {
@@ -457,7 +578,7 @@ function showPinata(box, res) {
 document.getElementById("go").onclick = run;
 document.getElementById("swap").onclick = () => { const a = state.A; state.A = state.B; state.B = a; renderTeam("A"); renderTeam("B"); save(); };
 
-const ENGINE_VERSION = "1796764774"; // build_site troca pela hora do build
+const ENGINE_VERSION = "1796765316"; // build_site troca pela hora do build
 const USE_API = false; // server.py troca para true (lá a luta roda no Lune)
 let engine = null;
 async function boot() {
@@ -496,6 +617,8 @@ boot().then(data => {
     document.getElementById("pDuration").value = data.Pinata.Duration;
     document.getElementById("pReduction").value = Math.round(data.Pinata.Reduction * 100);
   }
+  try { rebirths = Math.max(0, Math.min(10, Number(localStorage.getItem("battlesim-rebirths")) || 0)); } catch (e) {}
+  renderRebirths();
   let savedMode = "Fight";
   try { savedMode = localStorage.getItem("battlesim-mode") || "Fight"; } catch (e) {}
   setMode(savedMode);
