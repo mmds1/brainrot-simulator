@@ -4,13 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de Lutas</title>
+<script>try { if (localStorage.getItem("theme") === "light") document.documentElement.classList.add("light"); } catch (e) {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+/* Modo escuro é o padrão; html.light = modo claro (botão no canto de cima à direita, guardado no navegador) */
 :root {
+  --bg: #12131c; --panel: #1c1e2b; --row: #252838; --line: #343849; --ink: #eceef6; --muted: #9aa1b8;
+  --a: #3d88ff; --a-soft: #1f2c47; --b: #ff4d64; --b-soft: #45222a; --ok: #34c860; --stroke: #05050b;
+  --field: #2b2e40; --btn-top: #3a3e54; --btn-bottom: #2a2d3f; --off-star: #4a4f66; --won: #1f5a33; --draw: #6b7185;
+  --shadow: rgba(0,0,0,.5);
+  color-scheme: dark;
+}
+html.light {
   --bg: #eef1f7; --panel: #ffffff; --row: #f4f6fb; --line: #d7dce8; --ink: #0e0e1d; --muted: #5d6478;
   --a: #2f7cf6; --a-soft: #e4eeff; --b: #ef4058; --b-soft: #ffe6ea; --ok: #2fbf5b; --stroke: #0e0e1d;
+  --field: #ffffff; --btn-top: #ffffff; --btn-bottom: #e6e9f1; --off-star: #c9cede; --won: #c9f2d5; --draw: #9aa1b4;
+  --shadow: rgba(14,14,29,.18);
+  color-scheme: light;
 }
+.theme-toggle { position: fixed; top: 12px; right: 12px; z-index: 50; font-size: 15px; padding: 5px 12px; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.35 "Fredoka", system-ui, sans-serif; }
 header { padding: 18px 16px 6px; text-align: center; }
@@ -37,31 +50,31 @@ main { max-width: 1240px; margin: 0 auto; padding: 12px 16px 40px; }
 
 /* botões quadrados com faixa escura embaixo */
 button { font: inherit; cursor: pointer; }
-.btn { border: 2px solid var(--stroke); border-radius: 8px; background: linear-gradient(#fff, #e6e9f1);
+.btn { border: 2px solid var(--stroke); border-radius: 8px; background: linear-gradient(var(--btn-top), var(--btn-bottom)); color: var(--ink);
   box-shadow: 0 3px 0 var(--stroke); padding: 3px 10px; font-weight: 600; min-width: 34px; }
 .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--stroke); }
 .btn.go { background: linear-gradient(#55e07c, var(--ok)); color: #fff; font-size: 20px; padding: 8px 28px;
   text-shadow: 0 2px 0 rgba(0,0,0,.35); }
 .btn.small { padding: 1px 8px; font-size: 13px; }
 .level { min-width: 52px; text-align: center; font-weight: 700; }
-input[type=number] { font: inherit; width: 70px; padding: 3px 6px; border: 2px solid var(--line); border-radius: 8px; background: #fff; }
-select { font: inherit; padding: 3px 6px; border: 2px solid var(--line); border-radius: 8px; background: #fff; }
+input[type=number] { font: inherit; width: 70px; padding: 3px 6px; border: 2px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); }
+select { font: inherit; padding: 3px 6px; border: 2px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); }
 
 .stars { display: flex; gap: 2px; }
-.star { font-size: 22px; line-height: 1; cursor: pointer; color: #c9cede; -webkit-text-stroke: 1px var(--stroke); user-select: none; }
+.star { font-size: 22px; line-height: 1; cursor: pointer; color: var(--off-star); -webkit-text-stroke: 1px var(--stroke); user-select: none; }
 .star.on { color: #ffcd32; }
 
 /* lista suspensa com o nome na cor da raridade */
 .pick { position: relative; flex: 1; min-width: 0; }
-.pick-btn { width: 100%; text-align: left; border: 2px solid var(--stroke); border-radius: 8px; background: #fff;
+.pick-btn { width: 100%; text-align: left; border: 2px solid var(--stroke); border-radius: 8px; background: var(--field); color: var(--ink);
   padding: 5px 30px 5px 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; }
 .pick-btn::after { content: "▾"; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); }
-.pick-list { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); background: #fff;
-  border: 2px solid var(--stroke); border-radius: 10px; box-shadow: 0 8px 24px rgba(14,14,29,.18); max-height: 340px;
+.pick-list { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); background: var(--panel);
+  border: 2px solid var(--stroke); border-radius: 10px; box-shadow: 0 8px 24px var(--shadow); max-height: 340px;
   overflow-y: auto; display: none; }
 .pick.open .pick-list { display: block; }
-.pick-search { position: sticky; top: 0; background: #fff; padding: 6px; border-bottom: 1px solid var(--line); }
-.pick-search input { width: 100%; font: inherit; padding: 4px 8px; border: 2px solid var(--line); border-radius: 8px; }
+.pick-search { position: sticky; top: 0; background: var(--panel); padding: 6px; border-bottom: 1px solid var(--line); }
+.pick-search input { width: 100%; font: inherit; padding: 4px 8px; border: 2px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); }
 .pick-group { font-size: 12px; font-weight: 700; padding: 6px 10px 2px; text-transform: uppercase; letter-spacing: .04em; }
 .pick-item { padding: 5px 10px; cursor: pointer; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
 .pick-item:hover, .pick-item.sel { background: var(--row); }
@@ -78,7 +91,7 @@ select { font: inherit; padding: 3px 6px; border: 2px solid var(--line); border-
 .winbar { display: flex; height: 34px; border: 2px solid var(--stroke); border-radius: 10px; overflow: hidden; font-weight: 700; color: #fff;
   text-shadow: 0 2px 0 rgba(0,0,0,.35); }
 .winbar div { display: flex; align-items: center; justify-content: center; min-width: 0; white-space: nowrap; overflow: hidden; }
-.winbar .wa { background: var(--a); } .winbar .wd { background: #9aa1b4; } .winbar .wb { background: var(--b); }
+.winbar .wa { background: var(--a); } .winbar .wd { background: var(--draw); } .winbar .wb { background: var(--b); }
 .summary { display: flex; gap: 18px; flex-wrap: wrap; margin: 10px 0 14px; color: var(--muted); }
 .summary b { color: var(--ink); }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -112,7 +125,7 @@ body.tower .tower-only { display: flex; }
 .verdict.win { color: var(--ok); } .verdict.lose { color: var(--b); }
 .floors { display: grid; grid-template-columns: repeat(15, 1fr); gap: 3px; margin: 10px 0 16px; }
 .floors div { border: 2px solid var(--stroke); border-radius: 6px; text-align: center; font-size: 12px; font-weight: 700; padding: 3px 0; background: var(--row); color: var(--muted); }
-.floors .won { background: #c9f2d5; color: var(--ink); } .floors .lost { background: var(--b); color: #fff; }
+.floors .won { background: var(--won); color: var(--ink); } .floors .lost { background: var(--b); color: #fff; }
 .floors .boss { box-shadow: inset 0 -4px 0 #e8682a; }
 @media (max-width: 600px) { .floors { grid-template-columns: repeat(10, 1fr); } }
 h3 { margin: 16px 0 8px; font-size: 17px; }
@@ -135,6 +148,19 @@ h3 { margin: 16px 0 8px; font-size: 17px; }
 </style>
 </head>
 <body>
+<button class="btn theme-toggle" id="themeToggle" type="button"></button>
+<script>
+(function () {
+  const btn = document.getElementById("themeToggle");
+  const paint = () => { btn.textContent = document.documentElement.classList.contains("light") ? "🌙 Modo escuro" : "☀️ Modo claro"; };
+  btn.addEventListener("click", () => {
+    const light = document.documentElement.classList.toggle("light");
+    try { localStorage.setItem("theme", light ? "light" : "dark"); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
 <header>
   <h1>⚔️ Simulador de Lutas 3x3</h1>
   <p id="sub">Carregando o motor de luta...</p>
@@ -578,7 +604,7 @@ function showPinata(box, res) {
 document.getElementById("go").onclick = run;
 document.getElementById("swap").onclick = () => { const a = state.A; state.A = state.B; state.B = a; renderTeam("A"); renderTeam("B"); save(); };
 
-const ENGINE_VERSION = "1796765316"; // build_site troca pela hora do build
+const ENGINE_VERSION = "1796767221"; // build_site troca pela hora do build
 const USE_API = false; // server.py troca para true (lá a luta roda no Lune)
 let engine = null;
 async function boot() {

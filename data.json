@@ -826,19 +826,19 @@
         "Spd": 150
       },
       "BrawlPassiveByStars": [
-        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 2.75x do seu ataque.\n\nTodo golpe destrói 15% do escudo máximo do alvo antes do dano.",
-        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 4.12x do seu ataque.\n\nTodo golpe destrói 22.5% do escudo máximo do alvo antes do dano.",
-        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 5.5x do seu ataque.\n\nTodo golpe destrói 30% do escudo máximo do alvo antes do dano.",
-        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 6.88x do seu ataque.\n\nTodo golpe destrói 37.5% do escudo máximo do alvo antes do dano."
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 2.75x do seu ataque.\n\nTodo ataque destrói 15% do escudo máximo do alvo antes do dano.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 4.12x do seu ataque.\n\nTodo ataque destrói 22.5% do escudo máximo do alvo antes do dano.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 5.5x do seu ataque.\n\nTodo ataque destrói 30% do escudo máximo do alvo antes do dano.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 6.88x do seu ataque.\n\nTodo ataque destrói 37.5% do escudo máximo do alvo antes do dano."
       ],
       "Id": "TungTungTungSahur",
       "Name": "Tung Tung Tung Sahur",
-      "Passive": "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 2.75x do seu ataque.\n\nTodo golpe destrói 15% do escudo máximo do alvo antes do dano.",
+      "Passive": "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 2.75x do seu ataque.\n\nTodo ataque destrói 15% do escudo máximo do alvo antes do dano.",
       "PassiveByStars": [
-        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 2.75x do seu ataque.\n\nTodo golpe destrói 15% do escudo máximo do alvo antes do dano.",
-        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 4.12x do seu ataque.\n\nTodo golpe destrói 22.5% do escudo máximo do alvo antes do dano.",
-        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 5.5x do seu ataque.\n\nTodo golpe destrói 30% do escudo máximo do alvo antes do dano.",
-        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 6.88x do seu ataque.\n\nTodo golpe destrói 37.5% do escudo máximo do alvo antes do dano."
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 2.75x do seu ataque.\n\nTodo ataque destrói 15% do escudo máximo do alvo antes do dano.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 4.12x do seu ataque.\n\nTodo ataque destrói 22.5% do escudo máximo do alvo antes do dano.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 5.5x do seu ataque.\n\nTodo ataque destrói 30% do escudo máximo do alvo antes do dano.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 6.88x do seu ataque.\n\nTodo ataque destrói 37.5% do escudo máximo do alvo antes do dano."
       ],
       "Rarity": "Secret",
       "Role": "Attacker"

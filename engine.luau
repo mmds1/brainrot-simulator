@@ -12067,7 +12067,7 @@ local LIST: { Species } = {
 		Passive = {
 			Name = "Tung! Tung! Tung!",
 			-- 30/11/2026 (pedido do usuário): texto em cargas, igual ao Glorbo (bolinhas embaixo da barra; Shared/Brainrot/ChargeRules)
-			Description = "Ao atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será {1.Pattern.3.Hits} pancadas no alvo; a última dá {1.Pattern.3.FinalMultiplier} do seu ataque.\n\nTodo golpe destrói {2.Percent} do escudo máximo do alvo antes do dano.",
+			Description = "Ao atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será {1.Pattern.3.Hits} pancadas no alvo; a última dá {1.Pattern.3.FinalMultiplier} do seu ataque.\n\nTodo ataque destrói {2.Percent} do escudo máximo do alvo antes do dano.",
 			Effects = {
 				{
 					Type = "AttackPattern",
