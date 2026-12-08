@@ -1,0 +1,80 @@
+<!doctype html>
+<!--
+	API pública do simulador (08/12/2026, pedido do usuário: outras pessoas e IAs usarem o simulador).
+	Sem servidor: a página roda o mesmo engine.luau do site e escreve a resposta em JSON puro no <pre id="result">.
+
+	  api.html?cmd=data                      → espécies, artefatos, raridades, mutações, limites
+	  api.html?q=<JSON do pedido, em URL>    → roda as lutas (formato em API.md)
+
+	Também: window.BrainrotSim.run(pedido) e window.BrainrotSim.data() (Promises) para quem usa a página por JavaScript.
+	Fim: document.body.dataset.done = "1" (quem espera pela página olha isto).
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brainrot Simulator API</title>
+<style>
+	body { margin: 0; padding: 16px; font: 13px/1.4 ui-monospace, Consolas, monospace; background: #fff; color: #111; }
+	pre { white-space: pre-wrap; word-break: break-word; margin: 0; }
+	@media (prefers-color-scheme: dark) { body { background: #111; color: #eee; } }
+</style>
+</head>
+<body>
+<pre id="result">{"Status":"running"}</pre>
+<script type="module">
+import { LuauState } from "./vendor/luau-web/index.js";
+
+const ENGINE_VERSION = "1796764774"; // build_site troca pela hora do build
+const out = document.getElementById("result");
+
+let enginePromise = null;
+function engine() {
+  if (!enginePromise) {
+    enginePromise = (async () => {
+      let lua = null;
+      lua = await LuauState.createAsync({ __compile: (text, name) => lua.loadstring(text, name, true) });
+      const source = await fetch("./engine.luau?v=" + ENGINE_VERSION).then(r => r.text());
+      const [call] = await lua.loadstring(source, "engine", true)();
+      return async (command, text) => (await call(command, text))[0];
+    })();
+  }
+  return enginePromise;
+}
+
+window.BrainrotSim = {
+  version: ENGINE_VERSION,
+  data: async () => JSON.parse(await (await engine())("data", "")),
+  run: async (request) => JSON.parse(await (await engine())("run", typeof request === "string" ? request : JSON.stringify(request))),
+};
+
+function show(value) {
+  out.textContent = JSON.stringify(value, null, 2);
+  document.body.dataset.done = "1";
+}
+
+const params = new URLSearchParams(location.search);
+const cmd = params.get("cmd") || (params.get("q") ? "run" : "help");
+try {
+  if (cmd === "data") {
+    show(await window.BrainrotSim.data());
+  } else if (cmd === "run") {
+    show(await window.BrainrotSim.run(JSON.parse(params.get("q") || "{}")));
+  } else {
+    show({
+      Help: "Brainrot Fighter battle simulator API. See API.md / llms.txt next to this page.",
+      Examples: [
+        "api.html?cmd=data",
+        "api.html?q=" + encodeURIComponent(JSON.stringify({ Runs: 100, Teams: {
+          A: { "1": { Species: "TungTungTungSahur", Level: 200, Stars: 3, Talent: 100 } },
+          B: { "1": { Species: "BrrBrrPatapim", Level: 200, Stars: 3, Talent: 100 } },
+        } })),
+      ],
+    });
+  }
+} catch (e) {
+  show({ Error: String(e) });
+}
+</script>
+</body>
+</html>

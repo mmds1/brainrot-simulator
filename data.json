@@ -1,0 +1,1207 @@
+{
+  "Artifacts": [
+    {
+      "Description": "Cura 1,75% da Vida a cada 4 ataques causados ou recebidos.",
+      "Id": "GoldenApple_Common",
+      "Name": "Maçã Dourada",
+      "Rarity": "Common"
+    },
+    {
+      "Description": "Cura 2,5% da Vida a cada 4 ataques causados ou recebidos.",
+      "Id": "GoldenApple_Uncommon",
+      "Name": "Maçã Dourada",
+      "Rarity": "Uncommon"
+    },
+    {
+      "Description": "Cura 3,25% da Vida a cada 4 ataques causados ou recebidos.",
+      "Id": "GoldenApple_Rare",
+      "Name": "Maçã Dourada",
+      "Rarity": "Rare"
+    },
+    {
+      "Description": "Cura 4% da Vida a cada 4 ataques causados ou recebidos.",
+      "Id": "GoldenApple_Epic",
+      "Name": "Maçã Dourada",
+      "Rarity": "Epic"
+    },
+    {
+      "Description": "Cura 4,75% da Vida a cada 4 ataques causados ou recebidos.",
+      "Id": "GoldenApple_Legendary",
+      "Name": "Maçã Dourada",
+      "Rarity": "Legendary"
+    },
+    {
+      "Description": "Cura 5,5% da Vida a cada 4 ataques causados ou recebidos.",
+      "Id": "GoldenApple_Mythic",
+      "Name": "Maçã Dourada",
+      "Rarity": "Mythic"
+    },
+    {
+      "Description": "Cura 7% da Vida a cada 4 ataques causados ou recebidos.",
+      "Id": "GoldenApple_Secret",
+      "Name": "Maçã Dourada",
+      "Rarity": "Secret"
+    },
+    {
+      "Description": "+6% de Vida.",
+      "Id": "Chestplate_Common",
+      "Name": "Peitoral de Gripp",
+      "Rarity": "Common",
+      "Value": "6%"
+    },
+    {
+      "Description": "+8% de Vida.",
+      "Id": "Chestplate_Uncommon",
+      "Name": "Peitoral de Gripp",
+      "Rarity": "Uncommon",
+      "Value": "8%"
+    },
+    {
+      "Description": "+10% de Vida.",
+      "Id": "Chestplate_Rare",
+      "Name": "Peitoral de Gripp",
+      "Rarity": "Rare",
+      "Value": "10%"
+    },
+    {
+      "Description": "+12% de Vida.",
+      "Id": "Chestplate_Epic",
+      "Name": "Peitoral de Gripp",
+      "Rarity": "Epic",
+      "Value": "12%"
+    },
+    {
+      "Description": "+14% de Vida.",
+      "Id": "Chestplate_Legendary",
+      "Name": "Peitoral de Gripp",
+      "Rarity": "Legendary",
+      "Value": "14%"
+    },
+    {
+      "Description": "+16% de Vida.",
+      "Id": "Chestplate_Mythic",
+      "Name": "Peitoral de Gripp",
+      "Rarity": "Mythic",
+      "Value": "16%"
+    },
+    {
+      "Description": "+20% de Vida.",
+      "Id": "Chestplate_Secret",
+      "Name": "Peitoral de Gripp",
+      "Rarity": "Secret",
+      "Value": "20%"
+    },
+    {
+      "Description": "+1,5% da Vida de escudo no começo da luta.",
+      "Id": "Heart_Common",
+      "Name": "Carapaça de Dziga",
+      "Rarity": "Common",
+      "Value": "1,5%"
+    },
+    {
+      "Description": "+3% da Vida de escudo no começo da luta.",
+      "Id": "Heart_Uncommon",
+      "Name": "Carapaça de Dziga",
+      "Rarity": "Uncommon",
+      "Value": "3%"
+    },
+    {
+      "Description": "+4,5% da Vida de escudo no começo da luta.",
+      "Id": "Heart_Rare",
+      "Name": "Carapaça de Dziga",
+      "Rarity": "Rare",
+      "Value": "4,5%"
+    },
+    {
+      "Description": "+6% da Vida de escudo no começo da luta.",
+      "Id": "Heart_Epic",
+      "Name": "Carapaça de Dziga",
+      "Rarity": "Epic",
+      "Value": "6%"
+    },
+    {
+      "Description": "+7,5% da Vida de escudo no começo da luta.",
+      "Id": "Heart_Legendary",
+      "Name": "Carapaça de Dziga",
+      "Rarity": "Legendary",
+      "Value": "7,5%"
+    },
+    {
+      "Description": "+9% da Vida de escudo no começo da luta.",
+      "Id": "Heart_Mythic",
+      "Name": "Carapaça de Dziga",
+      "Rarity": "Mythic",
+      "Value": "9%"
+    },
+    {
+      "Description": "+12% da Vida de escudo no começo da luta.",
+      "Id": "Heart_Secret",
+      "Name": "Carapaça de Dziga",
+      "Rarity": "Secret",
+      "Value": "12%"
+    },
+    {
+      "Description": "+10% de chance de crítico.",
+      "Id": "Arrow_Common",
+      "Name": "Flecha Certeira",
+      "Rarity": "Common",
+      "Value": "10%"
+    },
+    {
+      "Description": "+12,5% de chance de crítico.",
+      "Id": "Arrow_Uncommon",
+      "Name": "Flecha Certeira",
+      "Rarity": "Uncommon",
+      "Value": "12,5%"
+    },
+    {
+      "Description": "+15% de chance de crítico.",
+      "Id": "Arrow_Rare",
+      "Name": "Flecha Certeira",
+      "Rarity": "Rare",
+      "Value": "15%"
+    },
+    {
+      "Description": "+17,5% de chance de crítico.",
+      "Id": "Arrow_Epic",
+      "Name": "Flecha Certeira",
+      "Rarity": "Epic",
+      "Value": "17,5%"
+    },
+    {
+      "Description": "+20% de chance de crítico.",
+      "Id": "Arrow_Legendary",
+      "Name": "Flecha Certeira",
+      "Rarity": "Legendary",
+      "Value": "20%"
+    },
+    {
+      "Description": "+22,5% de chance de crítico.",
+      "Id": "Arrow_Mythic",
+      "Name": "Flecha Certeira",
+      "Rarity": "Mythic",
+      "Value": "22,5%"
+    },
+    {
+      "Description": "+28% de chance de crítico.",
+      "Id": "Arrow_Secret",
+      "Name": "Flecha Certeira",
+      "Rarity": "Secret",
+      "Value": "28%"
+    },
+    {
+      "Description": "+4% de chance de esquivar.",
+      "Id": "Dagger_Common",
+      "Name": "Bambu",
+      "Rarity": "Common",
+      "Value": "4%"
+    },
+    {
+      "Description": "+6% de chance de esquivar.",
+      "Id": "Dagger_Uncommon",
+      "Name": "Bambu",
+      "Rarity": "Uncommon",
+      "Value": "6%"
+    },
+    {
+      "Description": "+8% de chance de esquivar.",
+      "Id": "Dagger_Rare",
+      "Name": "Bambu",
+      "Rarity": "Rare",
+      "Value": "8%"
+    },
+    {
+      "Description": "+10% de chance de esquivar.",
+      "Id": "Dagger_Epic",
+      "Name": "Bambu",
+      "Rarity": "Epic",
+      "Value": "10%"
+    },
+    {
+      "Description": "+12% de chance de esquivar.",
+      "Id": "Dagger_Legendary",
+      "Name": "Bambu",
+      "Rarity": "Legendary",
+      "Value": "12%"
+    },
+    {
+      "Description": "+14% de chance de esquivar.",
+      "Id": "Dagger_Mythic",
+      "Name": "Bambu",
+      "Rarity": "Mythic",
+      "Value": "14%"
+    },
+    {
+      "Description": "+18% de chance de esquivar.",
+      "Id": "Dagger_Secret",
+      "Name": "Bambu",
+      "Rarity": "Secret",
+      "Value": "18%"
+    },
+    {
+      "Description": "+8% de Ataque.",
+      "Id": "Trident_Common",
+      "Name": "Tridente Feroz",
+      "Rarity": "Common",
+      "Value": "8%"
+    },
+    {
+      "Description": "+10% de Ataque.",
+      "Id": "Trident_Uncommon",
+      "Name": "Tridente Feroz",
+      "Rarity": "Uncommon",
+      "Value": "10%"
+    },
+    {
+      "Description": "+12% de Ataque.",
+      "Id": "Trident_Rare",
+      "Name": "Tridente Feroz",
+      "Rarity": "Rare",
+      "Value": "12%"
+    },
+    {
+      "Description": "+14% de Ataque.",
+      "Id": "Trident_Epic",
+      "Name": "Tridente Feroz",
+      "Rarity": "Epic",
+      "Value": "14%"
+    },
+    {
+      "Description": "+16% de Ataque.",
+      "Id": "Trident_Legendary",
+      "Name": "Tridente Feroz",
+      "Rarity": "Legendary",
+      "Value": "16%"
+    },
+    {
+      "Description": "+18% de Ataque.",
+      "Id": "Trident_Mythic",
+      "Name": "Tridente Feroz",
+      "Rarity": "Mythic",
+      "Value": "18%"
+    },
+    {
+      "Description": "+22% de Ataque.",
+      "Id": "Trident_Secret",
+      "Name": "Tridente Feroz",
+      "Rarity": "Secret",
+      "Value": "22%"
+    },
+    {
+      "Description": "+9% de Velocidade.",
+      "Id": "Boots_Common",
+      "Name": "Sapatos do Fred",
+      "Rarity": "Common",
+      "Value": "9%"
+    },
+    {
+      "Description": "+11% de Velocidade.",
+      "Id": "Boots_Uncommon",
+      "Name": "Sapatos do Fred",
+      "Rarity": "Uncommon",
+      "Value": "11%"
+    },
+    {
+      "Description": "+13% de Velocidade.",
+      "Id": "Boots_Rare",
+      "Name": "Sapatos do Fred",
+      "Rarity": "Rare",
+      "Value": "13%"
+    },
+    {
+      "Description": "+15% de Velocidade.",
+      "Id": "Boots_Epic",
+      "Name": "Sapatos do Fred",
+      "Rarity": "Epic",
+      "Value": "15%"
+    },
+    {
+      "Description": "+17% de Velocidade.",
+      "Id": "Boots_Legendary",
+      "Name": "Sapatos do Fred",
+      "Rarity": "Legendary",
+      "Value": "17%"
+    },
+    {
+      "Description": "+19% de Velocidade.",
+      "Id": "Boots_Mythic",
+      "Name": "Sapatos do Fred",
+      "Rarity": "Mythic",
+      "Value": "19%"
+    },
+    {
+      "Description": "+24% de Velocidade.",
+      "Id": "Boots_Secret",
+      "Name": "Sapatos do Fred",
+      "Rarity": "Secret",
+      "Value": "24%"
+    },
+    {
+      "Description": "+2% do dano causado vira Vida.",
+      "Id": "Scythe_Common",
+      "Name": "Lâmina de Dante",
+      "Rarity": "Common",
+      "Value": "2%"
+    },
+    {
+      "Description": "+4,5% do dano causado vira Vida.",
+      "Id": "Scythe_Uncommon",
+      "Name": "Lâmina de Dante",
+      "Rarity": "Uncommon",
+      "Value": "4,5%"
+    },
+    {
+      "Description": "+7% do dano causado vira Vida.",
+      "Id": "Scythe_Rare",
+      "Name": "Lâmina de Dante",
+      "Rarity": "Rare",
+      "Value": "7%"
+    },
+    {
+      "Description": "+9,5% do dano causado vira Vida.",
+      "Id": "Scythe_Epic",
+      "Name": "Lâmina de Dante",
+      "Rarity": "Epic",
+      "Value": "9,5%"
+    },
+    {
+      "Description": "+12% do dano causado vira Vida.",
+      "Id": "Scythe_Legendary",
+      "Name": "Lâmina de Dante",
+      "Rarity": "Legendary",
+      "Value": "12%"
+    },
+    {
+      "Description": "+14,5% do dano causado vira Vida.",
+      "Id": "Scythe_Mythic",
+      "Name": "Lâmina de Dante",
+      "Rarity": "Mythic",
+      "Value": "14,5%"
+    },
+    {
+      "Description": "+19% do dano causado vira Vida.",
+      "Id": "Scythe_Secret",
+      "Name": "Lâmina de Dante",
+      "Rarity": "Secret",
+      "Value": "19%"
+    },
+    {
+      "Description": "+1,25% da Vida máxima do alvo de dano extra a cada golpe, em ataques e habilidades.",
+      "Id": "Crystal_Common",
+      "Name": "Jakalopita",
+      "Rarity": "Common",
+      "Value": "1,25%"
+    },
+    {
+      "Description": "+1,5% da Vida máxima do alvo de dano extra a cada golpe, em ataques e habilidades.",
+      "Id": "Crystal_Uncommon",
+      "Name": "Jakalopita",
+      "Rarity": "Uncommon",
+      "Value": "1,5%"
+    },
+    {
+      "Description": "+1,75% da Vida máxima do alvo de dano extra a cada golpe, em ataques e habilidades.",
+      "Id": "Crystal_Rare",
+      "Name": "Jakalopita",
+      "Rarity": "Rare",
+      "Value": "1,75%"
+    },
+    {
+      "Description": "+2% da Vida máxima do alvo de dano extra a cada golpe, em ataques e habilidades.",
+      "Id": "Crystal_Epic",
+      "Name": "Jakalopita",
+      "Rarity": "Epic",
+      "Value": "2%"
+    },
+    {
+      "Description": "+2,25% da Vida máxima do alvo de dano extra a cada golpe, em ataques e habilidades.",
+      "Id": "Crystal_Legendary",
+      "Name": "Jakalopita",
+      "Rarity": "Legendary",
+      "Value": "2,25%"
+    },
+    {
+      "Description": "+2,5% da Vida máxima do alvo de dano extra a cada golpe, em ataques e habilidades.",
+      "Id": "Crystal_Mythic",
+      "Name": "Jakalopita",
+      "Rarity": "Mythic",
+      "Value": "2,5%"
+    },
+    {
+      "Description": "+3% da Vida máxima do alvo de dano extra a cada golpe, em ataques e habilidades.",
+      "Id": "Crystal_Secret",
+      "Name": "Jakalopita",
+      "Rarity": "Secret",
+      "Value": "3%"
+    },
+    {
+      "Description": "Durante seu primeiro turno, seus danos causam um extra de 80% do seu Ataque. Habilidades e dano em área têm 33% de eficácia.",
+      "Id": "Judgment_Epic",
+      "Name": "Julgamento de Eyros",
+      "Rarity": "Epic",
+      "Value": "80%"
+    },
+    {
+      "Description": "Durante seu primeiro turno, seus danos causam um extra de 120% do seu Ataque. Habilidades e dano em área têm 33% de eficácia.",
+      "Id": "Judgment_Legendary",
+      "Name": "Julgamento de Eyros",
+      "Rarity": "Legendary",
+      "Value": "120%"
+    },
+    {
+      "Description": "Durante seu primeiro turno, seus danos causam um extra de 160% do seu Ataque. Habilidades e dano em área têm 33% de eficácia.",
+      "Id": "Judgment_Mythic",
+      "Name": "Julgamento de Eyros",
+      "Rarity": "Mythic",
+      "Value": "160%"
+    },
+    {
+      "Description": "Durante seu primeiro turno, seus danos causam um extra de 225% do seu Ataque. Habilidades e dano em área têm 33% de eficácia.",
+      "Id": "Judgment_Secret",
+      "Name": "Julgamento de Eyros",
+      "Rarity": "Secret",
+      "Value": "225%"
+    },
+    {
+      "Description": "+8% de redução de dano.",
+      "Id": "Wine_Common",
+      "Name": "Vinho de Pedro",
+      "Rarity": "Common",
+      "Value": "8%"
+    },
+    {
+      "Description": "+9,5% de redução de dano.",
+      "Id": "Wine_Uncommon",
+      "Name": "Vinho de Pedro",
+      "Rarity": "Uncommon",
+      "Value": "9,5%"
+    },
+    {
+      "Description": "+11% de redução de dano.",
+      "Id": "Wine_Rare",
+      "Name": "Vinho de Pedro",
+      "Rarity": "Rare",
+      "Value": "11%"
+    },
+    {
+      "Description": "+12,5% de redução de dano.",
+      "Id": "Wine_Epic",
+      "Name": "Vinho de Pedro",
+      "Rarity": "Epic",
+      "Value": "12,5%"
+    },
+    {
+      "Description": "+14% de redução de dano.",
+      "Id": "Wine_Legendary",
+      "Name": "Vinho de Pedro",
+      "Rarity": "Legendary",
+      "Value": "14%"
+    },
+    {
+      "Description": "+15,5% de redução de dano.",
+      "Id": "Wine_Mythic",
+      "Name": "Vinho de Pedro",
+      "Rarity": "Mythic",
+      "Value": "15,5%"
+    },
+    {
+      "Description": "+18% de redução de dano.",
+      "Id": "Wine_Secret",
+      "Name": "Vinho de Pedro",
+      "Rarity": "Secret",
+      "Value": "18%"
+    },
+    {
+      "Description": "+8% de espinhos\n8% do golpe que você leva volta para o atacante",
+      "Id": "Cactus_Common",
+      "Name": "Cacto",
+      "Rarity": "Common",
+      "Value": "8%"
+    },
+    {
+      "Description": "+10,25% de espinhos\n10,25% do golpe que você leva volta para o atacante",
+      "Id": "Cactus_Uncommon",
+      "Name": "Cacto",
+      "Rarity": "Uncommon",
+      "Value": "10,25%"
+    },
+    {
+      "Description": "+12,5% de espinhos\n12,5% do golpe que você leva volta para o atacante",
+      "Id": "Cactus_Rare",
+      "Name": "Cacto",
+      "Rarity": "Rare",
+      "Value": "12,5%"
+    },
+    {
+      "Description": "+14,75% de espinhos\n14,75% do golpe que você leva volta para o atacante",
+      "Id": "Cactus_Epic",
+      "Name": "Cacto",
+      "Rarity": "Epic",
+      "Value": "14,75%"
+    },
+    {
+      "Description": "+17% de espinhos\n17% do golpe que você leva volta para o atacante",
+      "Id": "Cactus_Legendary",
+      "Name": "Cacto",
+      "Rarity": "Legendary",
+      "Value": "17%"
+    },
+    {
+      "Description": "+19,25% de espinhos\n19,25% do golpe que você leva volta para o atacante",
+      "Id": "Cactus_Mythic",
+      "Name": "Cacto",
+      "Rarity": "Mythic",
+      "Value": "19,25%"
+    },
+    {
+      "Description": "+24% de espinhos\n24% do golpe que você leva volta para o atacante",
+      "Id": "Cactus_Secret",
+      "Name": "Cacto",
+      "Rarity": "Secret",
+      "Value": "24%"
+    },
+    {
+      "Description": "+10% penetração de escudo\n+15% penetração de redução de dano",
+      "Id": "Torch_Common",
+      "Name": "Chamas de Goes",
+      "Rarity": "Common",
+      "Value": "15%"
+    },
+    {
+      "Description": "+13% penetração de escudo\n+19% penetração de redução de dano",
+      "Id": "Torch_Uncommon",
+      "Name": "Chamas de Goes",
+      "Rarity": "Uncommon",
+      "Value": "19%"
+    },
+    {
+      "Description": "+15% penetração de escudo\n+23% penetração de redução de dano",
+      "Id": "Torch_Rare",
+      "Name": "Chamas de Goes",
+      "Rarity": "Rare",
+      "Value": "23%"
+    },
+    {
+      "Description": "+18% penetração de escudo\n+27% penetração de redução de dano",
+      "Id": "Torch_Epic",
+      "Name": "Chamas de Goes",
+      "Rarity": "Epic",
+      "Value": "27%"
+    },
+    {
+      "Description": "+21% penetração de escudo\n+31% penetração de redução de dano",
+      "Id": "Torch_Legendary",
+      "Name": "Chamas de Goes",
+      "Rarity": "Legendary",
+      "Value": "31%"
+    },
+    {
+      "Description": "+23% penetração de escudo\n+35% penetração de redução de dano",
+      "Id": "Torch_Mythic",
+      "Name": "Chamas de Goes",
+      "Rarity": "Mythic",
+      "Value": "35%"
+    },
+    {
+      "Description": "+27% penetração de escudo\n+40% penetração de redução de dano",
+      "Id": "Torch_Secret",
+      "Name": "Chamas de Goes",
+      "Rarity": "Secret",
+      "Value": "40%"
+    }
+  ],
+  "MaxLevel": 200,
+  "MaxStars": 3,
+  "MaxTalent": 100,
+  "Mutations": [
+    {
+      "Bonus": 0.5,
+      "Id": "Rainbow",
+      "Name": "Arco-íris"
+    },
+    {
+      "Bonus": 0.25,
+      "Id": "Golden",
+      "Name": "Dourado"
+    }
+  ],
+  "Pinata": {
+    "Duration": 45,
+    "Goal": 20000,
+    "Reduction": 0.3
+  },
+  "Rarities": [
+    {
+      "Color": "#aaaaaa",
+      "Id": "Common",
+      "Name": "Comum",
+      "Rainbow": false
+    },
+    {
+      "Color": "#50c85a",
+      "Id": "Uncommon",
+      "Name": "Incomum",
+      "Rainbow": false
+    },
+    {
+      "Color": "#3c8cff",
+      "Id": "Rare",
+      "Name": "Raro",
+      "Rainbow": false
+    },
+    {
+      "Color": "#aa50e6",
+      "Id": "Epic",
+      "Name": "Épico",
+      "Rainbow": false
+    },
+    {
+      "Color": "#ffaa1e",
+      "Id": "Legendary",
+      "Name": "Lendário",
+      "Rainbow": false
+    },
+    {
+      "Color": "#ff3c5a",
+      "Id": "Mythic",
+      "Name": "Mítico",
+      "Rainbow": false
+    },
+    {
+      "Color": "#ff78e6",
+      "Id": "Secret",
+      "Name": "Prismático",
+      "Rainbow": true
+    }
+  ],
+  "Species": [
+    {
+      "Base": {
+        "Atk": 185,
+        "Hp": 1600,
+        "Spd": 170
+      },
+      "BrawlPassiveByStars": [
+        "Começa o combate com 3 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será uma NUKE em TODOS os inimigos com 3x do seu ataque.",
+        "Começa o combate com 3 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será uma NUKE em TODOS os inimigos com 4.5x do seu ataque.",
+        "Começa o combate com 3 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será uma NUKE em TODOS os inimigos com 6x do seu ataque.",
+        "Começa o combate com 3 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será uma NUKE em TODOS os inimigos com 7.5x do seu ataque."
+      ],
+      "Id": "BombardiroCrocodilo",
+      "Name": "Bombardiro Crocodilo",
+      "Passive": "Começa o combate com 3 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será uma NUKE em todos os inimigos da Arena com 3x do seu ataque.",
+      "PassiveByStars": [
+        "Começa o combate com 3 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será uma NUKE em todos os inimigos da Arena com 3x do seu ataque.",
+        "Começa o combate com 3 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será uma NUKE em todos os inimigos da Arena com 4.5x do seu ataque.",
+        "Começa o combate com 3 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será uma NUKE em todos os inimigos da Arena com 6x do seu ataque.",
+        "Começa o combate com 3 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será uma NUKE em todos os inimigos da Arena com 7.5x do seu ataque."
+      ],
+      "Rarity": "Secret",
+      "Role": "Tank"
+    },
+    {
+      "Base": {
+        "Atk": 160,
+        "Hp": 2350,
+        "Spd": 120
+      },
+      "BrawlPassiveByStars": [
+        "Recebe 20% menos dano e quem bate nele com ataque básico fica 25% mais lento por 1 turno.",
+        "Recebe 30% menos dano e quem bate nele com ataque básico fica 25% mais lento por 1 turno.",
+        "Recebe 40% menos dano e quem bate nele com ataque básico fica 25% mais lento por 1 turno.",
+        "Recebe 50% menos dano e quem bate nele com ataque básico fica 25% mais lento por 1 turno."
+      ],
+      "Id": "BrrBrrPatapim",
+      "Name": "Brr Brr Patapim",
+      "Passive": "Recebe 20% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s.",
+      "PassiveByStars": [
+        "Recebe 20% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s.",
+        "Recebe 30% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s.",
+        "Recebe 40% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s.",
+        "Recebe 50% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s."
+      ],
+      "Rarity": "Secret",
+      "Role": "Tank"
+    },
+    {
+      "Base": {
+        "Atk": 380,
+        "Hp": 1200,
+        "Spd": 160
+      },
+      "BrawlPassiveByStars": [
+        "+10% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.5x do seu ataque como dano verdadeiro\n\nEm Super chefes, o revide causa metade do dano.\n\nDano verdadeiro atravessa toda redução de dano e escudo.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+15% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.75x do seu ataque como dano verdadeiro\n\nEm Super chefes, o revide causa metade do dano.\n\nDano verdadeiro atravessa toda redução de dano e escudo.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+20% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1x do seu ataque como dano verdadeiro\n\nEm Super chefes, o revide causa metade do dano.\n\nDano verdadeiro atravessa toda redução de dano e escudo.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+25% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1.25x do seu ataque como dano verdadeiro\n\nEm Super chefes, o revide causa metade do dano.\n\nDano verdadeiro atravessa toda redução de dano e escudo.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar."
+      ],
+      "Id": "CappuccinoAssassino",
+      "Name": "Cappuccino Assassino",
+      "Passive": "+10% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.5x do seu ataque como dano verdadeiro e congela o inimigo enquanto revida\n\nDano verdadeiro atravessa toda redução de dano e escudo.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+      "PassiveByStars": [
+        "+10% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.5x do seu ataque como dano verdadeiro e congela o inimigo enquanto revida\n\nDano verdadeiro atravessa toda redução de dano e escudo.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+15% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.75x do seu ataque como dano verdadeiro e congela o inimigo enquanto revida\n\nDano verdadeiro atravessa toda redução de dano e escudo.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+20% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1x do seu ataque como dano verdadeiro e congela o inimigo enquanto revida\n\nDano verdadeiro atravessa toda redução de dano e escudo.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+25% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1.25x do seu ataque como dano verdadeiro e congela o inimigo enquanto revida\n\nDano verdadeiro atravessa toda redução de dano e escudo.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar."
+      ],
+      "Rarity": "Secret",
+      "Role": "Attacker"
+    },
+    {
+      "Base": {
+        "Atk": 190,
+        "Hp": 2500,
+        "Spd": 100
+      },
+      "BrawlPassiveByStars": [
+        "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando 2.5x do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa um terço do dano.\n\nVeneno: o alvo sofre 2.5% da Vida máxima por turno como dano verdadeiro, podendo acumular até 5 vezes.",
+        "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando 3.75x do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa um terço do dano.\n\nVeneno: o alvo sofre 2.5% da Vida máxima por turno como dano verdadeiro, podendo acumular até 5 vezes.",
+        "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando 5x do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa um terço do dano.\n\nVeneno: o alvo sofre 2.5% da Vida máxima por turno como dano verdadeiro, podendo acumular até 5 vezes.",
+        "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando 6.25x do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa um terço do dano.\n\nVeneno: o alvo sofre 2.5% da Vida máxima por turno como dano verdadeiro, podendo acumular até 5 vezes."
+      ],
+      "Id": "PaPaPimPaPaPum",
+      "Name": "Pa Pa Pim Pa Pa Pum",
+      "Passive": "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando 2.5x do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa um terço do dano.\n\nVeneno: o alvo sofre 2.5% da Vida máxima a cada 2.5 s como dano verdadeiro, podendo acumular até 5 vezes.",
+      "PassiveByStars": [
+        "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando 2.5x do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa um terço do dano.\n\nVeneno: o alvo sofre 2.5% da Vida máxima a cada 2.5 s como dano verdadeiro, podendo acumular até 5 vezes.",
+        "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando 3.75x do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa um terço do dano.\n\nVeneno: o alvo sofre 2.5% da Vida máxima a cada 2.5 s como dano verdadeiro, podendo acumular até 5 vezes.",
+        "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando 5x do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa um terço do dano.\n\nVeneno: o alvo sofre 2.5% da Vida máxima a cada 2.5 s como dano verdadeiro, podendo acumular até 5 vezes.",
+        "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando 6.25x do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa um terço do dano.\n\nVeneno: o alvo sofre 2.5% da Vida máxima a cada 2.5 s como dano verdadeiro, podendo acumular até 5 vezes."
+      ],
+      "Rarity": "Secret",
+      "Role": "Fighter"
+    },
+    {
+      "Base": {
+        "Atk": 160,
+        "Hp": 2840,
+        "Spd": 120
+      },
+      "BrawlPassiveByStars": [
+        "Começa o combate com 4 cargas.\n\nAo ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 4 cargas, o seu próximo ataque será uma habilidade que prende o primeiro inimigo numa bolha com 1x do seu ataque: ele fica atordoado até ser atacado. O golpe que estourar a bolha causa mais 40% do dano dele em dano verdadeiro. Bolha em quem já está numa bolha estoura a antiga.",
+        "Começa o combate com 4 cargas.\n\nAo ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 4 cargas, o seu próximo ataque será uma habilidade que prende o primeiro inimigo numa bolha com 1.5x do seu ataque: ele fica atordoado até ser atacado. O golpe que estourar a bolha causa mais 60% do dano dele em dano verdadeiro. Bolha em quem já está numa bolha estoura a antiga.",
+        "Começa o combate com 4 cargas.\n\nAo ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 4 cargas, o seu próximo ataque será uma habilidade que prende o primeiro inimigo numa bolha com 2x do seu ataque: ele fica atordoado até ser atacado. O golpe que estourar a bolha causa mais 80% do dano dele em dano verdadeiro. Bolha em quem já está numa bolha estoura a antiga.",
+        "Começa o combate com 4 cargas.\n\nAo ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 4 cargas, o seu próximo ataque será uma habilidade que prende o primeiro inimigo numa bolha com 2.5x do seu ataque: ele fica atordoado até ser atacado. O golpe que estourar a bolha causa mais 100% do dano dele em dano verdadeiro. Bolha em quem já está numa bolha estoura a antiga."
+      ],
+      "Id": "PrrPrrAquapim",
+      "Name": "Prr Prr Aquapim",
+      "Passive": "Começa o combate com 4 cargas.\n\nAo ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 4 cargas, o seu próximo ataque será uma habilidade que prende o primeiro inimigo numa bolha com 1x do seu ataque por 5 s: ele fica atordoado. No fim a bolha estoura e causa mais 40% de todo o dano que ele levou dentro dela, em dano verdadeiro. Bolha em quem já está numa bolha estoura a antiga na hora.",
+      "PassiveByStars": [
+        "Começa o combate com 4 cargas.\n\nAo ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 4 cargas, o seu próximo ataque será uma habilidade que prende o primeiro inimigo numa bolha com 1x do seu ataque por 5 s: ele fica atordoado. No fim a bolha estoura e causa mais 40% de todo o dano que ele levou dentro dela, em dano verdadeiro. Bolha em quem já está numa bolha estoura a antiga na hora.",
+        "Começa o combate com 4 cargas.\n\nAo ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 4 cargas, o seu próximo ataque será uma habilidade que prende o primeiro inimigo numa bolha com 1.5x do seu ataque por 5 s: ele fica atordoado. No fim a bolha estoura e causa mais 60% de todo o dano que ele levou dentro dela, em dano verdadeiro. Bolha em quem já está numa bolha estoura a antiga na hora.",
+        "Começa o combate com 4 cargas.\n\nAo ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 4 cargas, o seu próximo ataque será uma habilidade que prende o primeiro inimigo numa bolha com 2x do seu ataque por 5 s: ele fica atordoado. No fim a bolha estoura e causa mais 80% de todo o dano que ele levou dentro dela, em dano verdadeiro. Bolha em quem já está numa bolha estoura a antiga na hora.",
+        "Começa o combate com 4 cargas.\n\nAo ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 4 cargas, o seu próximo ataque será uma habilidade que prende o primeiro inimigo numa bolha com 2.5x do seu ataque por 5 s: ele fica atordoado. No fim a bolha estoura e causa mais 100% de todo o dano que ele levou dentro dela, em dano verdadeiro. Bolha em quem já está numa bolha estoura a antiga na hora."
+      ],
+      "Rarity": "Secret",
+      "Role": "Tank"
+    },
+    {
+      "Base": {
+        "Atk": 210,
+        "Hp": 1560,
+        "Spd": 210
+      },
+      "BrawlPassiveByStars": [
+        "30% de chance de surfar em uma onda antes de atacar, acertando TODOS os inimigos: o primeiro leva 1.5x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
+        "45% de chance de surfar em uma onda antes de atacar, acertando TODOS os inimigos: o primeiro leva 2.25x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
+        "60% de chance de surfar em uma onda antes de atacar, acertando TODOS os inimigos: o primeiro leva 3x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
+        "75% de chance de surfar em uma onda antes de atacar, acertando TODOS os inimigos: o primeiro leva 3.75x do seu ataque e cada um a mais leva 40% a menos que o anterior."
+      ],
+      "Id": "TralaleroTralala",
+      "Name": "Tralalero Tralala",
+      "Passive": "30% de chance de surfar antes de bater, acertando todos os inimigos perto: o primeiro leva 1.5x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
+      "PassiveByStars": [
+        "30% de chance de surfar antes de bater, acertando todos os inimigos perto: o primeiro leva 1.5x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
+        "45% de chance de surfar antes de bater, acertando todos os inimigos perto: o primeiro leva 2.25x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
+        "60% de chance de surfar antes de bater, acertando todos os inimigos perto: o primeiro leva 3x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
+        "75% de chance de surfar antes de bater, acertando todos os inimigos perto: o primeiro leva 3.75x do seu ataque e cada um a mais leva 40% a menos que o anterior."
+      ],
+      "Rarity": "Secret",
+      "Role": "Speedy"
+    },
+    {
+      "Base": {
+        "Atk": 280,
+        "Hp": 2200,
+        "Spd": 150
+      },
+      "BrawlPassiveByStars": [
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 2.75x do seu ataque.\n\nTodo golpe destrói 15% do escudo máximo do alvo antes do dano.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 4.12x do seu ataque.\n\nTodo golpe destrói 22.5% do escudo máximo do alvo antes do dano.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 5.5x do seu ataque.\n\nTodo golpe destrói 30% do escudo máximo do alvo antes do dano.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 6.88x do seu ataque.\n\nTodo golpe destrói 37.5% do escudo máximo do alvo antes do dano."
+      ],
+      "Id": "TungTungTungSahur",
+      "Name": "Tung Tung Tung Sahur",
+      "Passive": "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 2.75x do seu ataque.\n\nTodo golpe destrói 15% do escudo máximo do alvo antes do dano.",
+      "PassiveByStars": [
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 2.75x do seu ataque.\n\nTodo golpe destrói 15% do escudo máximo do alvo antes do dano.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 4.12x do seu ataque.\n\nTodo golpe destrói 22.5% do escudo máximo do alvo antes do dano.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 5.5x do seu ataque.\n\nTodo golpe destrói 30% do escudo máximo do alvo antes do dano.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 6.88x do seu ataque.\n\nTodo golpe destrói 37.5% do escudo máximo do alvo antes do dano."
+      ],
+      "Rarity": "Secret",
+      "Role": "Attacker"
+    },
+    {
+      "Base": {
+        "Atk": 150,
+        "Hp": 1080,
+        "Spd": 140
+      },
+      "BrawlPassiveByStars": [
+        "Ao levar dano, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 2.75x do seu ataque e ainda pode ser crítico.",
+        "Ao levar dano, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 4.12x do seu ataque e ainda pode ser crítico.",
+        "Ao levar dano, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 5.5x do seu ataque e ainda pode ser crítico.",
+        "Ao levar dano, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 6.88x do seu ataque e ainda pode ser crítico."
+      ],
+      "Id": "BallerinaCappuccina",
+      "Name": "Ballerina Cappuccina",
+      "Passive": "Ao levar dano, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 2.75x do seu ataque e ainda pode ser crítico.",
+      "PassiveByStars": [
+        "Ao levar dano, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 2.75x do seu ataque e ainda pode ser crítico.",
+        "Ao levar dano, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 4.12x do seu ataque e ainda pode ser crítico.",
+        "Ao levar dano, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 5.5x do seu ataque e ainda pode ser crítico.",
+        "Ao levar dano, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 6.88x do seu ataque e ainda pode ser crítico."
+      ],
+      "Rarity": "Mythic",
+      "Role": "Speedy"
+    },
+    {
+      "Base": {
+        "Atk": 150,
+        "Hp": 1060,
+        "Spd": 141
+      },
+      "BrawlPassiveByStars": [
+        "Antes de todos agirem, voa por cima do inimigo com menos Vida e solta um napalm nele: 2.5x do seu ataque. Ao cair, explode em quem o derrubou: 2x do seu ataque.",
+        "Antes de todos agirem, voa por cima do inimigo com menos Vida e solta um napalm nele: 3.75x do seu ataque. Ao cair, explode em quem o derrubou: 3x do seu ataque.",
+        "Antes de todos agirem, voa por cima do inimigo com menos Vida e solta um napalm nele: 5x do seu ataque. Ao cair, explode em quem o derrubou: 4x do seu ataque.",
+        "Antes de todos agirem, voa por cima do inimigo com menos Vida e solta um napalm nele: 6.25x do seu ataque. Ao cair, explode em quem o derrubou: 5x do seu ataque."
+      ],
+      "Id": "BombombiniGusini",
+      "Name": "Bombombini Gusini",
+      "Passive": "No começo da luta, solta um napalm no inimigo com menos Vida: 2.5x do seu ataque. Ao cair, explode em quem o derrubou: 2x do seu ataque.",
+      "PassiveByStars": [
+        "No começo da luta, solta um napalm no inimigo com menos Vida: 2.5x do seu ataque. Ao cair, explode em quem o derrubou: 2x do seu ataque.",
+        "No começo da luta, solta um napalm no inimigo com menos Vida: 3.75x do seu ataque. Ao cair, explode em quem o derrubou: 3x do seu ataque.",
+        "No começo da luta, solta um napalm no inimigo com menos Vida: 5x do seu ataque. Ao cair, explode em quem o derrubou: 4x do seu ataque.",
+        "No começo da luta, solta um napalm no inimigo com menos Vida: 6.25x do seu ataque. Ao cair, explode em quem o derrubou: 5x do seu ataque."
+      ],
+      "Rarity": "Mythic",
+      "Role": "Speedy"
+    },
+    {
+      "Base": {
+        "Atk": 90,
+        "Hp": 1850,
+        "Spd": 170
+      },
+      "BrawlPassiveByStars": [
+        "Começa o combate com 3 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será virar um pneu e atropelar TODOS os inimigos: 1x do seu ataque em cada um e −30% de Velocidade por 2 turnos.",
+        "Começa o combate com 3 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será virar um pneu e atropelar TODOS os inimigos: 1.5x do seu ataque em cada um e −30% de Velocidade por 2 turnos.",
+        "Começa o combate com 3 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será virar um pneu e atropelar TODOS os inimigos: 2x do seu ataque em cada um e −30% de Velocidade por 2 turnos.",
+        "Começa o combate com 3 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será virar um pneu e atropelar TODOS os inimigos: 2.5x do seu ataque em cada um e −30% de Velocidade por 2 turnos."
+      ],
+      "Id": "BonecaAmbalabu",
+      "Name": "Boneca Ambalabu",
+      "Passive": "Começa o combate com 3 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será atropelar todos os inimigos perto: 1x do seu ataque e −30% de Velocidade por 5 s.",
+      "PassiveByStars": [
+        "Começa o combate com 3 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será atropelar todos os inimigos perto: 1x do seu ataque e −30% de Velocidade por 5 s.",
+        "Começa o combate com 3 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será atropelar todos os inimigos perto: 1.5x do seu ataque e −30% de Velocidade por 5 s.",
+        "Começa o combate com 3 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será atropelar todos os inimigos perto: 2x do seu ataque e −30% de Velocidade por 5 s.",
+        "Começa o combate com 3 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será atropelar todos os inimigos perto: 2.5x do seu ataque e −30% de Velocidade por 5 s."
+      ],
+      "Rarity": "Mythic",
+      "Role": "Tank"
+    },
+    {
+      "Base": {
+        "Atk": 80,
+        "Hp": 2000,
+        "Spd": 100
+      },
+      "BrawlPassiveByStars": [
+        "Ao atacar ou ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, se enfia no coco na hora e ganha 2% da Vida máxima como escudo: recebe 40% menos dano, mas não ataca.\n\nSai do coco quando o escudo quebra.",
+        "Ao atacar ou ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, se enfia no coco na hora e ganha 3% da Vida máxima como escudo: recebe 60% menos dano, mas não ataca.\n\nSai do coco quando o escudo quebra.",
+        "Ao atacar ou ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, se enfia no coco na hora e ganha 4% da Vida máxima como escudo: recebe 80% menos dano, mas não ataca.\n\nSai do coco quando o escudo quebra.",
+        "Ao atacar ou ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, se enfia no coco na hora e ganha 5% da Vida máxima como escudo: recebe 90% menos dano, mas não ataca.\n\nSai do coco quando o escudo quebra."
+      ],
+      "Id": "BurbaloniLuliloli",
+      "Name": "Burbaloni Luliloli",
+      "Passive": "Ao atacar ou ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, se enfia no coco na hora e ganha 2% da Vida máxima como escudo: recebe 40% menos dano, mas não ataca.\n\nSai do coco quando o escudo quebra.",
+      "PassiveByStars": [
+        "Ao atacar ou ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, se enfia no coco na hora e ganha 2% da Vida máxima como escudo: recebe 40% menos dano, mas não ataca.\n\nSai do coco quando o escudo quebra.",
+        "Ao atacar ou ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, se enfia no coco na hora e ganha 3% da Vida máxima como escudo: recebe 60% menos dano, mas não ataca.\n\nSai do coco quando o escudo quebra.",
+        "Ao atacar ou ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, se enfia no coco na hora e ganha 4% da Vida máxima como escudo: recebe 80% menos dano, mas não ataca.\n\nSai do coco quando o escudo quebra.",
+        "Ao atacar ou ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, se enfia no coco na hora e ganha 5% da Vida máxima como escudo: recebe 90% menos dano, mas não ataca.\n\nSai do coco quando o escudo quebra."
+      ],
+      "Rarity": "Mythic",
+      "Role": "Tank"
+    },
+    {
+      "Base": {
+        "Atk": 135,
+        "Hp": 1920,
+        "Spd": 75
+      },
+      "BrawlPassiveByStars": [
+        "No começo da luta, dá a todo o time um escudo de 8% da Vida máxima do Frigo.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque também dá ao time mais 10% da Vida máxima dele de escudo.",
+        "No começo da luta, dá a todo o time um escudo de 12% da Vida máxima do Frigo.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque também dá ao time mais 15% da Vida máxima dele de escudo.",
+        "No começo da luta, dá a todo o time um escudo de 16% da Vida máxima do Frigo.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque também dá ao time mais 20% da Vida máxima dele de escudo.",
+        "No começo da luta, dá a todo o time um escudo de 20% da Vida máxima do Frigo.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque também dá ao time mais 25% da Vida máxima dele de escudo."
+      ],
+      "Id": "FrigoCamelo",
+      "Name": "Frigo Camelo",
+      "Passive": "No começo da luta, dá a todo o time um escudo de 8% da Vida máxima do Frigo.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque também dá ao time mais 10% da Vida máxima dele de escudo.",
+      "PassiveByStars": [
+        "No começo da luta, dá a todo o time um escudo de 8% da Vida máxima do Frigo.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque também dá ao time mais 10% da Vida máxima dele de escudo.",
+        "No começo da luta, dá a todo o time um escudo de 12% da Vida máxima do Frigo.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque também dá ao time mais 15% da Vida máxima dele de escudo.",
+        "No começo da luta, dá a todo o time um escudo de 16% da Vida máxima do Frigo.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque também dá ao time mais 20% da Vida máxima dele de escudo.",
+        "No começo da luta, dá a todo o time um escudo de 20% da Vida máxima do Frigo.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque também dá ao time mais 25% da Vida máxima dele de escudo."
+      ],
+      "Rarity": "Mythic",
+      "Role": "Tank"
+    },
+    {
+      "Base": {
+        "Atk": 130,
+        "Hp": 1600,
+        "Spd": 105
+      },
+      "BrawlPassiveByStars": [
+        "Começa o combate com 4 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 4 cargas, o seu próximo ataque será o Za Warudo: para o tempo e dá 4 golpes de 0.5x do seu ataque em TODOS os inimigos.",
+        "Começa o combate com 4 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 4 cargas, o seu próximo ataque será o Za Warudo: para o tempo e dá 4 golpes de 0.75x do seu ataque em TODOS os inimigos.",
+        "Começa o combate com 4 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 4 cargas, o seu próximo ataque será o Za Warudo: para o tempo e dá 4 golpes de 1x do seu ataque em TODOS os inimigos.",
+        "Começa o combate com 4 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 4 cargas, o seu próximo ataque será o Za Warudo: para o tempo e dá 4 golpes de 1.25x do seu ataque em TODOS os inimigos."
+      ],
+      "Id": "LiriliLarila",
+      "Name": "Lirilì Larilà",
+      "Passive": "Começa o combate com 4 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 4 cargas, o seu próximo ataque será o Za Warudo: para o tempo e dá 4 golpes de 0.5x do seu ataque em TODOS os inimigos da Arena.",
+      "PassiveByStars": [
+        "Começa o combate com 4 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 4 cargas, o seu próximo ataque será o Za Warudo: para o tempo e dá 4 golpes de 0.5x do seu ataque em TODOS os inimigos da Arena.",
+        "Começa o combate com 4 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 4 cargas, o seu próximo ataque será o Za Warudo: para o tempo e dá 4 golpes de 0.75x do seu ataque em TODOS os inimigos da Arena.",
+        "Começa o combate com 4 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 4 cargas, o seu próximo ataque será o Za Warudo: para o tempo e dá 4 golpes de 1x do seu ataque em TODOS os inimigos da Arena.",
+        "Começa o combate com 4 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 4 cargas, o seu próximo ataque será o Za Warudo: para o tempo e dá 4 golpes de 1.25x do seu ataque em TODOS os inimigos da Arena."
+      ],
+      "Rarity": "Mythic",
+      "Role": "Fighter"
+    },
+    {
+      "Base": {
+        "Atk": 145,
+        "Hp": 537,
+        "Spd": 140
+      },
+      "BrawlPassiveByStars": [
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será uma rajada de 5 balas no inimigo da frente, cada uma com 0.4x do seu ataque.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será uma rajada de 5 balas no inimigo da frente, cada uma com 0.6x do seu ataque.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será uma rajada de 5 balas no inimigo da frente, cada uma com 0.8x do seu ataque.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será uma rajada de 5 balas no inimigo da frente, cada uma com 1x do seu ataque."
+      ],
+      "Id": "BobritoBandito",
+      "Name": "Bobrito Bandito",
+      "Passive": "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será uma rajada de 5 balas no alvo, cada uma com 0.4x do seu ataque.",
+      "PassiveByStars": [
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será uma rajada de 5 balas no alvo, cada uma com 0.4x do seu ataque.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será uma rajada de 5 balas no alvo, cada uma com 0.6x do seu ataque.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será uma rajada de 5 balas no alvo, cada uma com 0.8x do seu ataque.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será uma rajada de 5 balas no alvo, cada uma com 1x do seu ataque."
+      ],
+      "Rarity": "Legendary",
+      "Role": "Attacker"
+    },
+    {
+      "Base": {
+        "Atk": 125,
+        "Hp": 1080,
+        "Spd": 80
+      },
+      "BrawlPassiveByStars": [
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será pular 3 vezes na cabeça do alvo, com 0.75x do seu ataque cada.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será pular 3 vezes na cabeça do alvo, com 1.12x do seu ataque cada.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será pular 3 vezes na cabeça do alvo, com 1.5x do seu ataque cada.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será pular 3 vezes na cabeça do alvo, com 1.88x do seu ataque cada."
+      ],
+      "Id": "ChimpanziniBananini",
+      "Name": "Chimpanzini Bananini",
+      "Passive": "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será pular 3 vezes na cabeça do alvo, com 0.75x do seu ataque cada.",
+      "PassiveByStars": [
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será pular 3 vezes na cabeça do alvo, com 0.75x do seu ataque cada.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será pular 3 vezes na cabeça do alvo, com 1.12x do seu ataque cada.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será pular 3 vezes na cabeça do alvo, com 1.5x do seu ataque cada.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será pular 3 vezes na cabeça do alvo, com 1.88x do seu ataque cada."
+      ],
+      "Rarity": "Legendary",
+      "Role": "Fighter"
+    },
+    {
+      "Base": {
+        "Atk": 125,
+        "Hp": 1052,
+        "Spd": 83
+      },
+      "BrawlPassiveByStars": [
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será uma mordida com 0.75x do seu ataque, que atordoa o alvo por 1 turno e puxa ele para o seu time: cada aliado dá um ataque nele.\n\nSe ao morder tiver 1 aliado vivo ou nenhum, ele solta o alvo e dá um ataque básico nele.",
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será uma mordida com 1.12x do seu ataque, que atordoa o alvo por 1 turno e puxa ele para o seu time: cada aliado dá um ataque nele.\n\nSe ao morder tiver 1 aliado vivo ou nenhum, ele solta o alvo e dá um ataque básico nele.",
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será uma mordida com 1.5x do seu ataque, que atordoa o alvo por 1 turno e puxa ele para o seu time: cada aliado dá um ataque nele.\n\nSe ao morder tiver 1 aliado vivo ou nenhum, ele solta o alvo e dá um ataque básico nele.",
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será uma mordida com 1.88x do seu ataque, que atordoa o alvo por 1 turno e puxa ele para o seu time: cada aliado dá um ataque nele.\n\nSe ao morder tiver 1 aliado vivo ou nenhum, ele solta o alvo e dá um ataque básico nele."
+      ],
+      "Id": "GlorboFruttodrillo",
+      "Name": "Glorbo Fruttodrillo",
+      "Passive": "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será uma mordida com 0.75x do seu ataque, que atordoa o alvo por 2.5 s.",
+      "PassiveByStars": [
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será uma mordida com 0.75x do seu ataque, que atordoa o alvo por 2.5 s.",
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será uma mordida com 1.12x do seu ataque, que atordoa o alvo por 2.5 s.",
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será uma mordida com 1.5x do seu ataque, que atordoa o alvo por 2.5 s.",
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será uma mordida com 1.88x do seu ataque, que atordoa o alvo por 2.5 s."
+      ],
+      "Rarity": "Legendary",
+      "Role": "Fighter"
+    },
+    {
+      "Base": {
+        "Atk": 157,
+        "Hp": 890,
+        "Spd": 78
+      },
+      "BrawlPassiveByStars": [
+        "+10% de Ataque a cada turno (até +60%).",
+        "+15% de Ataque a cada turno (até +90%).",
+        "+20% de Ataque a cada turno (até +120%).",
+        "+25% de Ataque a cada turno (até +150%)."
+      ],
+      "Id": "OdinDinDinDun",
+      "Name": "Odin Din Din Dun",
+      "Passive": "Ganha +10% de Ataque a cada 2.5 s, até +60%.",
+      "PassiveByStars": [
+        "Ganha +10% de Ataque a cada 2.5 s, até +60%.",
+        "Ganha +15% de Ataque a cada 2.5 s, até +90%.",
+        "Ganha +20% de Ataque a cada 2.5 s, até +120%.",
+        "Ganha +25% de Ataque a cada 2.5 s, até +150%."
+      ],
+      "Rarity": "Legendary",
+      "Role": "Attacker"
+    },
+    {
+      "Base": {
+        "Atk": 115,
+        "Hp": 840,
+        "Spd": 115
+      },
+      "BrawlPassiveByStars": [
+        "Uma vez por luta, ao cair, volta com 30% da Vida e +30% de Ataque.",
+        "Uma vez por luta, ao cair, volta com 45% da Vida e +30% de Ataque.",
+        "Uma vez por luta, ao cair, volta com 60% da Vida e +30% de Ataque.",
+        "Uma vez por luta, ao cair, volta com 75% da Vida e +30% de Ataque."
+      ],
+      "Id": "TrippiTroppi",
+      "Name": "Trippi Troppi",
+      "Passive": "Uma vez por luta, ao cair, volta com 30% da Vida e +30% de Ataque.",
+      "PassiveByStars": [
+        "Uma vez por luta, ao cair, volta com 30% da Vida e +30% de Ataque.",
+        "Uma vez por luta, ao cair, volta com 45% da Vida e +30% de Ataque.",
+        "Uma vez por luta, ao cair, volta com 60% da Vida e +30% de Ataque.",
+        "Uma vez por luta, ao cair, volta com 75% da Vida e +30% de Ataque."
+      ],
+      "Rarity": "Legendary",
+      "Role": "Speedy"
+    },
+    {
+      "Base": {
+        "Atk": 55,
+        "Hp": 1190,
+        "Spd": 38
+      },
+      "BrawlPassiveByStars": [
+        "Começa a partida com 50% de redução de dano até levar o primeiro golpe.\n\nO primeiro golpe que levar na partida, revida com 1x do seu ataque e atordoa o atacante por 2 turnos.",
+        "Começa a partida com 50% de redução de dano até levar o primeiro golpe.\n\nO primeiro golpe que levar na partida, revida com 1.5x do seu ataque e atordoa o atacante por 2 turnos.",
+        "Começa a partida com 50% de redução de dano até levar o primeiro golpe.\n\nO primeiro golpe que levar na partida, revida com 2x do seu ataque e atordoa o atacante por 2 turnos.",
+        "Começa a partida com 50% de redução de dano até levar o primeiro golpe.\n\nO primeiro golpe que levar na partida, revida com 2.5x do seu ataque e atordoa o atacante por 2 turnos."
+      ],
+      "Id": "BlueberriniOctopussini",
+      "Name": "Blueberrini Octopussini",
+      "Passive": "Começa a partida com 50% de redução de dano até levar o primeiro golpe.\n\nO primeiro golpe que levar na partida, revida com 1x do seu ataque e atordoa o atacante por 5 s.",
+      "PassiveByStars": [
+        "Começa a partida com 50% de redução de dano até levar o primeiro golpe.\n\nO primeiro golpe que levar na partida, revida com 1x do seu ataque e atordoa o atacante por 5 s.",
+        "Começa a partida com 50% de redução de dano até levar o primeiro golpe.\n\nO primeiro golpe que levar na partida, revida com 1.5x do seu ataque e atordoa o atacante por 5 s.",
+        "Começa a partida com 50% de redução de dano até levar o primeiro golpe.\n\nO primeiro golpe que levar na partida, revida com 2x do seu ataque e atordoa o atacante por 5 s.",
+        "Começa a partida com 50% de redução de dano até levar o primeiro golpe.\n\nO primeiro golpe que levar na partida, revida com 2.5x do seu ataque e atordoa o atacante por 5 s."
+      ],
+      "Rarity": "Epic",
+      "Role": "Fighter"
+    },
+    {
+      "Base": {
+        "Atk": 45,
+        "Hp": 777,
+        "Spd": 104
+      },
+      "BrawlPassiveByStars": [
+        "No começo de cada turno dela, cura o aliado mais ferido em 15% da Vida máxima dela. Não cura a si mesma.",
+        "No começo de cada turno dela, cura o aliado mais ferido em 22.5% da Vida máxima dela. Não cura a si mesma.",
+        "No começo de cada turno dela, cura o aliado mais ferido em 30% da Vida máxima dela. Não cura a si mesma.",
+        "No começo de cada turno dela, cura o aliado mais ferido em 37.5% da Vida máxima dela. Não cura a si mesma."
+      ],
+      "Id": "GiraffaCeleste",
+      "Name": "Giraffa Celeste",
+      "Passive": "A cada 2.5 s, cura o aliado mais ferido em 15% da Vida máxima dela. Não cura a si mesma.",
+      "PassiveByStars": [
+        "A cada 2.5 s, cura o aliado mais ferido em 15% da Vida máxima dela. Não cura a si mesma.",
+        "A cada 2.5 s, cura o aliado mais ferido em 22.5% da Vida máxima dela. Não cura a si mesma.",
+        "A cada 2.5 s, cura o aliado mais ferido em 30% da Vida máxima dela. Não cura a si mesma.",
+        "A cada 2.5 s, cura o aliado mais ferido em 37.5% da Vida máxima dela. Não cura a si mesma."
+      ],
+      "Rarity": "Epic",
+      "Role": "Fighter"
+    },
+    {
+      "Base": {
+        "Atk": 75,
+        "Hp": 1000,
+        "Spd": 40
+      },
+      "BrawlPassiveByStars": [
+        "Os inimigos começam a luta 25% mais lentos por 3 turnos (os anéis puxam todo mundo).",
+        "Os inimigos começam a luta 37.5% mais lentos por 3 turnos (os anéis puxam todo mundo).",
+        "Os inimigos começam a luta 50% mais lentos por 3 turnos (os anéis puxam todo mundo).",
+        "Os inimigos começam a luta 62.5% mais lentos por 3 turnos (os anéis puxam todo mundo)."
+      ],
+      "Id": "LaVacaSaturnoSaturnita",
+      "Name": "La Vaca Saturno Saturnita",
+      "Passive": "Os inimigos da sua linha começam a luta 25% mais lentos por 7.5 s.",
+      "PassiveByStars": [
+        "Os inimigos da sua linha começam a luta 25% mais lentos por 7.5 s.",
+        "Os inimigos da sua linha começam a luta 37.5% mais lentos por 7.5 s.",
+        "Os inimigos da sua linha começam a luta 50% mais lentos por 7.5 s.",
+        "Os inimigos da sua linha começam a luta 62.5% mais lentos por 7.5 s."
+      ],
+      "Rarity": "Epic",
+      "Role": "Tank"
+    },
+    {
+      "Base": {
+        "Atk": 85,
+        "Hp": 600,
+        "Spd": 85
+      },
+      "BrawlPassiveByStars": [
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque também cura 30% da Vida.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque também cura 45% da Vida.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque também cura 60% da Vida.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque também cura 75% da Vida."
+      ],
+      "Id": "TrulimeroTrulichina",
+      "Name": "Trulimero Trulichina",
+      "Passive": "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque também cura 30% da Vida.",
+      "PassiveByStars": [
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque também cura 30% da Vida.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque também cura 45% da Vida.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque também cura 60% da Vida.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque também cura 75% da Vida."
+      ],
+      "Rarity": "Epic",
+      "Role": "Speedy"
+    }
+  ]
+}

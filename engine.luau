@@ -620,6 +620,7 @@ local ArtifactConfig = require(Shared.Config.ArtifactConfig)
 local CombatConfig = require(Shared.Config.CombatConfig)
 local SpeciesConfig = require(Shared.Config.SpeciesConfig)
 local PassivePower = require(Shared.Brainrot.PassivePower)
+local ChargeRules = require(Shared.Brainrot.ChargeRules)
 
 export type UnitSpec = {
 	Species: string,
@@ -695,6 +696,10 @@ type Unit = {
 	Vulnerable: number, -- dano extra recebido enquanto atordoado
 	StunImmune: boolean,
 	Burn: { Percent: number, Turns: number }?,
+	-- Veneno (Cheiro de problema do Pa Pa Pim Pa Pa Pum, 06/12/2026): Stacks × Percent da Vida máxima por turno em dano
+	-- verdadeiro, até o fim da luta (Arena: a cada turnSeconds, NextTick); By = quem envenenou por último
+	-- Share = fração do dano (Super chefe: SuperBossShare do efeito)
+	Poison: { Percent: number, Stacks: number, By: string, Share: number }?,
 	Debuffs: { [string]: Debuff },
 	Fury: number,
 	Guard: number, -- redução de dano que sobe por turno (AttackStacking GuardPerTurn; 15/11/2026)
@@ -855,6 +860,9 @@ local function hurt(unit: Unit, amount: number, pierce: number?): number
 		bubble.Taken += amount
 	end
 	if unit.Shield > 0 then
+		-- Maior escudo que já teve (Quebra-escudo do Tung, ShieldBreak): o escudo só cai aqui, então o pico é o valor antes
+		local holder = unit :: any
+		holder.ShieldPeak = math.max(holder.ShieldPeak or 0, unit.Shield)
 		-- Penetração de escudo (Chamas de Goes, 16/11/2026, pedido do usuário): esta fração do golpe vai direto na Vida e
 		-- o resto bate no escudo (40% = 40% na Vida, 60% no escudo; o que passar do escudo se perde, como sempre)
 		local through = if (pierce or 0) > 0 then round(amount * math.min(1, pierce :: number)) else 0
@@ -946,6 +954,9 @@ end
 --   LowHpRush (Sem Sinal do Pot Hotspot): a Vida caiu abaixo de uma das marcas (Thresholds; mais marcas com as
 --   estrelas) → o próximo turno é dele (na Arena: ataca na hora, o tempo do ataque recomeça do zero). Cada marca vale
 --   uma vez na luta; um golpe que passa de duas dá um turno só.
+-- Cargas na tela (definida perto do chargeHit)
+local syncCharge: (State, Unit, { [string]: any }?, string?) -> ()
+
 local function onHurt(state: State, unit: Unit)
 	if not unit.Alive or unit.Hp <= 0 then
 		return
@@ -956,6 +967,7 @@ local function onHurt(state: State, unit: Unit)
 		if multiplier > (holder.Charged or 1) then
 			holder.Charged = multiplier
 			emit(state, { T = "Charge", U = unit.Key, Mult = multiplier, Passive = unit.PassiveName })
+			syncCharge(state, unit) -- a bolinha da Pirueta acende
 		end
 	end
 	for _, effect in effects(unit, "LowHpRush") do
@@ -979,6 +991,10 @@ local function checkDown(state: State, unit: Unit, killer: Unit?)
 		unit.Revives += 1
 		unit.Hp = math.max(1, round((revive.Percent or 0) * unit.MaxHp))
 		unit.Burn = nil
+		if unit.Poison then
+			unit.Poison = nil
+			emit(state, { T = "Expire", U = unit.Key, Status = "Poison" })
+		end
 		unit.Stun = 0
 		table.clear(unit.Debuffs)
 		unit.Vulnerable = 0
@@ -1202,27 +1218,178 @@ local function applyOnHit(state: State, attacker: Unit, target: Unit, patternStu
 	end
 end
 
--- Bolha (Bubble, 26/11/2026, pedido do usuário): quem tem a habilidade prende o primeiro inimigo numa bolha no 1º ataque
--- dele (FirstAttack) e a cada EveryHitsTaken golpes que levar. O pedido fecha no fim do turno (flushBubbles): os outros
--- golpes do mesmo ataque não estouram a bolha na hora
-local function queueBubbles(state: State, unit: Unit, firstAttack: boolean)
-	local holder = unit :: any
-	for _, effect in effects(unit, "Bubble") do
-		local extra = effect :: any
-		local fire = false
-		if firstAttack then
-			fire = extra.FirstAttack == true
-		elseif (extra.EveryHitsTaken or 0) > 0 then
-			holder.BubbleHits = holder.BubbleHits or {}
-			local count = (holder.BubbleHits[effect] or 0) + 1
-			fire = count >= extra.EveryHitsTaken
-			holder.BubbleHits[effect] = if fire then 0 else count
+-- Veneno (efeito Poison, Cheiro de problema do Pa Pa Pim Pa Pa Pum; 06/12/2026, pedido do usuário): +1 acúmulo no
+-- alvo, até MaxStacks. Cada acúmulo tira Percent da Vida máxima por turno em dano verdadeiro, até o fim da luta.
+-- First = o 1º acúmulo (a tela mostra "ENVENENADO" grande e toca o som)
+local function addPoison(state: State, source: Unit, target: Unit, effect: any)
+	if not target.Alive or target.Hp <= 0 then
+		return
+	end
+	local current: any = target.Poison
+	local limit = effect.MaxStacks or 1
+	if current and current.Stacks >= limit then
+		current.By = source.Key
+		return
+	end
+	local first = current == nil
+	if first then
+		-- Super chefe (06/12/2026, pedido do usuário): o veneno faz só SuperBossShare do dano nele (um terço desde 07/12/2026)
+		local share = if target.SuperBoss then effect.SuperBossShare or 1 else 1
+		current = { Percent = effect.Percent or 0, Stacks = 0, By = source.Key, Share = share }
+		local seconds = timed(state)
+		if seconds then
+			current.NextTick = worldNow(state) + seconds
 		end
-		if fire then
-			state.bubblePending = state.bubblePending or {}
-			table.insert(state.bubblePending, { By = unit, Effect = effect })
+		target.Poison = current
+	end
+	current.Stacks += 1
+	current.By = source.Key
+	current.Percent = math.max(current.Percent, effect.Percent or 0)
+	emit(state, {
+		T = "Status",
+		U = source.Key,
+		Target = target.Key,
+		Status = "Poison",
+		Pct = current.Percent * current.Share,
+		Stacks = current.Stacks,
+		First = first or nil,
+		Passive = if effect.Silent then nil else source.PassiveName,
+	})
+end
+
+-- Cargas por golpe levado (HitCharge, Mordida Suculenta do Glorbo; 28/11/2026, pedido do usuário): todo golpe que ele
+-- leva e acerta (básico, habilidade, área, contra-ataque) dá uma carga, até Need. Com Need, o próximo ataque dele vira o
+-- Step (chargedStep, no act) e gasta todas. Na tela (bolinhas em cima do nome): o evento "Charges" do começo da luta
+-- mostra as vazias; o resto vai NO PRÓPRIO GOLPE para acender/apagar na hora da pancada (28/11/2026, pedido do usuário:
+-- em evento separado aparecia depois da animação inteira): Charge = cargas de quem levou depois deste golpe;
+-- ChargeSpent = este Attack é o da carga cheia (apaga as de quem bate)
+-- Bolha do Prr Prr Aquapim (29/11/2026, pedido do usuário): as mesmas cargas (Need no efeito Bubble), começando com
+-- StartCharges; com Need, o próximo ataque é a bolha (chargedBubble, no playTurn)
+local function chargeEffect(unit: Unit): any?
+	local glorbo = effects(unit, "HitCharge")[1]
+	if glorbo then
+		return glorbo
+	end
+	for _, effect in effects(unit, "Bubble") do
+		if (effect :: any).Need then
+			return effect
 		end
 	end
+	return nil
+end
+
+-- No máximo UMA carga por turno do oponente (30/11/2026, pedido do usuário): habilidade de vários golpes (rajada do
+-- Bobrito, pancadas do Tung, Za Warudo) não enche as cargas de uma vez; ataque básico e habilidade valem igual
+local function chargeHit(state: State, unit: Unit)
+	local effect = chargeEffect(unit)
+	if not effect then
+		return
+	end
+	local holder = unit :: any
+	if holder.ChargeTurn == state.turns then
+		return
+	end
+	holder.ChargeTurn = state.turns
+	local count = holder.HitCharges or 0
+	if count < (effect.Need or 3) then
+		holder.HitCharges = count + 1
+	end
+end
+
+-- O ataque deste turno é o da carga cheia? Devolve o passo (e zera as cargas) ou nil
+local function chargedStep(unit: Unit): any?
+	local effect = effects(unit, "HitCharge")[1] :: any
+	local holder = unit :: any
+	if not effect or (holder.HitCharges or 0) < (effect.Need or 3) then
+		return nil
+	end
+	holder.HitCharges = 0
+	return effect.Step or {}
+end
+
+-- Bolha com as cargas cheias? Devolve o efeito (as cargas só zeram se a bolha sair, no playTurn)
+local function chargedBubble(unit: Unit): any?
+	local effect = chargeEffect(unit)
+	if not effect or effect.Type ~= "Bubble" or ((unit :: any).HitCharges or 0) < effect.Need then
+		return nil
+	end
+	return effect
+end
+
+-- Cargas de TODAS as habilidades que carregam batendo ou apanhando (30/11/2026, pedido do usuário; regras em
+-- Shared/Brainrot/ChargeRules): bolinhas embaixo da barra de vida. A habilidade com cargas do brainrot (guardada)
+local function chargeInfo(unit: Unit): ChargeRules.Info?
+	local holder = unit :: any
+	if holder.ChargeInfo == nil then
+		local list = {}
+		for _, kind in ChargeRules.Kinds do
+			for _, effect in effects(unit, kind) do
+				table.insert(list, effect)
+			end
+		end
+		holder.ChargeInfo = ChargeRules.info(list) or false
+	end
+	return holder.ChargeInfo or nil
+end
+
+-- Quantas cargas ele tem agora (pela conta de cada habilidade no motor)
+local function chargeCount(unit: Unit, info: ChargeRules.Info): number
+	local holder = unit :: any
+	local count = 0
+	if info.Kind == "Hit" then
+		count = holder.HitCharges or 0
+	elseif info.Kind == "Hurt" then
+		count = if (holder.Charged or 1) > 1 then 1 else 0
+	elseif info.Kind == "Shell" then
+		count = if holder.Shell then 0 else holder.ShellCount or 0
+	elseif info.Kind == "Dealt" then
+		count = (holder.DealtCount or 0) % (info.Every or 1)
+	elseif info.Kind == "Period" then
+		count = ChargeRules.periodCount(info, unit.Attacks)
+	end
+	return math.clamp(count, 0, info.Need)
+end
+
+-- Manda as cargas para a tela quando mudam: num campo de um evento que já existe (event[field]: Charge = de quem levou
+-- o golpe, AttackerCharge = de quem bateu; acendem/apagam na pancada) ou num evento "Charges" próprio
+syncCharge = function(state: State, unit: Unit, event: { [string]: any }?, field: string?)
+	local info = chargeInfo(unit)
+	if not info then
+		return
+	end
+	local holder = unit :: any
+	local count = chargeCount(unit, info)
+	if holder.ShownCharge == count then
+		return
+	end
+	holder.ShownCharge = count
+	if event and field then
+		event[field] = count
+		if field == "AttackerCharge" and count == 0 then
+			event.ChargeSpent = true -- gastou todas (o nome antigo, das ferramentas de teste)
+		end
+	else
+		emit(state, { T = "Charges", U = unit.Key, Charges = count, Max = info.Need })
+	end
+end
+
+-- Fim de um ataque: as cargas de quem bateu vão no 1º golpe dele (acendem/apagam na pancada); sem golpe, evento próprio
+local function syncAttackerCharge(state: State, unit: Unit, mark: number)
+	if not chargeInfo(unit) then
+		return
+	end
+	for index = mark + 1, #state.events do
+		local event = state.events[index]
+		if
+			event.U == unit.Key
+			and event.Target
+			and (event.T == "Attack" or event.T == "Blow" or event.T == "Extra")
+		then
+			syncCharge(state, unit, event, "AttackerCharge")
+			return
+		end
+	end
+	syncCharge(state, unit)
 end
 
 type StrikeOptions = {
@@ -1365,9 +1532,12 @@ end
 -- Um golpe: "Attack" (principal), "Extra", "Blow" (golpe a mais do padrão) ou "Counter". Devolve se acertou (false =
 -- o alvo esquivou)
 -- Casca de Coco: conta um golpe dado ou levado (definida perto do playTurn)
-local shellCount: (State, Unit) -> ()
--- Bolha: lança uma bolha agora (definida perto do flushBubbles); devolve se prendeu/acertou alguém
-local castBubble: (State, Unit, any) -> boolean
+local shellCount: (State, Unit, boolean?, Unit?) -> ()
+local shellFlush: (State, Unit) -> ()
+local shellLeave: (State, Unit, Unit?) -> ()
+-- Bolha: lança uma bolha agora (definida perto do bubbleFoe); devolve se prendeu/acertou alguém. spent = saiu pelas
+-- cargas cheias (ChargeSpent no evento: as bolinhas de quem lança apagam)
+local castBubble: (State, Unit, any, boolean?) -> boolean
 
 local function strike(
 	state: State,
@@ -1440,6 +1610,22 @@ local function strike(
 		end
 	end
 
+	-- Quebra-escudo (ShieldBreak, Tung; 08/12/2026, pedido do usuário): todo golpe que acerta tira Percent do MAIOR escudo
+	-- que o alvo já teve, ANTES do dano (o dano já bate no escudo que sobrou)
+	local shieldBroken = 0
+	if target.Shield > 0 then
+		local share = 0
+		for _, effect in effects(attacker, "ShieldBreak") do
+			share += effect.Percent or 0
+		end
+		if share > 0 then
+			local holder = target :: any
+			holder.ShieldPeak = math.max(holder.ShieldPeak or 0, target.Shield)
+			shieldBroken = math.min(target.Shield, math.max(1, round(math.min(1, share) * holder.ShieldPeak)))
+			target.Shield -= shieldBroken
+		end
+	end
+
 	-- 2. Dano (rollDamage: toda habilidade passa pela conta normal, 17/11/2026). Dano verdadeiro (options.True, revide
 	-- do Cappuccino): atravessa 100% da redução de dano e do escudo
 	local damage, crit, critByPassive, executed, shownReduction, hunterName, shatter, pierced, unreduced =
@@ -1501,6 +1687,7 @@ local function strike(
 	-- Bolha (Bubble, 26/11/2026, pedido do usuário): o golpe que estourou a bolha tira mais Bonus × o dano dele em DANO
 	-- VERDADEIRO (sem redução nem escudo), à parte (número rosa; PopTrue no evento)
 	local popTrue = 0
+	local mark = #state.events -- o evento deste golpe (cargas do Glorbo: Charge nele)
 	if bubble and not timedBubble and target.Hp > 0 and (bubble.Bonus or 0) > 0 then
 		popTrue = math.max(1, round(bubble.Bonus * damage))
 		hurt(target, popTrue, 1)
@@ -1523,6 +1710,7 @@ local function strike(
 		Hp = target.Hp,
 		Shield = target.Shield,
 		Absorbed = absorbed,
+		ShieldBroken = if shieldBroken > 0 then shieldBroken else nil, -- escudo quebrado antes do golpe (ShieldBreak)
 		Passive = options.Passive or hunterName or (if critByPassive then attacker.PassiveName else nil),
 		Fx = options.Fx,
 		FxFirst = options.FxFirst,
@@ -1584,8 +1772,23 @@ local function strike(
 	countHit(state, target, false)
 	-- Levou um golpe: conta para a Casca de Coco (Burbaloni) e pode entrar no coco na hora; conta para a Bolha
 	if target.Alive and target.Hp > 0 then
-		shellCount(state, target)
-		queueBubbles(state, target, false)
+		shellCount(state, target, true, attacker)
+		local hitEvent = nil
+		for index = mark + 1, #state.events do
+			local event = state.events[index]
+			if event.T == kind and event.U == attacker.Key and event.Target == target.Key then
+				hitEvent = event
+				break
+			end
+		end
+		chargeHit(state, target)
+		-- Bolinhas de quem levou (Glorbo, Aquapim, Burbaloni...) acendem na hora da pancada: Charge no golpe
+		syncCharge(state, target, hitEvent, "Charge")
+		shellFlush(state, target)
+		-- Escudo do coco quebrou neste golpe: sai do coco agora, antes do próximo golpe (08/12/2026, pedido do usuário)
+		if (target :: any).Shell and target.Shield <= 0 then
+			shellLeave(state, target, attacker)
+		end
 	end
 	if kind ~= "Counter" then
 		-- Escudo que estoura pode explodir em quem quebrou
@@ -1669,6 +1872,21 @@ local function strike(
 		end
 	end
 
+	-- 6c. Veneno (Poison): todo golpe de quem tem envenena o alvo (OnHit); levar um ATAQUE BÁSICO envenena quem bateu
+	-- (OnHurt; 07/12/2026, pedido do usuário: golpe de habilidade não conta mais)
+	for _, effect in effects(attacker, "Poison") do
+		if (effect :: any).OnHit then
+			addPoison(state, attacker, target, effect)
+		end
+	end
+	if options.Basic and attacker.Alive and attacker.Hp > 0 then
+		for _, effect in effects(target, "Poison") do
+			if (effect :: any).OnHurt then
+				addPoison(state, target, attacker, effect)
+			end
+		end
+	end
+
 	-- 7. Quem chegou a 0
 	checkDown(state, target, attacker)
 	checkDown(state, attacker, target)
@@ -1739,6 +1957,43 @@ local function extraFires(state: State, _unit: Unit, effect: Effect, _before: bo
 	return roll(state, effect.Chance)
 end
 
+-- Golpe em área com queda (Falloff; Tralalero, 26/11/2026, pedido do usuário): o alvo de sempre primeiro com o
+-- Multiplier inteiro e cada alvo a mais leva Falloff a menos que o anterior (1.5x → 0.9x → 0.54x com 0.4). Na Arena,
+-- os outros pela distância de quem surfa (o mais perto primeiro)
+local function falloffOrder(unit: Unit, primary: Unit, list: { Unit }): { Unit }
+	local rest = {}
+	for index, foe in list do
+		if foe ~= primary then
+			table.insert(rest, { Unit = foe, Index = index })
+		end
+	end
+	local from = (unit :: any).Pos3
+	if typeof(from) == "Vector3" then
+		local function distance(foe: any): number
+			local at = foe.Pos3
+			if typeof(at) ~= "Vector3" then
+				return math.huge
+			end
+			return Vector2.new(at.X - from.X, at.Z - from.Z).Magnitude
+		end
+		table.sort(rest, function(a, b)
+			local da, db = distance(a.Unit), distance(b.Unit)
+			if da ~= db then
+				return da < db
+			end
+			return a.Index < b.Index
+		end)
+	end
+	local ordered = {}
+	if table.find(list, primary) then
+		table.insert(ordered, primary)
+	end
+	for _, entry in rest do
+		table.insert(ordered, entry.Unit)
+	end
+	return ordered
+end
+
 local function extraAttacks(state: State, unit: Unit, before: boolean)
 	for _, effect in effects(unit, "ExtraAttack") do
 		local count = 0
@@ -1755,18 +2010,24 @@ local function extraAttacks(state: State, unit: Unit, before: boolean)
 			if effect.AllTargets then
 				-- Lista feita antes: quem cai no meio do bombardeio não muda os alvos
 				local targets = table.clone(areaOf(state, unit))
+				local falloff = (effect :: any).Falloff
+				if falloff then
+					targets = falloffOrder(unit, target, targets)
+				end
 				local first = true
 				local wave = {} -- golpe em área (Julgamento de Eyros em todos os alvos)
+				local hit = 0 -- alvos vivos já acertados (a queda conta só eles)
 				for _, foe in targets do
 					if foe.Alive and unit.Alive then
 						strike(state, unit, foe, "Extra", 1, {
-							Multiplier = effect.Multiplier or 1,
+							Multiplier = (effect.Multiplier or 1) * (1 - (falloff or 0)) ^ hit,
 							Passive = unit.PassiveName,
 							Fx = effect.Fx,
 							FxFirst = first,
 							Wave = wave,
 						})
 						first = false
+						hit += 1
 					end
 				end
 			else
@@ -1885,23 +2146,37 @@ local act: (State, Unit) -> ()
 -- ataques e solta as habilidades, como o 3º golpe do Tung; state.grabbed faz o targetOf mirar nele enquanto estiver de
 -- pé; 13/11/2026, pedido do usuário: antes era só uma pancada simples, sem habilidade). Depois ele é solto ("Release"). O atordoamento vem
 -- do StunTurns do passo. Na Arena (tempo real) não puxa: fica só o golpe e o atordoamento. Mordida dentro de outra
--- (dois Glorbos no time) só morde e atordoa
-local function grab(state: State, unit: Unit, target: Unit)
+-- (dois Glorbos no time) só morde e atordoa.
+-- Quase sozinho (28/11/2026, pedido do usuário): com SoloFinish aliados vivos ou menos na hora da mordida, depois dos
+-- aliados ele solta o alvo e dá um ataque básico nele (golpe simples, sem habilidade); só então o alvo volta
+local function grab(state: State, unit: Unit, target: Unit, soloFinish: number?)
 	if timed(state) or state.grabbed or not (unit.Alive and unit.Hp > 0 and target.Alive and target.Hp > 0) then
 		return
 	end
 	emit(state, { T = "Grab", U = unit.Key, Target = target.Key, Passive = unit.PassiveName })
+	-- Aliados vivos contados NA HORA DA MORDIDA (pedido do usuário, 28/11/2026)
+	local allies = 0
+	for _, ally in state.sides[unit.Side] do
+		if ally ~= unit and ally.Alive and ally.Hp > 0 then
+			allies += 1
+		end
+	end
 	state.grabbed = target
 	for _, ally in table.clone(state.sides[unit.Side]) do
 		if ally ~= unit and ally.Alive and ally.Hp > 0 and target.Alive and target.Hp > 0 then
 			act(state, ally)
 		end
 	end
+	if soloFinish and allies <= soloFinish and unit.Alive and unit.Hp > 0 and target.Alive and target.Hp > 0 then
+		-- Na tela: ele solta a mordida ("LetGo"), dá o ataque básico e só depois o alvo volta ("Release")
+		emit(state, { T = "LetGo", U = unit.Key, Target = target.Key })
+		strike(state, unit, target, "Attack", 1, { Multiplier = 1, Basic = true })
+	end
 	state.grabbed = nil
 	emit(state, { T = "Release", U = unit.Key, Target = target.Key })
 end
 
-act = function(state: State, unit: Unit)
+local function actInner(state: State, unit: Unit)
 	-- Dentro do coco (Casca de Coco) não ataca, nem pela mordida do Glorbo
 	if (unit :: any).Shell then
 		return
@@ -1912,6 +2187,11 @@ act = function(state: State, unit: Unit)
 	end
 
 	unit.Attacks += 1
+	-- Habilidade de "a cada N ataques" saindo agora (Za Warudo, NUKE, Tung...): as bolinhas apagam já no começo dela
+	local periodic = chargeInfo(unit)
+	if periodic and periodic.Kind == "Period" and chargeCount(unit, periodic) == 0 then
+		syncCharge(state, unit)
+	end
 	-- A cada Every ataques, mais escudo para o time todo (soma ao que ainda tiver): Câmara Fria do Frigo Camelo
 	for _, effect in effects(unit, "TeamShieldEvery") do
 		if unit.Attacks % (effect.Every or 1) == 0 then
@@ -1963,7 +2243,9 @@ act = function(state: State, unit: Unit)
 		return
 	end
 
-	local step = patternStep(unit, unit.Attacks)
+	-- Cargas cheias (HitCharge do Glorbo): este ataque é a habilidade, no lugar do básico
+	local fromCharge = chargedStep(unit)
+	local step = fromCharge or patternStep(unit, unit.Attacks)
 	local special = step ~= nil and next(step :: any) ~= nil
 	local bonus = unit.PendingBonus
 	unit.PendingBonus = 0
@@ -2051,7 +2333,7 @@ act = function(state: State, unit: Unit)
 		end
 	end
 	if step and step.Grab and bitten then
-		grab(state, unit, bitten)
+		grab(state, unit, bitten, (step :: any).SoloFinish)
 	end
 	if step and step.HealPercent and unit.Alive then
 		heal(state, unit, round(step.HealPercent * unit.MaxHp))
@@ -2059,6 +2341,13 @@ act = function(state: State, unit: Unit)
 	if unit.Alive and targetOf(state, unit) then
 		extraAttacks(state, unit, false)
 	end
+end
+
+-- Um ataque (o do turno, ou o dos aliados na mordida do Glorbo) + as cargas de quem bateu no 1º golpe dele
+act = function(state: State, unit: Unit)
+	local mark = #state.events
+	actInner(state, unit)
+	syncAttackerCharge(state, unit, mark)
 end
 
 local function endTurn(state: State, unit: Unit)
@@ -2251,7 +2540,9 @@ end
 -- em vez de atacar e ganha Percent de redução de dano e Thorns de espinhos. Fica Turns turnos dentro (o de entrar conta),
 -- sem atacar ("ShellHold"); no turno seguinte sai ("ShellOut") e age normal. Os efeitos entram na lista do próprio
 -- brainrot (unit.Effects) e saem na volta
-local function shellLeave(state: State, unit: Unit)
+-- `by` = o golpe de outro quebrou o escudo do coco (08/12/2026, pedido do usuário): sai NA HORA, no meio do turno do
+-- outro (numa rajada, as balas seguintes já pegam sem a redução); a tela congela quem bateu enquanto ele sai
+shellLeave = function(state: State, unit: Unit, by: Unit?)
 	local holder = unit :: any
 	local shell = holder.Shell
 	if not shell then
@@ -2265,50 +2556,49 @@ local function shellLeave(state: State, unit: Unit)
 			table.remove(list, index)
 		end
 	end
-	emit(state, { T = "ShellOut", U = unit.Key })
+	emit(state, { T = "ShellOut", U = unit.Key, By = if by and by ~= unit then by.Key else nil })
 	emit(state, { T = "Expire", U = unit.Key, Status = "DamageReduction" })
-	emit(state, { T = "Expire", U = unit.Key, Status = "Thorns" })
 end
 
 -- Entra no coco (efeitos na lista dele, eventos para a tela). Pode ser no turno dele ou no meio do turno de outro
-local function shellEnter(state: State, unit: Unit, effect: any)
+-- 08/12/2026 (pedido do usuário): sem espinhos; ganha Shield × Vida máxima de escudo e fica até ele quebrar
+-- `by` = entrou logo depois de um golpe de outro (08/12/2026, pedido do usuário): o evento leva By e a tela congela quem
+-- bate, como o revide do Cappuccino; numa rajada (Bobrito) entra no meio dela e os golpes seguintes já pegam o coco
+local function shellEnter(state: State, unit: Unit, effect: any, by: Unit?)
 	local holder = unit :: any
 	holder.ShellCount = 0
-	local turns = math.max(1, effect.Turns or 2)
 	local added = {
 		DamageReduction = { Type = "DamageReduction", Percent = effect.Percent or 0, Chance = 1, Silent = true },
-		Reflect = { Type = "Reflect", Percent = effect.Thorns or 0, Silent = true },
 	}
 	for kind, extra in added do
 		unit.Effects[kind] = unit.Effects[kind] or {}
 		table.insert(unit.Effects[kind], extra)
 	end
-	-- LastTurn = o turno de entrar não conta como ataque levado
-	holder.Shell = { Hits = 0, Need = turns, LastTurn = state.turns, Added = added }
-	emit(state, { T = "Shell", U = unit.Key, Passive = unit.PassiveName, Fx = effect.Fx, Turns = turns })
+	holder.Shell = { Hits = 0, LastTurn = state.turns, Added = added }
+	unit.Shield += round((effect.Shield or 0) * unit.MaxHp)
+	emit(state, {
+		T = "Shell",
+		U = unit.Key,
+		Passive = unit.PassiveName,
+		Fx = effect.Fx,
+		By = if by and by ~= unit then by.Key else nil,
+	})
 	emit(state, {
 		T = "Status",
 		U = unit.Key,
 		Target = unit.Key,
 		Status = "DamageReduction",
 		Pct = effect.Percent or 0,
-		Turns = turns,
+		Turns = 0,
 		Quiet = true,
 	})
-	emit(state, {
-		T = "Status",
-		U = unit.Key,
-		Target = unit.Key,
-		Status = "Thorns",
-		Pct = effect.Thorns or 0,
-		Turns = turns,
-		Quiet = true,
-	})
+	emit(state, { T = "Shield", U = unit.Key, Amount = unit.Shield })
 end
 
 -- 19/11/2026 (pedido do usuário): entra no coco depois de Every golpes somando os que deu e os que levou (1 ataque + 1
 -- golpe levado já basta). Dentro do coco não conta; depois de sair começa do zero
-shellCount = function(state: State, unit: Unit)
+-- taken = golpe levado: no máximo uma carga por turno do oponente (30/11/2026, pedido do usuário, como o Glorbo)
+shellCount = function(state: State, unit: Unit, taken: boolean?, by: Unit?)
 	local holder = unit :: any
 	local effect = effects(unit, "CocoShell")[1] :: any
 	local shell = holder.Shell
@@ -2323,10 +2613,46 @@ shellCount = function(state: State, unit: Unit)
 	if not effect then
 		return
 	end
-	holder.ShellCount = (holder.ShellCount or 0) + 1
-	if holder.ShellCount >= (effect.Every or 2) then
-		shellEnter(state, unit, effect)
+	if taken then
+		if holder.ShellTakenTurn == state.turns then
+			return
+		end
+		holder.ShellTakenTurn = state.turns
 	end
+	holder.ShellCount = (holder.ShellCount or 0) + 1
+	-- 08/12/2026 (pedido do usuário): cargas cheias (Every − 1, as bolinhas) = no próximo turno dele entra no coco no
+	-- lugar do ataque (shellReady); se encheu APANHANDO, entra na hora, logo depois do golpe (para quem bateu)
+	local need = math.max(1, (effect.Every or 2) - 1)
+	if holder.ShellCount >= need then
+		-- entra logo depois que a bolinha cheia aparece (shellFlush): apanhando, depois do golpe que encheu; atacando,
+		-- no fim do ataque dele, já de volta no lugar
+		holder.ShellPending = by or unit
+	end
+end
+
+-- Encheu as cargas apanhando (shellCount): entra no coco agora, depois do golpe (as bolinhas já apareceram cheias nele)
+shellFlush = function(state: State, unit: Unit)
+	local holder = unit :: any
+	local by = holder.ShellPending
+	holder.ShellPending = nil
+	if not by or holder.Shell or not unit.Alive or unit.Hp <= 0 then
+		return
+	end
+	local effect = effects(unit, "CocoShell")[1]
+	if effect then
+		shellEnter(state, unit, effect, if by ~= unit then by else nil)
+		syncCharge(state, unit)
+	end
+end
+
+-- Começo do turno dele com as cargas da Casca de Coco cheias (Every − 1)? Então o turno é entrar no coco
+local function shellReady(_state: State, unit: Unit): boolean
+	local holder = unit :: any
+	if holder.Shell or not unit.Alive or unit.Hp <= 0 then
+		return false
+	end
+	local effect = effects(unit, "CocoShell")[1] :: any
+	return effect ~= nil and (holder.ShellCount or 0) >= math.max(1, (effect.Every or 2) - 1)
 end
 
 -- Começo do turno dele: dentro do coco? Fica Turns turnos dele sem atacar ("ShellHold") e sai no seguinte ("ShellOut"),
@@ -2336,7 +2662,7 @@ local function shellTurn(state: State, unit: Unit): boolean
 	if not shell then
 		return false
 	end
-	emit(state, { T = "ShellHold", U = unit.Key, Left = math.max(0, shell.Need - shell.Hits) })
+	emit(state, { T = "ShellHold", U = unit.Key, Shield = unit.Shield })
 	return true
 end
 
@@ -2395,6 +2721,64 @@ local function playTurn(state: State, unit: Unit)
 			return
 		end
 	end
+	-- Veneno: Stacks × Percent da Vida máxima em dano verdadeiro (atravessa escudo e redução), todo turno até o fim.
+	-- Luta por turnos (07/12/2026, pedido do usuário): bate em TODO envenenado a cada turno que passa, de qualquer um;
+	-- Arena: a cada turnSeconds, conferido no turno dele
+	local poisoned: { Unit } = {}
+	if seconds then
+		if unit.Poison then
+			table.insert(poisoned, unit)
+		end
+	else
+		for _, fighter in state.units do
+			if fighter.Alive and fighter.Poison then
+				table.insert(poisoned, fighter)
+			end
+		end
+	end
+	for _, victim in poisoned do
+		local poison: any = victim.Poison
+		local poisonTicks = 1
+		if seconds then
+			poisonTicks = dueTicks(poison.NextTick, now, seconds, math.huge)
+			poison.NextTick += poisonTicks * seconds
+		end
+		for _ = 1, poisonTicks do
+			if not victim.Alive then
+				break
+			end
+			local damage = math.max(1, round(poison.Percent * poison.Share * poison.Stacks * victim.MaxHp))
+			hurt(victim, damage, 1)
+			emit(state, {
+				T = "Poison",
+				U = victim.Key,
+				By = poison.By,
+				Dmg = damage,
+				Hp = victim.Hp,
+				Shield = victim.Shield,
+				Stacks = poison.Stacks,
+			})
+			for _, poisoner in state.units do
+				if poisoner.Key == poison.By then
+					stealLife(state, poisoner, damage)
+					break
+				end
+			end
+			onHurt(state, victim)
+			checkDown(state, victim)
+		end
+	end
+	if not unit.Alive then
+		return
+	end
+	-- O veneno pode ter derrubado o último de um lado: ninguém para atacar
+	if not seconds then
+		for side in state.sides do
+			if not front(state, side) then
+				return
+			end
+		end
+	end
 	local periodic = 1
 	if seconds then
 		periodic = dueTicks(unit.PeriodicAt or seconds, now, seconds, math.huge)
@@ -2432,7 +2816,7 @@ local function playTurn(state: State, unit: Unit)
 	end
 
 	-- Bolha na Arena (26/11/2026, pedido do usuário): preso até bubble.Until (o próximo turno dele fica para essa hora,
-	-- flushBubbles); na hora estoura e tira PopBonus × todo o dano que ele levou dentro dela, em dano verdadeiro
+	-- castBubble); na hora estoura e tira PopBonus × todo o dano que ele levou dentro dela, em dano verdadeiro
 	local timedBubble = (unit :: any).Bubble
 	if seconds and timedBubble and timedBubble.Until then
 		if now < timedBubble.Until - 1e-6 then
@@ -2507,25 +2891,26 @@ local function playTurn(state: State, unit: Unit)
 		if (unit :: any).Bubble then
 			-- Preso na bolha (Bubble): perde a vez até alguém acertar um golpe nele
 			emit(state, { T = "BubbleHold", U = unit.Key })
+		elseif shellReady(state, unit) then
+			-- Cargas cheias da Casca de Coco: a habilidade é o turno dele (entra no coco, sem atacar)
+			shellEnter(state, unit, effects(unit, "CocoShell")[1])
+			syncCharge(state, unit)
 		elseif not shellTurn(state, unit) then
-			-- 1º ataque dele: a Bolha (FirstAttack) NO LUGAR do ataque (26/11/2026, pedido do usuário: só lança a bolha,
-			-- sem bater antes); sem inimigo livre para prender, ataca normal
-			local holder = unit :: any
+			-- Cargas cheias da Bolha (29/11/2026, pedido do usuário; começa cheia): a bolha NO LUGAR do ataque e gasta
+			-- todas; sem inimigo para prender, ataca normal e as cargas ficam
 			local cast = false
-			if not holder.BubbleFirstDone then
-				holder.BubbleFirstDone = true
-				for _, effect in effects(unit, "Bubble") do
-					if (effect :: any).FirstAttack and unit.Alive and castBubble(state, unit, effect) then
-						cast = true
-					end
-				end
+			local bubble = chargedBubble(unit)
+			if bubble and unit.Alive and castBubble(state, unit, bubble, true) then
+				cast = true
 			end
 			if not cast then
 				act(state, unit)
 			end
-			-- O ataque dele conta para a Casca de Coco
+			-- O ataque dele conta para a Casca de Coco (a bolinha acende depois do ataque)
 			if unit.Alive and unit.Hp > 0 then
 				shellCount(state, unit)
+				syncCharge(state, unit)
+				shellFlush(state, unit) -- o ataque encheu as cargas: entra no coco agora, no mesmo turno
 			end
 		end
 	end
@@ -2563,13 +2948,13 @@ local function bubbleFoe(state: State, unit: Unit): Unit?
 	return nil
 end
 
--- Bolha (Bubble, 26/11/2026, pedido do usuário): fecha as bolhas pedidas neste turno (queueBubbles). Quem está nela sobe
+-- Bolha (Bubble, 26/11/2026, pedido do usuário): lança a bolha (cargas cheias, playTurn). Quem está nela sobe
 -- um pouco e fica envolto (a tela desenha); fica atordoado (perde a vez) até levar um golpe, e esse golpe tira mais
 -- PopBonus × o dano dele em dano verdadeiro
 -- Criar a bolha causa Multiplier × o Ataque de quem lança (26/11/2026, pedido do usuário: 100% com zero estrelas, cresce
 -- com as estrelas pelo PassivePower), pela conta normal (crítico e redução valem, não dá para esquivar); quem morre do
 -- dano não fica preso (Trapped = false no evento)
-castBubble = function(state: State, by: Unit, effect: any): boolean
+castBubble = function(state: State, by: Unit, effect: any, spent: boolean?): boolean
 	if not by.Alive or by.Hp <= 0 then
 		return false
 	end
@@ -2610,7 +2995,11 @@ castBubble = function(state: State, by: Unit, effect: any): boolean
 		end
 		(target :: any).Bubble = bubble
 	end
-	emit(state, {
+	-- Saiu pelas cargas cheias: gasta todas (as bolinhas de quem lança apagam quando a bolha sai: AttackerCharge 0)
+	if spent then
+		(by :: any).HitCharges = 0
+	end
+	local bubbleEvent = {
 		T = "Bubble",
 		U = by.Key,
 		Target = target.Key,
@@ -2623,7 +3012,18 @@ castBubble = function(state: State, by: Unit, effect: any): boolean
 		Hp = target.Hp,
 		Shield = target.Shield,
 		Trapped = trapped,
-	})
+	}
+	emit(state, bubbleEvent)
+	if spent then
+		syncCharge(state, by, bubbleEvent, "AttackerCharge")
+	end
+	-- A bolha é uma habilidade: quem leva e fica de pé ganha carga (Glorbo, Aquapim, Burbaloni; uma por turno)
+	if damage > 0 and target.Alive and target.Hp > 0 then
+		chargeHit(state, target)
+		shellCount(state, target, true, by)
+		syncCharge(state, target) -- evento próprio, depois da bolha
+		shellFlush(state, target)
+	end
 	if trapped then
 		-- Ícone no balão de status (StatusConfig.Bubble): fica até estourar
 		emit(state, {
@@ -2644,30 +3044,26 @@ castBubble = function(state: State, by: Unit, effect: any): boolean
 	return true
 end
 
-local function flushBubbles(state: State)
-	local pending = state.bubblePending
-	if not pending then
-		return
-	end
-	state.bubblePending = nil
-	for _, entry in pending do
-		castBubble(state, entry.By :: Unit, entry.Effect)
-	end
-end
-
 -- Um turno; o 1º de cada brainrot fica marcado enquanto dura (FirstTurnActive: Julgamento de Eyros, 14/11/2026)
 local function takeTurn(state: State, unit: Unit)
 	local holder = unit :: any
 	holder.FirstTurnActive = not holder.TookTurn
 	holder.TookTurn = true
-	flushBubbles(state) -- golpes de antes do 1º turno (abertura da luta)
 	playTurn(state, unit)
 	holder.FirstTurnActive = nil
-	flushBubbles(state)
-	-- Casca de Coco: quem já levou os ataques do coco sai no fim deste turno (o ataque inteiro bate com a redução)
+	-- Casca de Coco: escudo quebrado = sai no fim deste turno (o ataque inteiro bate com a redução; 08/12/2026, era
+	-- depois de Turns ataques levados)
+	-- Todos os vivos no coco = ninguém bateria mais: saem todos (senão a luta trava até o limite de turnos)
+	local allInside = true
+	for _, fighter in state.units do
+		if fighter.Alive and not (fighter :: any).Shell then
+			allInside = false
+			break
+		end
+	end
 	for _, fighter in state.units do
 		local shell = (fighter :: any).Shell
-		if shell and fighter.Alive and shell.Hits >= shell.Need then
+		if shell and fighter.Alive and (fighter.Shield <= 0 or allInside) then
 			shellLeave(state, fighter)
 		end
 	end
@@ -2765,6 +3161,7 @@ local function makeUnit(spec: UnitSpec, side: string, pos: number): Unit
 		Vulnerable = 0,
 		StunImmune = false,
 		Burn = nil,
+		Poison = nil,
 		Debuffs = {},
 		Fury = 0,
 		Guard = 0,
@@ -2884,6 +3281,16 @@ end
 -- (firstTurnSkills; 14/11/2026, pedido do usuário: estavam fortes demais; a Vaca ficou igual)
 local function startBattle(state: State)
 	for _, unit in state.units do
+		-- Cargas (ChargeRules; 30/11/2026, pedido do usuário: todas as habilidades que carregam): as bolinhas desde o
+		-- começo (Bolha, Za Warudo, NUKE... começam cheias)
+		local charge = chargeInfo(unit)
+		if charge then
+			if charge.Kind == "Hit" then
+				(unit :: any).HitCharges = charge.Start
+			end
+			(unit :: any).ShownCharge = chargeCount(unit, charge)
+			emit(state, { T = "Charges", U = unit.Key, Charges = (unit :: any).ShownCharge, Max = charge.Need })
+		end
 		-- Guarda do 1º golpe (Blueberrini, 18/11/2026): o escudo da redução de dano em cima dele até levar o 1º golpe
 		-- (Quiet = só o ícone, sem texto subindo; some no Expire "DamageReduction" do strike)
 		for _, effect in effects(unit, "FirstHitGuard") do
@@ -3503,6 +3910,9 @@ type StrikeOptions = {
 	NoReaction: boolean?, -- contra-ataque: não pode ser esquivado nem aplica efeitos
 	Basic: boolean?, -- ataque básico (não é passo de habilidade): o que o RetaliateDebuff do alvo responde
 	Wave: {}?, -- o mesmo golpe em área (todos os alvos dele): o Julgamento de Eyros sai em todos, com 33%
+	-- Hora em que a ação começou (04/12/2026, pedido do usuário): as pancadas da mesma habilidade (3 do Tung, golpes do
+	-- Za Warudo) contam UMA vez para a Casca de Coco e as cargas de quem leva; sem = a hora do golpe
+	Action: number?,
 }
 
 local riposte: (any, any, any, number) -> ()
@@ -3525,7 +3935,30 @@ local function hitDelay(unit: any, step: any?, hit: number): number
 end
 
 -- Casca de Coco: conta um golpe dado ou levado (definida perto do attack)
-local shellCount: (any, any, number, any?) -> ()
+local shellCount: (any, any, number, any?, number?) -> ()
+
+-- Cargas por golpe levado (HitCharge, Glorbo; 28/11/2026, igual ao BattleEngine): cada golpe levado dá uma carga, até
+-- Need; com Need, o próximo ataque dele é o Step e gasta todas
+-- Uma carga por ação de quem bateu (04/12/2026): as pancadas da mesma habilidade = 1, como no motor (uma por turno)
+local function chargeHit(unit: any, attacker: any, action: number)
+	local effect = effects(unit, "HitCharge")[1]
+	if effect and not unit.Ko then
+		if unit.ChargeBy == attacker and unit.ChargeAction == action then
+			return
+		end
+		unit.ChargeBy, unit.ChargeAction = attacker, action
+		unit.HitCharges = math.min((unit.HitCharges or 0) + 1, effect.Need or 3)
+	end
+end
+
+local function chargedStep(unit: any): any?
+	local effect = effects(unit, "HitCharge")[1]
+	if not effect or (unit.HitCharges or 0) < (effect.Need or 3) then
+		return nil
+	end
+	unit.HitCharges = 0
+	return effect.Step or {}
+end
 
 local function strike(ctx: any, attacker: any, target: any, now: number, options: StrikeOptions)
 	if attacker.Ko or target.Ko then
@@ -3710,10 +4143,13 @@ local function strike(ctx: any, attacker: any, target: any, now: number, options
 	countHit(ctx, attacker, true)
 	countHit(ctx, target, false)
 	-- Levou um golpe: conta para a Casca de Coco (Burbaloni) e pode entrar no coco na hora
-	shellCount(ctx, target, now, attacker)
+	local action = options.Action or now
+	shellCount(ctx, target, now, attacker, action)
+	chargeHit(target, attacker, action)
 	-- Guarda do 1º golpe: de pé, revida (Multiplier × um golpe normal dele) e atordoa quem bateu por StunTurns turnos
 	if guardHit and not target.Ko and not attacker.Ko then
 		for _, effect in effects(target, "FirstHitGuard") do
+			ctx.emit(target, target.PassiveName, "Counter") -- nome e som do revide (04/12/2026; BrawlController)
 			strike(ctx, target, attacker, now, { Multiplier = effect.Multiplier or 1, NoReaction = true })
 			if (effect.StunTurns or 0) > 0 and not attacker.Ko then
 				tryStun(ctx, target, attacker, effect.StunTurns, now)
@@ -3828,6 +4264,7 @@ local function zaWarudo(ctx: any, unit: any, target: any?, deal: ((number) -> ()
 			-- 13/11/2026 (pedido do usuário): o 1º golpe 0,5 s depois do grito e os outros a cada 0,25 s
 			-- (CombatConfig.TimeStopHits); todos os alvos juntos em cada golpe
 			local timing = CombatConfig.TimeStopHits
+			local started = os.clock() -- os golpes do Za Warudo são uma habilidade só (Casca de Coco, cargas)
 			for action = 1, effect.Actions or 1 do
 				task.delay(timing.Delay + (action - 1) * timing.Gap, function()
 					if unit.Ko then
@@ -3840,13 +4277,12 @@ local function zaWarudo(ctx: any, unit: any, target: any?, deal: ((number) -> ()
 					local wave = {}
 					for _, victim in victims do
 						if not victim.Ko then
-							strike(
-								ctx,
-								unit,
-								victim,
-								os.clock(),
-								{ Multiplier = effect.Multiplier or 1, NoReaction = true, Wave = wave }
-							)
+							strike(ctx, unit, victim, os.clock(), {
+								Multiplier = effect.Multiplier or 1,
+								NoReaction = true,
+								Wave = wave,
+								Action = started,
+							})
 						end
 					end
 				end)
@@ -3868,8 +4304,24 @@ local function extraAttacks(ctx: any, unit: any, target: any, before: boolean, n
 			if effect.AllTargets then
 				ctx.emit(unit, unit.PassiveName, effect.Fx)
 				local wave = {}
-				for _, foe in ctx.enemiesNear(unit, SKILLS.AreaRadius) do
-					strike(ctx, unit, foe, now, { Multiplier = effect.Multiplier or 1, Wave = wave })
+				local foes = ctx.enemiesNear(unit, SKILLS.AreaRadius)
+				-- Falloff (Tralalero, 26/11/2026, igual ao BattleEngine): o alvo de sempre com o Multiplier inteiro, os outros
+				-- do mais perto ao mais longe, cada um com Falloff a menos que o anterior
+				local falloff = effect.Falloff
+				if falloff then
+					local function distance(foe: any): number
+						if foe == target then
+							return -1
+						end
+						return (foe.Position - unit.Position).Magnitude
+					end
+					table.sort(foes, function(a, b)
+						return distance(a) < distance(b)
+					end)
+				end
+				for index, foe in foes do
+					local multiplier = (effect.Multiplier or 1) * (1 - (falloff or 0)) ^ (index - 1)
+					strike(ctx, unit, foe, now, { Multiplier = multiplier, Wave = wave })
 				end
 			else
 				ctx.emit(unit, unit.PassiveName, effect.Fx)
@@ -3893,14 +4345,15 @@ end
 
 -- A vez do brainrot atacar: igual a uma ação da luta por turnos
 -- Casca de Coco (CocoShell, Burbaloni; 19/11/2026, igual ao motor): depois de Every golpes somando os que deu e os que
--- levou, entra no coco por Turns × TurnSeconds, sem atacar, com Percent de redução e Thorns de espinhos (efeitos na
--- lista do próprio brainrot). shellBlocks: true = não ataca agora; a saída é vista na próxima tentativa de ataque
+-- levou, entra no coco sem atacar, com Percent de redução e Shield × Vida máxima de escudo (08/12/2026; eram espinhos)
+-- até o escudo quebrar. shellBlocks: true = não ataca agora; a saída é vista na próxima tentativa de ataque
 local function shellBlocks(ctx: any, unit: any, _now: number): boolean
 	local shell = unit.Shell
 	if not shell then
 		return false
 	end
-	if shell.Hits < shell.Need then
+	-- 08/12/2026 (pedido do usuário): fica no coco até o escudo dele quebrar (era depois de Need ataques levados)
+	if (unit.Shield or 0) > 0 then
 		return true
 	end
 	unit.Shell = nil
@@ -3916,14 +4369,16 @@ local function shellBlocks(ctx: any, unit: any, _now: number): boolean
 	return false
 end
 
-shellCount = function(ctx: any, unit: any, now: number, attacker: any?)
+shellCount = function(ctx: any, unit: any, now: number, attacker: any?, action: number?)
 	local effect = effects(unit, "CocoShell")[1]
 	local shell = unit.Shell
 	if shell then
 		-- 19/11/2026 (pedido do usuário): dentro do coco, cada ATAQUE levado conta uma vez (golpes do mesmo atacante no
 		-- mesmo instante, ex.: rajada do Bobrito, = 1). Need ataques → sai na próxima vez dele (shellBlocks)
-		if attacker and (shell.LastBy ~= attacker or shell.LastAt ~= now) then
-			shell.LastBy, shell.LastAt = attacker, now
+		-- 04/12/2026 (pedido do usuário): habilidade também conta, e uma vez só (3 pancadas do Tung, golpes do Za Warudo)
+		local key = action or now
+		if attacker and (shell.LastBy ~= attacker or shell.LastAt ~= key) then
+			shell.LastBy, shell.LastAt = attacker, key
 			shell.Hits += 1
 		end
 		return
@@ -3931,20 +4386,31 @@ shellCount = function(ctx: any, unit: any, now: number, attacker: any?)
 	if not effect or unit.Ko then
 		return
 	end
+	-- Apanhando fora do coco: a mesma habilidade dá uma carga só (04/12/2026, como o motor: uma por turno do oponente)
+	if attacker then
+		local key = action or now
+		if unit.ShellTakenBy == attacker and unit.ShellTakenAt == key then
+			return
+		end
+		unit.ShellTakenBy, unit.ShellTakenAt = attacker, key
+	end
 	unit.ShellCount = (unit.ShellCount or 0) + 1
-	if unit.ShellCount < (effect.Every or 2) then
+	-- 08/12/2026 (pedido do usuário, como o motor): cargas cheias (Every − 1) = entra no coco na hora
+	if unit.ShellCount < math.max(1, (effect.Every or 2) - 1) then
 		return
 	end
 	unit.ShellCount = 0
 	local added = {
 		DamageReduction = { Type = "DamageReduction", Percent = effect.Percent or 0, Chance = 1, Silent = true },
-		Reflect = { Type = "Reflect", Percent = effect.Thorns or 0, Silent = true },
 	}
 	for kind, extra in added do
 		unit.Effects[kind] = unit.Effects[kind] or {}
 		table.insert(unit.Effects[kind], extra)
 	end
-	unit.Shell = { Hits = 0, Need = math.max(1, effect.Turns or 2), LastBy = nil, LastAt = now, Added = added }
+	-- 08/12/2026 (pedido do usuário): sem espinhos; escudo de Shield × Vida máxima, sai do coco quando ele quebra
+	unit.Shield = (unit.Shield or 0) + (effect.Shield or 0) * unit.MaxHp
+	-- LastBy/LastAt = a ação que o fez entrar: as pancadas que faltam dela não contam (como o motor)
+	unit.Shell = { Hits = 0, LastBy = attacker, LastAt = action or now, Added = added }
 	ctx.emit(unit, unit.PassiveName, "CocoShellIn") -- "CocoShell" sozinho é o efeito genérico da passiva (PassiveFx)
 end
 
@@ -3996,7 +4462,7 @@ local function attackTurn(ctx: any, unit: any, target: any, now: number)
 		return
 	end
 
-	local step = patternStep(unit)
+	local step = chargedStep(unit) or patternStep(unit)
 	local special = step ~= nil and next(step) ~= nil
 	local bonus = unit.PendingBonus
 	unit.PendingBonus = 0
@@ -4042,7 +4508,7 @@ local function attackTurn(ctx: any, unit: any, target: any, now: number)
 		-- O 1º pulo também espera tocar o alvo (vai para a fila, sem aviso: o aviso do começo já saiu)
 		table.insert(
 			unit.Queue,
-			{ At = now + hitDelay(unit, step, 1), Target = target, Hit = 1, Multiplier = multiplier }
+			{ At = now + hitDelay(unit, step, 1), Target = target, Hit = 1, Multiplier = multiplier, Action = now }
 		)
 	else
 		strike(ctx, unit, target, now, {
@@ -4063,6 +4529,7 @@ local function attackTurn(ctx: any, unit: any, target: any, now: number)
 			Hit = hit,
 			Multiplier = baseMultiplier * final,
 			Fx = step and step.Fx,
+			Action = now, -- mesma habilidade do 1º golpe
 		})
 	end
 	if step and step.HealPercent then
@@ -4142,7 +4609,7 @@ function BrawlSkills.bagAttack(
 		return
 	end
 
-	local step = patternStep(unit)
+	local step = chargedStep(unit) or patternStep(unit)
 	local hits = if step and step.Hits then step.Hits else 1
 	-- Um sorteio só, chances somadas (20/11/2026, igual ao BattleEngine)
 	local critChance, critMultiplier, critNamed = BrawlConfig.CritChance, BrawlConfig.CritMultiplier, false
@@ -4215,7 +4682,7 @@ function BrawlSkills.runQueue(ctx: any, unit: any, now: number): boolean
 		if queued.Fx then
 			ctx.emit(unit, unit.PassiveName, queued.Fx, queued.Hit, queued.Target.Position)
 		end
-		strike(ctx, unit, queued.Target, now, { Multiplier = queued.Multiplier, Push = true })
+		strike(ctx, unit, queued.Target, now, { Multiplier = queued.Multiplier, Push = true, Action = queued.Action })
 		unit.Hitting = true
 	end
 	return true
@@ -4378,16 +4845,34 @@ SOURCES["src/shared/Brainrot/BattleDamage.luau"] = [=[
 
 local BattleDamage = {}
 
--- Fontes do dano causado, na ordem da barra. Kind = o grupo que aparece no balão
-BattleDamage.Sources = {
+-- Pedaços da barra do dano causado, na ordem (07/12/2026, pedido do usuário: as fontes de um mesmo grupo ficam num
+-- pedaço só e o balão separa quanto veio de cada uma). Kind = o que aparece no balão
+BattleDamage.Groups = {
 	{ Id = "Basic", Label = "Ataque básico", Kind = "Ataque" },
 	{ Id = "Skill", Label = "Habilidade", Kind = "Habilidade" },
-	-- Dano verdadeiro (17/11/2026, pedido do usuário; True no evento): pedaço próprio, fora de "Habilidade"
+	-- Dano verdadeiro (17/11/2026, pedido do usuário; True no evento): pedaço próprio, fora de "Habilidade". Com uma
+	-- fonte só, o pedaço leva o nome dela (só veneno = "Veneno")
 	{ Id = "True", Label = "Dano verdadeiro", Kind = "Ignora redução e escudo" },
 	{ Id = "Goes", Label = "Chamas de Goes", Kind = "Item" }, -- dano a mais da penetração de escudo e de redução
 	{ Id = "Jakalopita", Label = "Jakalopita", Kind = "Item" },
 	{ Id = "Judgment", Label = "Julgamento de Eyros", Kind = "Item" },
 	{ Id = "Thorns", Label = "Espinhos", Kind = "Stats" },
+}
+
+-- Fontes do dano causado (DealtBy), cada uma num grupo. A habilidade separada pelo tipo do golpe (07/12/2026)
+BattleDamage.Sources = {
+	{ Id = "Basic", Label = "Ataque básico", Group = "Basic" },
+	{ Id = "Skill", Label = "Golpe de habilidade", Group = "Skill" },
+	{ Id = "Counter", Label = "Contra-ataque", Group = "Skill" },
+	{ Id = "Burn", Label = "Queimadura", Group = "Skill" },
+	{ Id = "ShieldBreak", Label = "Escudo que explode", Group = "Skill" },
+	{ Id = "DeathBlast", Label = "Explosão ao cair", Group = "Skill" },
+	{ Id = "Poison", Label = "Veneno", Group = "True" }, -- Pa Pa Pim Pa Pa Pum (07/12/2026: fora de "Habilidade")
+	{ Id = "True", Label = "Dano verdadeiro", Group = "True" },
+	{ Id = "Goes", Label = "Chamas de Goes", Group = "Goes" },
+	{ Id = "Jakalopita", Label = "Jakalopita", Group = "Jakalopita" },
+	{ Id = "Judgment", Label = "Julgamento de Eyros", Group = "Judgment" },
+	{ Id = "Thorns", Label = "Espinhos", Group = "Thorns" },
 }
 
 -- Fontes da Vida curada (25/11/2026, pedido do usuário: barra em pedaços também na aba de cura). From no evento Heal do
@@ -4405,10 +4890,11 @@ local SOURCE_OF_KIND: { [string]: string } = {
 	Attack = "Basic",
 	Blow = "Skill",
 	Extra = "Skill",
-	Counter = "Skill",
-	Burn = "Skill",
-	ShieldBreak = "Skill",
-	DeathBlast = "Skill", -- explosão ao cair (Bombombini; 15/11/2026)
+	Counter = "Counter",
+	Burn = "Burn",
+	Poison = "Poison", -- veneno (Pa Pa Pim Pa Pa Pum; 06/12/2026): vai para quem envenenou, By
+	ShieldBreak = "ShieldBreak",
+	DeathBlast = "DeathBlast", -- explosão ao cair (Bombombini; 15/11/2026)
 	Reflect = "Thorns",
 }
 
@@ -4483,8 +4969,16 @@ function BattleDamage.tally(script: any): Tally
 		if amount and amount > 0 then
 			local by, target
 			-- Pedaços do dano, na ordem em que o motor tira a Vida: { fonte, quanto }
-			local parts = { { if event.True then "True" else SOURCE_OF_KIND[event.T] or "Skill", amount } }
-			if event.T == "Burn" then
+			local parts = {
+				{
+					if event.T == "Poison"
+						then "Poison"
+						elseif event.True then "True"
+						else SOURCE_OF_KIND[event.T] or "Skill",
+					amount,
+				},
+			}
+			if event.T == "Burn" or event.T == "Poison" then
 				by, target = event.By, event.U
 			else
 				by, target = event.U, event.Target
@@ -4530,7 +5024,7 @@ function BattleDamage.tally(script: any): Tally
 			end
 		end
 		-- Depois do golpe: a Vida e o escudo de quem levou (na queimadura, U)
-		after(if event.T == "Burn" then event.U else event.Target, event)
+		after(if event.T == "Burn" or event.T == "Poison" then event.U else event.Target, event)
 	end
 	return result
 end
@@ -4602,11 +5096,12 @@ return BattleDamage
 SOURCES["src/shared/Brainrot/BlockModel.luau"] = [=[
 -- Gerado por tools/battlesim/build_site: só a duração das animações (o site não leva os modelos 3D)
 local LENGTHS = {
-	["PrrPrrAquapim"] = { ["ability"] = 1, ["attack"] = 0.65000000000000002, ["idle"] = 8, ["pose1"] = 0, ["run"] = 1, ["swim"] = 1, ["walk"] = 1 },
+	["BombombiniGusini"] = { ["attack"] = 0.80000000000000004, ["idle"] = 4, ["run"] = 0.69999999999999996, ["walk"] = 1.1000000000000001 },
 	["BonecaAmbalabu"] = { ["POSE"] = 0, ["POSE2"] = 0, ["crouch"] = 0, ["idle"] = 10, ["interact"] = 0.34999999999999998, ["power_idle"] = 0, ["power_in"] = 0.45000000000000001, ["power_walk"] = 0, ["run"] = 1.7, ["run_2"] = 1.7, ["walk"] = 0.55000000000000004 },
 	["GlorboFruttodrillo"] = { ["attack"] = 0.55000000000000004, ["attack_grab"] = 0, ["bite"] = 0.55000000000000004, ["crouch"] = 0, ["grab_backwards_walk"] = 1, ["idle"] = 12, ["idle_2"] = 1.8500000000000001, ["interact"] = 0.40000000000000002, ["run"] = 0.69999999999999996, ["walk"] = 1 },
 	["FrigoCamelo"] = { ["attack"] = 1.3, ["crouch"] = 0, ["idle"] = 12, ["interact"] = 0.5, ["run"] = 1, ["walk"] = 1 },
 	["LiriliLarila"] = { ["attack"] = 0.65000000000000002, ["clock_idle"] = 0, ["idle"] = 7, ["run"] = 0.55000000000000004, ["walk"] = 0.55000000000000004, ["za_warudo"] = 1.25 },
+	["PaPaPimPaPaPum"] = { ["attack"] = 0.78000000000000003, ["drum"] = 2.3999999999999999, ["gororoba"] = 1, ["idle"] = 4, ["run"] = 0.46000000000000002, ["walk"] = 0.71999999999999997 },
 	["TungTungTungSahur"] = { ["attack"] = 0.55000000000000004, ["attack2"] = 0.80000000000000004, ["attack3"] = 1, ["aura"] = 2, ["crouch"] = 0, ["idle"] = 8, ["idle_2"] = 2, ["interact"] = 0.55000000000000004, ["laugh"] = 1, ["pose"] = 0, ["run"] = 0.65000000000000002, ["walk"] = 1 },
 	["TrulimeroTrulichina"] = { ["attack"] = 0.71999999999999997, ["idle"] = 4, ["run"] = 0.46000000000000002, ["walk"] = 0.80000000000000004 },
 	["BallerinaCappuccina"] = { ["crouch"] = 0, ["crouch_walk"] = 1.5, ["idle"] = 4, ["idle_2"] = 2, ["interact"] = 0.5, ["parry"] = 0.64439999999999997, ["power"] = 1.05, ["run"] = 1, ["walk"] = 1 },
@@ -4614,10 +5109,10 @@ local LENGTHS = {
 	["ChimpanziniBananini"] = { ["attack"] = 0.25, ["crouch_walk"] = 0.59999999999999998, ["idle"] = 6, ["mid_air"] = 10, ["power"] = 1.1000000000000001, ["power_in"] = 1.1000000000000001, ["run"] = 0.94999999999999996, ["run_one"] = 0.5, ["run_two"] = 0.45000000000000001, ["walk"] = 1.1499999999999999, ["walk_one"] = 0.65000000000000002, ["walk_two"] = 0.45000000000000001 },
 	["GiraffaCeleste"] = { ["attack"] = 0.80000000000000004, ["idle"] = 4, ["run"] = 0.55000000000000004, ["walk"] = 0.94999999999999996 },
 	["BurbaloniLuliloli"] = { ["attack"] = 0.69999999999999996, ["idle"] = 4, ["interact"] = 0.45000000000000001, ["power"] = 1, ["power_idle"] = 0, ["test"] = 0.69999999999999996, ["walk"] = 1 },
-	["BombombiniGusini"] = { ["attack"] = 0.80000000000000004, ["idle"] = 4, ["run"] = 0.69999999999999996, ["walk"] = 1.1000000000000001 },
-	["TrippiTroppi"] = { ["attack"] = 0.71999999999999997, ["confused"] = 2.3999999999999999, ["idle"] = 4, ["run"] = 0.41999999999999998, ["walk"] = 0.69999999999999996 },
 	["OdinDinDinDun"] = { ["attack"] = 0.68000000000000005, ["flex"] = 2, ["idle"] = 4, ["run"] = 0.5, ["walk"] = 0.81999999999999995 },
-	["BrrBrrPatapim"] = { ["attack"] = 0.84999999999999998, ["idle"] = 2.3999999999999999, ["run"] = 0.54000000000000004, ["slam"] = 1.8, ["summon"] = 2.5, ["tap"] = 1.8, ["walk"] = 0.88 },
+	["TrippiTroppi"] = { ["attack"] = 0.71999999999999997, ["confused"] = 2.3999999999999999, ["idle"] = 4, ["run"] = 0.41999999999999998, ["walk"] = 0.69999999999999996 },
+	["PrrPrrAquapim"] = { ["ability"] = 1, ["attack"] = 0.65000000000000002, ["idle"] = 8, ["pose1"] = 0, ["run"] = 1, ["swim"] = 1, ["walk"] = 1 },
+	["BrrBrrPatapim"] = { ["attack"] = 0.84999999999999998, ["hammer"] = 1.1000000000000001, ["idle"] = 2.3999999999999999, ["roar"] = 1.2, ["run"] = 0.54000000000000004, ["slam"] = 1.8, ["summon"] = 2.5, ["tap"] = 1.8, ["walk"] = 0.88 },
 	["CappuccinoAssassino"] = { ["attack"] = 0.90000000000000002, ["idle"] = 1.7, ["parry"] = 0.84999999999999998, ["run"] = 0.40000000000000002, ["walk"] = 0.80000000000000004 },
 	["LaVacaSaturnoSaturnita"] = { ["attack"] = 0.84999999999999998, ["idle"] = 4, ["orbit"] = 2.6000000000000001, ["run"] = 0.52000000000000002, ["walk"] = 0.88 },
 	["BobritoBandito"] = { ["attack"] = 0.68000000000000005, ["guard"] = 2.7999999999999998, ["idle"] = 4, ["run"] = 0.45000000000000001, ["walk"] = 0.75 },
@@ -4644,12 +5139,13 @@ SOURCES["src/shared/Brainrot/BrainrotStats.luau"] = [=[
 		BrainrotStats.breakdown(brainrot)  → de onde vem cada stat: { Hp = { Base, Talent, Bonus, Total }, ... }
 		BrainrotStats.power(brainrot)      → Poder (número único que resume a força)
 		BrainrotStats.powerOf(stats)       → Poder de stats já prontos (ex.: chefe da Torre)
+		BrainrotStats.arenaPower(brainrot) → Poder nas lutas em tempo real (Arena Ranqueada, evento Arena, Arena amistosa)
+		BrainrotStats.arenaPowerOf(stats)
 		BrainrotStats.bestOrder(list)      → a mesma lista na melhor ordem de fila para lutar
 		BrainrotStats.perfection(talentMax) → 0 a 1 (média dos tetos ÷ 100; 1 = todos no máximo)
 		BrainrotStats.xpToNext(level)      → Aura para passar do nível `level` para o próximo
 		BrainrotStats.xpCurve(level)       → a mesma conta sem o teto do nível máximo (Aura dos inimigos da Torre)
 		BrainrotStats.income(brainrot)     → moedas por segundo exposto no terreno
-		BrainrotStats.sellValue(brainrot)  → moedas ao vender
 		BrainrotStats.displayName(brainrot)
 
 	Base do stat = Base da espécie × (1 + bônus das estrelas)   (a raridade já está na Base)
@@ -4660,6 +5156,7 @@ SOURCES["src/shared/Brainrot/BrainrotStats.luau"] = [=[
 
 local Config = script.Parent.Parent.Config
 local ArtifactConfig = require(Config.ArtifactConfig)
+local CombatConfig = require(Config.CombatConfig)
 local BrainrotConfig = require(Config.BrainrotConfig)
 local RarityConfig = require(Config.RarityConfig)
 local SizeConfig = require(Config.SizeConfig)
@@ -4746,14 +5243,31 @@ function BrainrotStats.get(brainrot: Types.BrainrotData): Stats
 	return { Hp = parts.Hp.Total, Atk = parts.Atk.Total, Spd = parts.Spd.Total }
 end
 
--- Poder = √(Vida × Ataque × Velocidade): na luta, o dano por segundo é ∝ Ataque × Velocidade e o
--- tempo que ele aguenta é ∝ Vida. Acerta quem vence em ~91% das lutas (a soma com pesos acertava 78%).
+-- Poder = √(Vida × Ataque × Velocidade), para as lutas por turnos (Torre, Abismo, Chefão, PvP Solo, Duelo): lá quem
+-- tem o dobro de Velocidade age duas vezes mais, então o tempo para matar o outro = Vida dele ÷ (Ataque × Velocidade) e
+-- vence quem tem o maior Vida × Ataque × Velocidade. Conferido em 06/12/2026 (pedido do usuário) com lutas sem
+-- habilidade, sem crítico, sem sorteio e sem morte súbita: acerta 95% (o resto é o número de golpes ser inteiro;
+-- lune run tools/battlesim/power_check).
 function BrainrotStats.powerOf(stats: Stats): number
 	return math.floor(math.sqrt(math.max(0, stats.Hp * stats.Atk * stats.Spd)) + 0.5)
 end
 
 function BrainrotStats.power(brainrot: Types.BrainrotData): number
 	return BrainrotStats.powerOf(BrainrotStats.get(brainrot))
+end
+
+-- Poder nas lutas em tempo real (06/12/2026, pedido do usuário: Velocidade sem Ataque não pode dar Poder alto): lá os
+-- ataques por segundo sobem pouco com a Velocidade (CombatConfig.attackInterval: 0,75/s parado, +0,25/s a cada 500),
+-- então conta = √(Vida × Ataque × ataques/s × PowerSpeed). Igual ao Poder de sempre na Velocidade PowerSpeed (1/s).
+-- Acerta 96% nas lutas só de stats; o √(Vida × Ataque × Velocidade) acertava 82–90% lá (power_check)
+function BrainrotStats.arenaPowerOf(stats: Stats): number
+	local perSecond = 1 / CombatConfig.attackInterval(stats.Spd)
+	local scale = CombatConfig.RealtimeAttack.PowerSpeed
+	return math.floor(math.sqrt(math.max(0, stats.Hp * stats.Atk * perSecond * scale)) + 0.5)
+end
+
+function BrainrotStats.arenaPower(brainrot: Types.BrainrotData): number
+	return BrainrotStats.arenaPowerOf(BrainrotStats.get(brainrot))
 end
 
 -- Todas as ordens possíveis de uma lista pequena (até 3 itens = 6 ordens)
@@ -4826,22 +5340,132 @@ function BrainrotStats.income(brainrot: Types.BrainrotData): number
 	return RarityConfig.get(species.Rarity).Income * (1 + BrainrotConfig.IncomePerLevel * (brainrot.Level - 1))
 end
 
-function BrainrotStats.sellValue(brainrot: Types.BrainrotData): number
-	local species = SpeciesConfig.get(brainrot.Species)
-	if not species then
-		return 0
-	end
-	return math.floor(
-		RarityConfig.get(species.Rarity).SellValue * (1 + BrainrotConfig.SellPerLevel * (brainrot.Level - 1))
-	)
-end
-
 function BrainrotStats.displayName(brainrot: Types.BrainrotData): string
 	local species = SpeciesConfig.get(brainrot.Species)
 	return if species then species.Name else brainrot.Species
 end
 
 return BrainrotStats
+]=]
+SOURCES["src/shared/Brainrot/ChargeRules.luau"] = [=[
+--[[
+	ChargeRules — as "cargas" das habilidades (30/11/2026, pedido do usuário: todo brainrot que carrega a habilidade
+	batendo ou apanhando mostra as bolinhas embaixo da barra de vida, como a Mordida Suculenta do Glorbo, e o texto fala
+	em cargas do mesmo jeito).
+
+		ChargeRules.info(efeitos) → Info? (a primeira habilidade com cargas da lista, na ordem de KINDS)
+		ChargeRules.periodCount(info, ataques) → cargas depois de `ataques` ataques (Kind "Period")
+		ChargeRules.start(info) → cargas no começo da luta
+
+	Kinds (todas no modelo do Glorbo: Need cargas = o PRÓXIMO ataque é a habilidade, ou ela sai na hora):
+	  Hit    — cada golpe levado dá uma (HitCharge do Glorbo; Bubble do Aquapim com Need, começa com StartCharges)
+	  Hurt   — levar dano dá a única carga (Pirueta da Ballerina, HurtCharge)
+	  Shell  — golpe dado ou levado dá uma; com Need, o próximo entra no coco (Casca de Coco do Burbaloni, Every − 1)
+	  Dealt  — golpe dado dá uma; com Need, o próximo também cura (Nadadeiras do Trulimero, HealEveryHits Dealt, Every − 1)
+	  Period — habilidade a cada Period ataques (padrão de ataques com UM passo especial, NUKE, Za Warudo, onda do Orcalero,
+	           escudo do Frigo): cada ataque normal dá uma; Need = Period − 1; o passo especial no 1º ataque = começa cheio
+
+	Só a habilidade da espécie conta: efeito com Name (artefato) ou Silent (árvore de skills) fica de fora.
+	O motor (Server/Combat/BattleEngine syncCharge) manda as cargas na tela; o PassiveText usa {charges} e {chargesStart}.
+]]
+
+local ChargeRules = {}
+
+export type Info = {
+	Kind: string,
+	Need: number,
+	Start: number,
+	Period: number?, -- Kind "Period": a habilidade sai nos ataques Phase, Phase + Period, ...
+	Phase: number?,
+	Every: number?, -- Kind "Dealt"/"Shell": a conta do motor (Need = Every − 1)
+}
+
+-- Ordem de procura (uma habilidade com cargas por brainrot)
+ChargeRules.Kinds = {
+	"HitCharge",
+	"Bubble",
+	"HurtCharge",
+	"CocoShell",
+	"HealEveryHits",
+	"AttackPattern",
+	"OpeningStrike",
+	"TimeStop",
+	"ExtraAttack",
+	"TeamShieldEvery",
+} :: { string }
+
+local function own(effect: any): boolean
+	return effect.Name == nil and not effect.Silent
+end
+
+local function period(periodLength: number, phase: number): Info?
+	if periodLength < 2 then
+		return nil
+	end
+	local info: Info = { Kind = "Period", Need = periodLength - 1, Start = 0, Period = periodLength, Phase = phase }
+	info.Start = ChargeRules.periodCount(info, 0)
+	return info
+end
+
+-- Cargas de um efeito (nil = não tem cargas)
+local function of(effect: any): Info?
+	local kind = effect.Type
+	if kind == "HitCharge" or (kind == "Bubble" and effect.Need) then
+		local need = effect.Need or 3
+		return { Kind = "Hit", Need = need, Start = math.min(effect.StartCharges or 0, need) }
+	elseif kind == "HurtCharge" then
+		return { Kind = "Hurt", Need = 1, Start = 0 }
+	elseif kind == "CocoShell" and (effect.Every or 2) >= 2 then
+		return { Kind = "Shell", Need = (effect.Every or 2) - 1, Start = 0, Every = effect.Every or 2 }
+	elseif kind == "HealEveryHits" and effect.Dealt and (effect.Every or 0) >= 2 then
+		return { Kind = "Dealt", Need = effect.Every - 1, Start = 0, Every = effect.Every }
+	elseif kind == "AttackPattern" and effect.Repeat and typeof(effect.Pattern) == "table" then
+		-- Só padrão com UM passo especial (Garamararam alterna dois: não é carga)
+		local special = nil
+		for index, step in effect.Pattern do
+			if next(step) ~= nil then
+				if special then
+					return nil
+				end
+				special = index
+			end
+		end
+		return if special then period(#effect.Pattern, special) else nil
+	elseif kind == "OpeningStrike" and (effect.Every or 0) > 0 then
+		return period(effect.Every, 1)
+	elseif kind == "TimeStop" and (effect.Every or 0) > 0 then
+		return period(effect.Every, if effect.First then 1 else effect.Every)
+	elseif kind == "ExtraAttack" and (effect.Every or 0) > 0 then
+		return period(effect.Every, 1)
+	elseif kind == "TeamShieldEvery" and (effect.Every or 0) > 0 then
+		return period(effect.Every, effect.Every)
+	end
+	return nil
+end
+
+-- Lista de efeitos (Passive.Effects, ou os do brainrot na luta) → a habilidade com cargas
+function ChargeRules.info(effects: { any }): Info?
+	for _, kind in ChargeRules.Kinds do
+		for _, effect in effects do
+			if typeof(effect) == "table" and effect.Type == kind and own(effect) then
+				local info = of(effect)
+				if info then
+					return info
+				end
+			end
+		end
+	end
+	return nil
+end
+
+-- Kind "Period": cargas depois de `attacks` ataques = Need − ataques normais que faltam até o próximo especial
+function ChargeRules.periodCount(info: Info, attacks: number): number
+	local length = info.Period or 1
+	local remaining = ((info.Phase or 1) - 1 - attacks) % length
+	return info.Need - remaining
+end
+
+return ChargeRules
 ]=]
 SOURCES["src/shared/Brainrot/ComboTiming.luau"] = [=[
 --[[
@@ -4975,6 +5599,7 @@ local PERCENT_TYPES = {
 	HealEveryHits = true, -- cura a cada N ataques (Trulimero, 14/11/2026)
 	Burn = true,
 	Revive = true,
+	ShieldBreak = true, -- quebra do escudo máximo do alvo a cada golpe (Tung, 08/12/2026)
 	CocoShell = true, -- redução de dano da Casca de Coco (Burbaloni, 19/11/2026; teto PassiveMaxReduction)
 }
 
@@ -4999,8 +5624,8 @@ local function grows(kind: string, field: string, fallback: boolean, source: { [
 	if field == "Percent" then
 		return PERCENT_TYPES[kind] == true or (fallback and kind == "Debuff")
 	end
-	-- Espinhos da Casca de Coco crescem junto
-	if field == "Thorns" and kind == "CocoShell" then
+	-- Escudo da Casca de Coco cresce junto (08/12/2026; eram os espinhos, Thorns)
+	if (field == "Shield" or field == "Thorns") and kind == "CocoShell" then
 		return true
 	end
 	return fallback and FALLBACK[field] == true
@@ -5141,9 +5766,13 @@ SOURCES["src/shared/Brainrot/PassiveText.luau"] = [=[
 
 	Versão da arena (13/11/2026, pedido do usuário): PassiveText.describe(passive, true) usa o ArenaDescription (se não
 	tiver, o Description). Nele, {1.Turns:s} = turnos × ArenaBattleConfig.TurnSeconds ("8 s") e {turn} = um turno ("4 s").
+
+	Cargas (30/11/2026, Shared/Brainrot/ChargeRules): {charges} = quantas cargas a habilidade precisa e {chargesStart} =
+	com quantas começa (as mesmas bolinhas da tela da luta).
 ]]
 
 local ArenaBattleConfig = require(script.Parent.Parent.Config.ArenaBattleConfig)
+local ChargeRules = require(script.Parent.ChargeRules)
 
 local PassiveText = {}
 
@@ -5157,8 +5786,11 @@ local COUNT = {
 	Recharges = true,
 	Hits = true,
 	StunTurns = true,
-	EveryHitsTaken = true, -- Bolha (26/11/2026)
+	StartCharges = true, -- cargas do começo da Bolha (29/11/2026)
 	ArenaSeconds = true, -- Bolha na Arena (26/11/2026): segundos
+	Need = true, -- cargas da Mordida Suculenta (HitCharge, 28/11/2026)
+	SoloFinish = true, -- aliados vivos da Mordida Suculenta (28/11/2026)
+	MaxStacks = true, -- acúmulos do Veneno (06/12/2026)
 }
 
 -- Até 2 casas decimais, sem zeros sobrando: 1 → "1", 0.45 → "0.45", 2.50 → "2.5"
@@ -5179,6 +5811,10 @@ function PassiveText.format(field: string, value: number): string
 end
 
 local function resolve(effects: { any }, path: string): string?
+	if path == "charges" or path == "chargesStart" then
+		local info = ChargeRules.info(effects)
+		return if info then tostring(if path == "charges" then info.Need else info.Start) else nil
+	end
 	-- Arena: "{caminho:s}" = o número de turnos em segundos
 	local seconds = string.sub(path, -2) == ":s"
 	if seconds then
@@ -5312,6 +5948,8 @@ function PassiveText.describe(
 		end
 		return resolve(passive.Effects, path)
 	end)
+	-- Marcas de itálico (<i>...</i>, só o PassiveLabel desenha): fora do texto simples
+	text = string.gsub(string.gsub(text, "<i>", ""), "</i>", "")
 	return text
 end
 
@@ -5576,8 +6214,9 @@ ArtifactConfig.MaxHpHitColor = Color3.fromRGB(196, 96, 255)
 -- Jakalopita contra o Chefão do rodízio (TowerBossConfig; 15/11/2026, pedido do usuário): só esta fração do dano extra
 -- (TowerService põe MaxHpHitShare no chefe). Os chefes da Torre levam o dano inteiro
 ArtifactConfig.MaxHpHitBossShare = 0.4 -- 20/11/2026 (pedido do usuário): 60% menos; era 0.5
--- Jakalopita na Piñata (16/11/2026, pedido do usuário): Percent × isto do dano de cada golpe, à parte (2% → +10%)
-ArtifactConfig.MaxHpHitPinataMultiplier = 5
+-- Jakalopita na Piñata (16/11/2026, pedido do usuário): Percent × isto do dano de cada golpe, à parte (2% → +20%;
+-- 10 desde 08/12/2026, era 5)
+ArtifactConfig.MaxHpHitPinataMultiplier = 10
 -- Cor do número do dano extra do Julgamento de Eyros (FirstStrike; 14/11/2026, pedido do usuário: amarelo)
 ArtifactConfig.FirstStrikeColor = Color3.fromRGB(255, 225, 40)
 -- Cor do número do dano dos espinhos (Cacto e passivas Reflect; 15/11/2026, pedido do usuário): branco com 🌵 do lado,
@@ -5820,7 +6459,9 @@ local STAT_ARTIFACTS = {
 		Steps = MAX_HP_HIT_STEPS,
 		-- 14/11/2026 (pedido do usuário): deixar claro que vale em ataques E habilidades
 		Text = "da Vida máxima do alvo de dano extra a cada golpe, em ataques e habilidades",
-		Note = "Tem 40% de eficácia contra super chefões.",
+		-- 08/12/2026 (pedido do usuário): ignora redução de dano, não escudo. O motor já fazia assim (o extra vai pelo
+		-- hurt/damage, que só olha escudo; a redução fica no cálculo do golpe): agora o texto diz
+		Note = "Ignora redução de dano, mas não escudos.\nTem 40% de eficácia contra super chefões.",
 	},
 	{
 		Base = "Judgment",
@@ -6131,6 +6772,11 @@ local BattleFxConfig = {
 		ResumeTime = 0.2,
 		KnifeFlyTime = 0.12,
 		PopupStagger = 0.05,
+		-- Sons (04/12/2026, pedido do usuário; Client/UI/TimeStopSound): StartSound no grito, 30% mais rápido (Pitch 1,3),
+		-- volume das habilidades (entre a explosão e o revide do Cappuccino), fade out em FadeOutLast. Torre, Chefão, Duelo,
+		-- Arena e briga do Coliseu. O som do fim (tempo voltando, 77041878337625) saiu em 04/12/2026 (pedido do usuário)
+		-- 04/12/2026 (pedido do usuário): volume 0,27 >> 0,216 (-20%) e fade out 0,75 >> 1,25 s
+		StartSound = { Id = "rbxassetid://119688469417636", Volume = 0.216, Pitch = 1.3, FadeOutLast = 1.25 },
 	},
 	Freeze = { Color = Color3.fromRGB(150, 220, 255), Transparency = 0.4, Shards = 8 },
 	Bombs = { PlaneHeight = 12, PlaneTime = 0.4, DropTime = 0.25 },
@@ -6148,12 +6794,31 @@ local BattleFxConfig = {
 		Text = "🚗 ATROPELOU!", -- 25/11/2026: era 🛞, que não existe na fonte de emoji do Roblox
 		Color = Color3.fromRGB(70, 70, 80),
 		BrawlTime = 1.2, -- na briga: quanto tempo fica de pneu girando
+		-- Som ao virar pneu: BattleFxConfig.RushSounds (27/11/2026)
 	},
 	Bonk = { HitTime = 0.18, RingGrow = 1.4 },
 	Execute = { Text = "EXECUÇÃO!", Color = Color3.fromRGB(255, 60, 60), DarkTime = 0.2 },
 	-- Bolha (efeito Bubble, 26/11/2026, pedido do usuário; Client/UI/BubbleTrap): bolha de sabão em volta do brainrot preso,
 	-- do tamanho dele; ele sobe um pouco do chão. Estoura no 1º golpe que levar (gotinhas + "POP!" + o extra em dano
 	-- verdadeiro num número rosa à parte)
+	-- Veneno do Pa Pa Pim Pa Pa Pum (Cheiro de problema, 06/12/2026, pedido do usuário). Color = números do veneno e o
+	-- "ENVENENADO"; First = 1º acúmulo num alvo (Client/UI/PoisonFx): ícone grande no centro de cima do brainrot com
+	-- "ENVENENADO" embaixo, sobe Rise studs em Seconds e some (Fade s) a partir de FadeAt; Studs = largura do ícone (Arena:
+	-- ArenaStuds + mínimo Pixels); FirstSound = som do 1º acúmulo; HitSound = som de quem leva a gororoba (no lugar do de
+	-- levar golpe; Client/UI/HitSound); Gororoba = a bola verde que voa da colher até o alvo
+	Poison = {
+		Color = Color3.fromRGB(150, 230, 70),
+		First = { Rise = 2.5, Seconds = 1.2, FadeAt = 0.75, Fade = 0.45, Studs = 3.2, ArenaStuds = 1.8, Pixels = 46 },
+		FirstSound = { Id = "rbxassetid://100763130591139", Volume = 0.45 },
+		HitSound = { Id = "rbxassetid://127599335301017", Volume = 0.45 },
+		Gororoba = {
+			Color = Color3.fromRGB(125, 190, 55),
+			Size = 0.9, -- studs (× escala da luta)
+			ArcHeight = 2.5,
+			Seconds = 0.3,
+			Drops = 6, -- respingos no alvo
+		},
+	},
 	Bubble = {
 		-- Diâmetro = o maior entre o maior lado da caixa do modelo × Fit e a diagonal × Diagonal (cantos quase dentro)
 		Fit = 1.1,
@@ -6184,6 +6849,12 @@ local BattleFxConfig = {
 		TextColor = Color3.fromRGB(140, 225, 255),
 		EnterText = "💧 NA BOLHA!",
 		HoldText = "💧 Na bolha",
+		-- Som de lançar a bolha (27/11/2026, pedido do usuário): toca quando o Prr Prr Aquapim começa a habilidade, 40%
+		-- mais grave (Pitch 0,6 = PlaybackSpeed). Torre, Chefão, Duelo e Arena
+		CastSound = { Id = "rbxassetid://87546087923285", Volume = 0.36, Pitch = 0.6 }, -- 0,45 >> 0,36 (27/11/2026, -20%)
+		-- Som da bolha estourando (27/11/2026, pedido do usuário; Client/UI/BubbleTrap.pop): golpe, fim do tempo na
+		-- Arena, bolha nova por cima e morte dentro dela
+		PopSound = { Id = "rbxassetid://97444321740640", Volume = 0.56 }, -- 0,45 >> 0,56 (27/11/2026, +25%)
 	},
 	Colors = {
 		Ink = Color3.fromRGB(120, 60, 200),
@@ -6202,6 +6873,8 @@ local BattleFxConfig = {
 		Shell = { Color = Color3.fromRGB(170, 120, 70) },
 		CocoShell = { Color = Color3.fromRGB(170, 120, 70) }, -- Casca de Coco nova do Burbaloni (19/11/2026), a mesma cor
 		Bubble = { Color = Color3.fromRGB(140, 225, 255) }, -- Bolha do Prr Prr Aquapim (26/11/2026)
+		-- Gororoba do Pa Pa Pim Pa Pa Pum (06/12/2026): a bola voando é do BattleFx.gororoba
+		Gororoba = { Color = Color3.fromRGB(125, 190, 55), Text = "GOROROBA!", Icon = "Poison" }, -- Icon = StatusConfig.List (07/12/2026)
 		Bite = { Color = Color3.fromRGB(250, 245, 225), Text = "🦷 NHAC!" },
 		Dash = { Color = Color3.fromRGB(90, 190, 255), Text = "⚡ ARRANCADA!" },
 		Glitch = { Color = Color3.fromRGB(80, 255, 220), Text = "📵 SEM SINAL!" },
@@ -6237,7 +6910,31 @@ local BattleFxConfig = {
 		Napalm = { Color = Color3.fromRGB(255, 110, 30), Text = "🔥 NAPALM!" },
 	},
 	-- Rajada do Bobrito na luta por turnos: tiros do lugar dele (sem andar), uma bala por golpe
-	Burst = { Color = Color3.fromRGB(255, 225, 90), Text = "RATATÁ!", BulletSize = 0.35 },
+	-- EndHold (05/12/2026, pedido do usuário): depois da última bala, espera o dano aparecer no alvo antes de passar a vez
+	Burst = { Color = Color3.fromRGB(255, 225, 90), Text = "RATATÁ!", BulletSize = 0.35, EndHold = 0.45 },
+	-- Som de cada tiro da rajada (04/12/2026, pedido do usuário): um dos dois sorteado, tom 20% mais grave a 20% mais agudo,
+	-- volume 0,25 (04/12/2026: 0,4 era alto demais). Luta por turnos (BattleController), Arena e briga (preset Burst)
+	BurstShotSound = {
+		Ids = { "rbxassetid://129282221886898", "rbxassetid://7161124928" },
+		Volume = 0.25,
+		PitchMin = 0.8,
+		PitchMax = 1.2,
+	},
+	-- Segundo som de cada tiro (04/12/2026, pedido do usuário): Delay depois do disparo, um dos cinco sorteado, no máximo
+	-- Duration segundos com FadeOutLast de fade out
+	BurstAfterSound = {
+		Ids = {
+			"rbxassetid://9113630798",
+			"rbxassetid://9113630796",
+			"rbxassetid://9113630931",
+			"rbxassetid://9113630934",
+			"rbxassetid://9113630797",
+		},
+		Volume = 0.1, -- 04/12/2026: era 0,25 (-60%, pedido do usuário)
+		Delay = 0.4,
+		Duration = 2.5,
+		FadeOutLast = 0.5,
+	},
 	-- Napalm do Bombombini: voa até ficar em cima do alvo, solta a bomba (bola laranja) e volta; fogo no chão depois
 	Napalm = {
 		Color = Color3.fromRGB(255, 110, 30),
@@ -6257,10 +6954,170 @@ local BattleFxConfig = {
 	-- GlorboFruttodrillo também (14/11/2026: crocodilo comprido, a cabeça fica baixa e na frente)
 	TimelineHeadBone = { LiriliLarila = true, GlorboFruttodrillo = true } :: { [string]: boolean },
 	-- Som no golpe da habilidade (16/11/2026, pedido do usuário): espécie → som tocado quando o golpe COM a passiva
-	-- acerta (Glorbo: a mordida que agarra). Só na tela da luta (Torre, Chefão, Duelo)
+	-- acerta (Glorbo: a mordida que agarra). Torre, Chefão, Duelo e, desde 27/11/2026, Arena (Client/UI/HitSound; no lugar
+	-- do som de levar golpe)
+	-- Som das pancadas da habilidade do Tung (Fx "Tung"; 04/12/2026, pedido do usuário): o som de acertar o taco
+	-- (KnockConfig.HitSound), no volume das habilidades; o tom de cada pancada em Pitches (1ª normal, 2ª 25% mais aguda,
+	-- 3ª 50%) e a última toca junto o FinalLayer. No lugar do som de levar golpe. Torre, Chefão, Duelo, Arena e briga
+	TungHitSounds = {
+		Id = "rbxassetid://126657623386649",
+		Volume = 0.45,
+		Pitches = { 1, 1.25, 1.5 },
+		FinalLayer = { Id = "rbxassetid://109797577915198", Volume = 0.45 },
+	},
 	PassiveHitSounds = {
 		GlorboFruttodrillo = { Id = "rbxassetid://115878657073501", Volume = 0.45 }, -- era 0.9 (20/11/2026, -50%)
 	} :: { [string]: { Id: string, Volume: number } },
+	-- Som do revide (27/11/2026, pedido do usuário): espécie → som tocado quando o revide (evento Counter) acerta.
+	-- Torre, Chefão, Duelo e Arena. Volume das habilidades de luta ≈ o da mordida do Glorbo (0,45; pedido do usuário)
+	CounterSounds = {
+		-- 0,45 >> 0,34 >> 0,255 >> 0,23 (27/11/2026, -25% duas vezes e -10%, pedidos do usuário)
+		CappuccinoAssassino = { Id = "rbxassetid://105543594509038", Volume = 0.23 },
+		-- Tentáculos do Blueberrini (04/12/2026, pedido do usuário): os dois sons ao mesmo tempo (Layers), no volume do
+		-- revide do Cappuccino
+		BlueberriniOctopussini = {
+			Layers = {
+				{ Id = "rbxassetid://127438224839678", Volume = 0.23 },
+				{ Id = "rbxassetid://124864876262909", Volume = 0.23 },
+			},
+		},
+	} :: { [string]: any },
+	-- Som do golpe básico (27/11/2026, pedido do usuário): espécie → sons de quem BATE (a espada do Cappuccino), um
+	-- sorteado por golpe, na hora da pancada (acertando ou não). Golpe básico e som de levar golpe ficam mais baixos que
+	-- os de habilidade (0,2 contra 0,45). Torre, Chefão, Duelo e Arena
+	-- Default (27/11/2026, pedido do usuário) = de todas as espécies sem linha própria, até ele pedir outros
+	AttackSounds = {
+		Default = {
+			Ids = { "rbxassetid://101467914599270", "rbxassetid://106465952871873", "rbxassetid://121616358851209" },
+			Volume = 0.2,
+		},
+		CappuccinoAssassino = {
+			Ids = {
+				"rbxassetid://88452555672150",
+				"rbxassetid://115938057980190",
+				"rbxassetid://99180154348841",
+				"rbxassetid://135315310485417", -- 27/11/2026
+			},
+			Volume = 0.24, -- 0,2 >> 0,24 (27/11/2026, +20%)
+		},
+		-- Tralalero: usava a mordida do Glorbo de 27/11 a 28/11/2026; voltou ao Default (pedido do usuário)
+	} :: { [string]: { Ids: { string }, Volume: number } },
+	-- Som de começar o pneu da Boneca Ambalabu e a Arrancada do Tracotucotulu Delapeladustuz (27/11/2026, pedido do
+	-- usuário): um dos dois sorteado; o 1º corta em 1,25 s com 0,4 s de fade out. Volume 0,45 >> 0,315 (-30%). Os
+	-- atropelados tocam o som de levar golpe normal. Torre, Chefão, Duelo e Arena
+	RushSounds = {
+		Ids = {
+			{ Id = "rbxassetid://92064318020143", Duration = 1.25, FadeOutLast = 0.4 },
+			"rbxassetid://131556057993846",
+		},
+		Volume = 0.315,
+	},
+	-- Arena (evento, Ranqueada e Duelo amistoso): todos os sons de luta × isto (27/11/2026, pedido do usuário: 35% mais
+	-- baixos; UiSound.setScale durante a luta, o clique dos botões fica igual)
+	ArenaVolume = 0.65,
+	-- Evento da Arena no Coliseu (05/12/2026, pedido do usuário: ouvia-se a luta da Torre): quem só assiste ouve inteiro
+	-- até Full studs do centro do Coliseu (na horizontal) e o som some até Silent; longe disso, nada. Lutadores,
+	-- Ranqueada e Duelo amistoso ficam de fora (ArenaBattleController)
+	ArenaHearing = { Full = 100, Silent = 150 },
+	-- Som de receber cura (27/11/2026, pedido do usuário): Maçã Dourada e habilidades de cura (Giraffa Celeste, cura do
+	-- mini chefe...), na altura do som de levar golpe; roubo de vida não toca. Cura de vários juntos = um som só
+	-- (UiSound.playOnce, OnceGap s). Torre, Chefão, Duelo e Arena
+	HealSound = { Id = "rbxassetid://132889570462667", Volume = 0.105, OnceGap = 0.1 },
+	-- Som de reviver (Sete Vidas do Trippi Troppi, evento Revive; 27/11/2026, pedido do usuário): 30% mais rápido e agudo
+	-- (Pitch 1,3), no volume das habilidades. Torre, Chefão, Duelo e Arena
+	ReviveSound = { Id = "rbxassetid://112485797063762", Volume = 0.45, Pitch = 1.3 },
+	-- Som da onda do Tralalero e do Orcalero (Fx "Wave"; 27/11/2026, pedido do usuário): começa com a onda e, quando ela
+	-- acaba, todas as camadas somem em FadeOut s. Torre, Chefão, Duelo e Arena; os atingidos tocam também o som de levar
+	-- golpe (Client/UI/HitSound). 2ª camada (27/11/2026, pedido do usuário) 30% mais baixa que a 1ª
+	WaveSound = {
+		Layers = {
+			-- 27/11/2026 (pedido do usuário): as duas 15% mais baixas (eram 0,45 e 0,315)
+			{ Id = "rbxassetid://9120610956", Volume = 0.3825 },
+			{ Id = "rbxassetid://9126142717", Volume = 0.268 },
+		},
+		FadeOut = 0.4,
+	},
+	-- Som de explosão (27/11/2026, pedido do usuário): toda explosão (bombas do Bombardiro, Napalm e explosão ao cair do
+	-- Bombombini; Client/UI/ExplosionSound), um sorteado, no volume do revide do Cappuccino, no máximo 1,5 s com 0,4 s de
+	-- fade out. Na briga do Coliseu é 3D (MinDistance/MaxDistance), senão só para quem vê a luta
+	ExplosionSounds = {
+		Ids = {
+			"rbxassetid://78626595631946",
+			"rbxassetid://18245316227",
+			"rbxassetid://72888024559971",
+			{ Id = "rbxassetid://139771888058836", VolumeScale = 0.85 }, -- 27/11/2026: 15% mais baixo que os outros
+		},
+		Volume = 0.3, -- 0,34 >> 0,3 (27/11/2026, -12%)
+		Duration = 1.5,
+		FadeOutLast = 0.4,
+		MinDistance = 30,
+		MaxDistance = 120, -- era 220 (05/12/2026, igual ao BrawlSound)
+	},
+	-- Sons das habilidades na briga do Coliseu (04/12/2026, pedido do usuário; Client/UI/BrawlSound): os mesmos da luta
+	-- por turnos, 3D no lugar do brainrot; inteiro até MinDistance, some até MaxDistance
+	-- 05/12/2026: MaxDistance 220 → 120 (pedido do usuário: só dentro do Coliseu e um pouco do lado de fora)
+	BrawlSound = { MinDistance = 30, MaxDistance = 120 },
+	-- Som de LEVAR o golpe básico (27/11/2026, pedido do usuário): espécie de quem BATE → sons do alvo sendo acertado,
+	-- um sorteado por golpe que acerta (esquiva = sem som). Default = soco (todos menos o Cappuccino, que bate de espada
+	-- e por enquanto não tem). Torre, Chefão, Duelo e Arena
+	-- 27/11/2026 (pedido do usuário): volume 0,15 >> 0,105 (-30%), o 83603409008455 sempre 30% mais baixo que os outros
+	-- (VolumeScale) e tom sorteado de 25% mais grave a 10% mais agudo (PitchMin/PitchMax, Client/UI/UiSound)
+	-- 28/11/2026 (reclamação do usuário: às vezes o golpe saía sem som): medidos no Studio (AudioAnalyzer, pico do RMS),
+	-- os socos dão 0,57–0,75 e o 73017895912404 só 0,28, e curto (0,4 s): o fade out de 0,5 s pegava o som inteiro e ele
+	-- quase não aparecia. VolumeScale iguala o volume (alvo ≈ 0,53 = 0,75 × 0,7) e FadeMaxShare 0,5 = o fade out pega no
+	-- máximo a 2ª metade do som (Client/UI/SoundPool), a pancada do começo sai inteira
+	HitSounds = {
+		Default = {
+			Ids = {
+				{ Id = "rbxassetid://83603409008455", VolumeScale = 0.7 },
+				"rbxassetid://139691026616274",
+				"rbxassetid://9117969878",
+				{ Id = "rbxassetid://73017895912404", VolumeScale = 1.85 }, -- 28/11/2026: era o mais baixo (RMS 0,28)
+				{ Id = "rbxassetid://109316755832781", VolumeScale = 0.7 }, -- 27/11/2026: mesma altura do 83603409008455
+			},
+			Volume = 0.105,
+			PitchMin = 0.75,
+			PitchMax = 1.1,
+			FadeMaxShare = 0.5,
+		},
+		-- Espada do Cappuccino (27/11/2026, pedido do usuário): mesmo volume e variação de tom do soco
+		CappuccinoAssassino = {
+			-- 28/11/2026: o 128993939721018 era bem mais baixo que o outro (RMS 0,17 contra 0,38): × 2,15
+			Ids = { { Id = "rbxassetid://128993939721018", VolumeScale = 2.15 }, "rbxassetid://104212131439216" },
+			Volume = 0.126, -- 0,105 >> 0,126 (27/11/2026, +20%)
+			PitchMin = 0.75,
+			PitchMax = 1.1,
+			FadeMaxShare = 0.5,
+		},
+	} :: {
+		[string]: { Ids: { any }, Volume: number, PitchMin: number?, PitchMax: number?, FadeMaxShare: number? },
+	},
+	-- Som de bater em metal (02/12/2026, pedido do usuário; Client/UI/HitSound): um sorteado por golpe que acerta
+	-- ESCUDO (Absorbed no evento) = toca junto com o som de levar golpe; no Frigo Camelo (geladeira) toca sempre, com ou
+	-- sem escudo, NO LUGAR do som de levar golpe. Mesmo volume e variação de tom do soco. Torre, Chefão, Duelo e Arena
+	ShieldHitSounds = {
+		Ids = {
+			"rbxassetid://83740975910780",
+			"rbxassetid://9113133597",
+			{ Id = "rbxassetid://9119072674", VolumeScale = 0.7 }, -- 30% mais baixo que os outros (pedido do usuário)
+		},
+		Volume = 0.144375, -- 0,105 >> 0,13125 >> 0,144375 (02/12/2026, +25% e +10%, pedidos do usuário)
+		PitchMin = 0.75,
+		PitchMax = 1.1,
+		FadeMaxShare = 0.5,
+		-- Espécies de metal: só este som, sem o de levar golpe
+		MetalSpecies = { FrigoCamelo = true } :: { [string]: boolean },
+	},
+	-- Som de bater no coco (02/12/2026, pedido do usuário; Client/UI/HitSound): golpe no Burbaloni DENTRO do coco (Casca
+	-- de Coco, Client/UI/CocoShell) toca um destes, sorteado, NO LUGAR do som de levar golpe. Mesmo volume e variação de
+	-- tom do soco. Torre, Chefão, Duelo e Arena
+	CocoHitSounds = {
+		Ids = { "rbxassetid://9120888980", "rbxassetid://9120888847", "rbxassetid://9120888730" },
+		Volume = 0.105,
+		PitchMin = 0.75,
+		PitchMax = 1.1,
+		FadeMaxShare = 0.5,
+	},
 } -- Soco de sangue (24/11/2026, efeito "Blood-Punch-01" do usuário, copiado do Studio): toca em quem leva o revide das -- espécies de `Species` (Cappuccino), na hora da pancada, na luta por turnos, na Arena e na briga do Coliseu -- (Client/UI/BloodPunch). Duas folhas de quadros 4x4 que tocam uma vez, viradas para a câmera. -- Tamanho: o do usuário num brainrot de RefHeight studs de altura; cresce com a altura do alvo (MinScale a MaxScale)
 (BattleFxConfig :: any).BloodPunch = {
 	Species = { CappuccinoAssassino = true },
@@ -6295,6 +7152,23 @@ local BattleFxConfig = {
 	},
 }
 
+-- Quebra-escudo do Tung (ShieldBreak, 08/12/2026, pedido do usuário): número "-N" em itálico + estilhaços de vidro
+-- (Client/UI/SlantText e Client/UI/GlassShards; BattleController e ArenaBattleController)
+BattleFxConfig.ShieldBreak = {
+	Side = 0.3, -- o número anda esta fração da largura dele para a direita (um pouco mais para o lado que os outros)
+	Shards = {
+		Count = { 12, 16 },
+		Lifetime = { 0.28, 0.38 }, -- segundos (somem em menos de 0,4 s)
+		Speed = { 520, 820 }, -- px/s na referência de 720 de altura
+		Gravity = 700, -- px/s² (só um pouco: a velocidade de saída é bem maior)
+		Drag = 2.2, -- freada por segundo
+		Pixel = 3, -- px de tela por pixel do desenho (7x7), na referência de 720
+		Spin = 900, -- graus/s no máximo
+		StartRadius = 6, -- px: nascem um pouco espalhados em volta do ponto
+		FadeFrom = 0.55, -- fração da vida em que começam a sumir
+	},
+}
+
 return BattleFxConfig
 ]=]
 SOURCES["src/shared/Config/BlockAnimConfig.luau"] = [=[
@@ -6325,12 +7199,15 @@ SOURCES["src/shared/Config/BlockAnimConfig.luau"] = [=[
 	             volta no fim (contas do arquivo que não fecham no tamanho da animação não pulam). Walk, run, golpes e
 	             habilidades (até as "exclusivas") somam por cima dele (Cappuccino, 14/11/2026, pedido do usuário)
 	  HorizontalSpeed → walk/run só pela velocidade no chão: subir e descer (pulo, queda) não liga o andar (Cappuccino)
+	  Rates    → velocidade de cada animação de parado/andar (idle/walk/run), 1 = normal (Kaiju, 07/12/2026)
 	  Cast     → lançar uma habilidade que não é golpe (Bolha): toca Animation e a habilidade sai em Hit segundos
 ]]
 
 local Generated = require(script.Parent.BlockAnimGenerated) :: { [string]: any }
 
-export type Attack = { Name: string, Hit: number, End: number? } -- End: quando o golpe termina (padrão: fim da animação)
+-- End: quando o golpe termina (padrão: fim da animação). Fx (06/12/2026): golpe só da habilidade com esse Fx (Gororoba
+-- do Pa Pa Pim Pa Pa Pum); o golpe normal nunca usa
+export type Attack = { Name: string, Hit: number, End: number?, Fx: string? }
 export type Entry = {
 	Attacks: { Attack }?,
 	Reach: number?,
@@ -6346,6 +7223,7 @@ export type Entry = {
 	IdleAlways: boolean?,
 	HorizontalSpeed: boolean?,
 	NoRunToWalk: boolean?, -- do run só sai para o idle (parando), nunca para o walk
+	Rates: { [string]: number }?,
 	-- Animação de lançar a habilidade que não é golpe (Bolha do Prr Prr Aquapim, 26/11/2026): Hit = quando ela sai
 	Cast: { Animation: string, Hit: number }?,
 }
@@ -6417,6 +7295,10 @@ local SPECIES: { [string]: Entry } = {
 		HorizontalSpeed = true,
 		Cast = { Animation = "ability", Hit = 0.5 },
 	},
+	-- Zumbi do Caos (07/12/2026, modelo do usuário; animações de tools/modelgen/zombie.py): saindo do chão não anda
+	Zombie = { Attacks = { { Name = "attack", Hit = 0.36 } }, Reach = 4, HorizontalSpeed = true },
+	-- Caos (07/12/2026); walk 20% mais devagar (pedido do usuário)
+	Kaiju = { Attacks = { { Name = "attack", Hit = 0.6 } }, Reach = 14, HorizontalSpeed = true, Rates = { walk = 0.8 } },
 	-- Modelo do usuário (13/11/2026): golpe com o "attack" (cabeçada, a cabeça desce em 0,1–0,15 s). O Pulo na Cabeça
 	-- (Fx "HeadJump") toca o "power" a cada pulo (BattleFxConfig.HeadJump.Animation)
 	ChimpanziniBananini = {
@@ -6446,6 +7328,24 @@ return {
 	get = function(speciesId: string): Entry?
 		return SPECIES[speciesId] or Generated[speciesId]
 	end,
+	-- Golpe de um evento da luta: Tung = a pancada N (hit); Fx com golpe próprio (Attack.Fx) = esse; senão o 1º
+	attackFor = function(entry: Entry?, fx: string?, hit: number?): Attack?
+		local attacks = entry and entry.Attacks
+		if not attacks then
+			return nil
+		end
+		if fx == "Tung" then
+			return attacks[hit or 1]
+		end
+		if fx then
+			for _, attack in attacks do
+				if attack.Fx == fx then
+					return attack
+				end
+			end
+		end
+		return attacks[1]
+	end,
 }
 ]=]
 SOURCES["src/shared/Config/BlockAnimGenerated.luau"] = [=[
@@ -6471,6 +7371,11 @@ return {
 	OdinDinDinDun = { Attacks = { { Name = "attack", Hit = 0.24 } }, Reach = 4, Showcase = "flex" },
 	OrangutiniAnanassini = { Attacks = { { Name = "attack", Hit = 0.32 } }, Reach = 3.6, Showcase = "chest" },
 	OrcaleroOrcala = { Attacks = { { Name = "attack", Hit = 0.26 } }, Reach = 4.4, Showcase = "dance" },
+	PaPaPimPaPaPum = {
+		Attacks = { { Name = "attack", Hit = 0.3 }, { Name = "gororoba", Hit = 0.46, Fx = "Gororoba" } },
+		Reach = 4.2,
+		Showcase = "drum",
+	},
 	Pakrahmatmamat = { Attacks = { { Name = "attack", Hit = 0.3 } }, Reach = 4.8 },
 	PenguinoCocosino = { Attacks = { { Name = "attack", Hit = 0.26 } }, Reach = 3.8, Showcase = "wobble" },
 	PotHotspot = { Attacks = { { Name = "attack", Hit = 0.24 } }, Reach = 3.4 },
@@ -6581,8 +7486,6 @@ local BrainrotConfig = {
 	XpExponent = 2.3649185,
 	-- Renda exposta: +2% por nível acima do 1
 	IncomePerLevel = 0.02,
-	-- Venda: +10% por nível acima do 1
-	SellPerLevel = 0.1,
 
 	-- Espaço no inventário de um jogador novo
 	StartingCapacity = 150,
@@ -6757,6 +7660,7 @@ local CombatConfig = {
 		-- é o do próprio handler (BattleController); aqui é só a conta da duração da luta no servidor
 		Grab = 1.4,
 		Release = 1.8, -- ...espera as habilidades acabarem e o alvo volta andando para o lugar
+		LetGo = 0.6, -- ...ou, quase sozinho (SoloFinish, 28/11/2026), ele solta a mordida antes do ataque básico dele
 	},
 	-- Banner de vitória/derrota no fim (fora da conta da duração)
 	ResultBannerTime = 2,
@@ -6797,6 +7701,9 @@ local CombatConfig = {
 		Low = { Spd = 500, PerSecond = 1 },
 		High = { Spd = 2500, PerSecond = 2 },
 		MinPerSecond = 0.25, -- piso de segurança
+		-- Poder das lutas em tempo real (BrainrotStats.arenaPowerOf, 06/12/2026): nessa Velocidade (1 ataque/s) ele é
+		-- igual ao Poder de sempre
+		PowerSpeed = 500,
 	},
 }
 
@@ -6841,7 +7748,8 @@ local EventConfig = {
 	-- Eventos da ilha (fora do Coliseu): "Airdrop" = Bombardiro (AirdropService); os outros rodam pelo EventService
 	-- (14/11/2026: entrou a Caça aos Ovos; 15/11/2026: o Balão)
 	-- 23/11/2026: entrou o Hexágono
-	IslandRotation = { Airdrop = 1, GoldenFrigo = 1, EggHunt = 1, Balloon = 1, Volcano = 1, Hexagon = 1 },
+	-- 06/12/2026: entrou o Chão é Lava
+	IslandRotation = { Airdrop = 1, GoldenFrigo = 1, EggHunt = 1, Balloon = 1, Volcano = 1, Hexagon = 1, LavaFloor = 1 },
 
 	AnnounceBefore = 60, -- faixa no topo de todas as telas
 	ToastBefore = 30, -- aviso para quem está fora do Coliseu
@@ -6883,16 +7791,81 @@ local EventConfig = {
 			Goal = "Seus brainrots batem na piñata!\nA cada 20K de dano: 💎 e moedas!", -- 14/11/2026: mais direto
 			Brawl = false,
 			Duration = 45, -- 16/11/2026 (pedido do usuário): era 75
+			-- Veneno na piñata (07/12/2026, pedido do usuário; Pa Pa Pim Pa Pa Pum, efeito Poison com OnHit): cada golpe
+			-- dele soma um acúmulo (até o MaxStacks do efeito) e a cada Every s o burro leva AtkShare do Ataque dele por
+			-- acúmulo como dano verdadeiro (sem a redução do burro)
+			Poison = { AtkShare = 0.4, Every = 2.5 }, -- AtkShare 0.4 desde 08/12/2026 (era 0.2)
 			-- um marco a cada tanto de dano do servidor (soma do dano de cada golpe, 80% a 100% do Ataque); 12/11/2026
 			-- (pedido do usuário): era 76.500
 			GoalDamage = 20000,
 			VaultShare = 0.5, -- do total do Cofre, a cada GoalDamage do PRÓPRIO jogador, pago no fim (13/11/2026: era 75%; antes 15%)
 			DamageReduction = 0.3, -- 16/11/2026 (pedido do usuário): 30% a menos em todo golpe; Chamas de Goes furam
-			DiamondsPerGoal = 50, -- e mais estes diamantes por marco (12/11/2026, pedido do usuário)
+			DiamondsPerGoal = 40, -- e mais estes diamantes por marco (12/11/2026, pedido do usuário; 28/11/2026: era 50)
 			HitRange = 7,
-			BobSpeed = 6,
-			BobHeight = 0.6,
 			HudEvery = 0.25,
+			-- Roda em volta da piñata (26/11/2026, pedido do usuário): Count lugares num círculo de Radius studs; cada dono
+			-- fica com PerOwner lugares vizinhos (um por brainrot do time) e só bate parado no lugar dele (BrawlService)
+			Spots = { Count = 24, PerOwner = 3, Radius = 10 },
+			-- Piñata pendurada (26/11/2026, pedido do usuário; modelo de blocos tools/modelgen/pinata.py, desenhada no
+			-- Client/Controllers/PinataController): cascos Height studs acima do chão, corda de RopeLength que some no ar
+			-- (um pedaço por número de RopeFade, de baixo para cima: transparência de cada um)
+			Hang = {
+				Height = 3,
+				NumberHeight = 0.45, -- números de dano nesta fração da altura do burro (acima dos cascos)
+				RopeLength = 40,
+				RopeWidth = 0.35,
+				RopeColor = Color3.fromRGB(201, 162, 107),
+				RopeFade = { 0, 0, 0, 0, 0.3, 0.55, 0.75, 0.9 },
+				SpinSeconds = 26, -- uma volta inteira na corda, parada (0 = não gira)
+			},
+			-- Balanço (só na tela de cada um): a cada marco SEU (GoalDamage; 26/11/2026, pedido do usuário: era a cada 6
+			-- golpes), pisca branco e leva um tranco para um lado (o próximo para o outro). Angle = inclinação no nó (graus),
+			-- RopeShare = quanto disso a corda inclina, Attack = segundos até o pico (o tranco), depois volta balançando
+			-- com Period e some no ritmo Decay
+			Swing = {
+				Angle = 14,
+				RopeShare = 0.15,
+				Attack = 0.05,
+				Period = 0.75,
+				Decay = 3.5,
+				Duration = 2,
+				FlashSeconds = 0.12,
+				-- Som do tranco (26/11/2026, pedido do usuário): só na tela de quem bateu (cada um ouve o seu), 3D no burro.
+				-- Tom sorteado a cada toque entre PitchMin e PitchMax (0,6–1,25 = de 40% mais grave a 25% mais fino;
+				-- 26/11/2026, pedido do usuário: era 50% a 5% mais grave); não muito alto, mas ouve de longe
+				Sound = {
+					Id = "rbxassetid://119803404503059",
+					Volume = 0.216, -- 26/11/2026 (pedido do usuário): 20% mais baixo (era 0,27; antes 0,45)
+					MinDistance = 40,
+					MaxDistance = 400,
+					PitchMin = 0.6,
+					PitchMax = 1.25,
+				},
+			},
+			-- Moedas e diamantes que caem do burro a cada marco SEU, junto com o tranco (26/11/2026, pedido do usuário;
+			-- Client/UI/PinataLootFx, só na sua tela): moedas 3D (a moeda do Cofre) e diamantes 💎 de tela (BillboardGui).
+			-- Saem para cima e para os lados (Speed para fora, Up para cima), caem com Gravity, quicam Bounces vezes
+			-- perdendo Bounce da velocidade e somem depois de Linger s no chão (Fade s apagando). Gráficos Baixo = metade
+			Loot = {
+				Coins = 16,
+				Diamonds = 10,
+				Speed = { 7, 17 },
+				Up = { 22, 34 },
+				Gravity = 75,
+				Bounce = 0.45, -- fração da velocidade que sobra a cada quique
+				Slide = 0.65, -- fração da velocidade para os lados que sobra a cada quique
+				Bounces = 2,
+				Linger = 0.55,
+				Fade = 0.35,
+				MaxLife = 3.5,
+				CoinDiameter = 1.3,
+				DiamondSize = 1.6, -- studs do 💎
+				BurstScale = 1.6, -- clarão dourado no burro (VaultCoinFx.burstAt)
+				-- Som de coletar o Cofre junto (26/11/2026, pedido do usuário; as camadas do SoundConfig.VaultCollect, 3D no
+				-- burro): a camada mais alta toca em Volume, as outras na mesma proporção de antes; tom sorteado entre
+				-- PitchMin e PitchMax (20% mais grave a 20% mais agudo), o mesmo para todas as camadas
+				CollectSound = { Volume = 0.18, PitchMin = 0.8, PitchMax = 1.2 },
+			},
 		},
 		-- Invasão OVNI (06/11/2026, pedido do usuário; Server/Events/Ufo): nave zanzando e raio que dá talento e diamantes
 		Ufo = {
@@ -6918,27 +7891,44 @@ local EventConfig = {
 			BeamRadius = 5, -- raio do desenho do feixe
 			BeamHitScale = 1.2, -- raio de quem ganha = BeamRadius × isto (10/11/2026: +20% só na hitbox, o visual fica igual)
 			TalentPerSecond = 4, -- 21/11/2026 (pedido do usuário): era 2. Por segundo, num talento ATUAL sorteado de cada um dos 3 do time (até o teto)
-			DiamondsPerSecond = 0.07, -- do DiamondMax de cada um dos 3 do time (06/11/2026: era 5%; 10/11/2026: 10% → 7%)
+			DiamondsPerSecond = 0.035, -- do DiamondMax de cada um dos 3 do time (06/11/2026: era 5%; 10/11/2026: 10% → 7%; 07/12/2026: metade, 3,5%)
 			HudEvery = 0.25,
 		},
 		PatapimBoss = {
 			Name = "Brr Brr Patapim",
 			Title = "CHEFÃO: BRR BRR PATAPIM",
 			Icon = "🌳",
-			Goal = "Derrote o chefão e ganhe o Ovo da Natureza!\nFuja das marcas vermelhas!",
+			Goal = "Bata no chefão com o taco!\nFuja do vermelho e PULE quando ele mandar!",
 			Brawl = false,
+			-- 07/12/2026 (pedido do usuário): a luta é com o taco, não com os brainrots; os times somem no Coliseu
+			HideTeams = true,
 			-- MinPlayers saiu em 07/11/2026 (pedido do usuário): todo evento acontece com qualquer número de jogadores
 			Duration = 90,
 			Species = "BrrBrrPatapim",
 			Scale = 2.5,
-			HitRange = 8,
-			ArenaRadius = 36, -- onde os círculos aleatórios caem (13/11/2026: era 24; Coliseu 50% maior)
-			PlayerDamage = 40, -- Vida tirada do jogador em cada ataque (fixo; o jogador tem 100 + a árvore de skills)
-			HitFraction = 0.002, -- cada ataque de brainrot tira esta fração da Vida dele (0,2%; pedido do usuário)
-			-- Dano "artificial" (itens: Jakalopita, Julgamento de Eyros) tira esta fração a cada vez que sai (0,05%; 14/11/2026,
-			-- pedido do usuário; antes os itens não davam nada nele)
-			ArtificialFraction = 0.0005,
-			EggShare = 0.1, -- fração da Vida dele que o jogador precisa ter tirado para ganhar o ovo (10%; era 5%, 16/11/2026)
+			ArenaRadius = 36, -- onde os círculos aleatórios caem, em volta do centro (13/11/2026: era 24; Coliseu 50% maior)
+			-- Vida tirada do jogador em cada ataque (fixo; o jogador tem 100 + a árvore de skills). 07/12/2026: era 40
+			PlayerDamage = 49,
+			-- Taco (07/12/2026, pedido do usuário; AirdropConfig.PatapimBat, só pega nele): cada tacada tira uma das
+			-- frações da Vida máxima dele em BatDamage, sorteada pelo peso (2% e 3% com 40%, 4% com 20%; era 3% a 4%).
+			-- BodyShare = o "corpo" que o taco acerta, um cilindro desta fração da metade da largura do modelo
+			BatDamage = {
+				{ Share = 0.02, Weight = 40 },
+				{ Share = 0.03, Weight = 40 },
+				{ Share = 0.04, Weight = 20 },
+			},
+			BodyShare = 0.6,
+			-- Som da tacada nele: o de acertar o taco num jogador (KnockConfig.HitSound) + um dos de bater no coco do
+			-- Burbaloni (BattleFxConfig.CocoHitSounds.Ids), sorteado, juntos; 3D, como o do taco
+			CocoHitVolume = 1,
+			-- Andar (07/12/2026, pedido do usuário): entre os ataques ele anda pela arena a WalkSpeed studs/s, indo para
+			-- perto de um jogador sorteado (ou um ponto qualquer), a pelo menos WallMargin da parede; troca de destino ao
+			-- chegar ou a cada Retarget s. Para durante os ataques
+			WalkSpeed = 18, -- 07/12/2026 (pedido do usuário): +100% (era 9)
+			WallMargin = 8,
+			Retarget = 3,
+			-- Fração da Vida dele que o jogador precisa ter tirado para ganhar o prêmio (07/12/2026: 12%; era 10%)
+			EggShare = 0.12,
 			Egg = "NatureEgg",
 			-- Se ele morrer, quem ganhou o ovo leva também VaultShare do limite do Cofre em moedas (12/11/2026, pedido do
 			-- usuário; passa pelo multiplicador, como a Piñata)
@@ -6947,8 +7937,16 @@ local EventConfig = {
 			DiamondsMin = 100,
 			DiamondsMax = 200,
 			-- segundos de espera depois de um ataque terminar (05/11/2026: -1 s; 07/11/2026: -0,75 s, pedidos do usuário)
-			AttackGap = { 0.25, 1.75 },
+			-- 07/12/2026: ele anda nesse tempo (era 0,25 a 1,75; com 1,5 a 3 dá para andar até alguém)
+			-- 07/12/2026 (pedido do usuário): máximo pela metade (era 1,5 a 3)
+			AttackGap = { 0.75, 1.5 },
 			RepeatChance = 0.25, -- chance de repetir o mesmo ataque
+			-- 07/12/2026 (pedido do usuário; nada disso aparece na tela): no máximo MaxRepeat vezes seguidas o mesmo
+			-- ataque; cada ataque tem Charges cargas (usar gasta uma) e, sem carga, nem entra no sorteio; depois de RechargeAfter
+			-- ataques DIFERENTES (o mesmo repetido conta 1), as cargas dele voltam cheias
+			MaxRepeat = 2,
+			Charges = 2,
+			RechargeAfter = 3,
 			-- Telegraph 0,5 s mais rápido nos dois ataques (07/11/2026, pedido do usuário: 1.2 → 0.7 e 1.5 → 1)
 			-- 13/11/2026 (pedido do usuário): +1 linha reta a cada PlayersPerExtraLine jogadores batendo nele (brainrots que
 			-- acertaram nos últimos HitterWindow s), até MaxLines de uma vez; linhas a pelo menos MinLineAngle graus uma da outra
@@ -6978,8 +7976,9 @@ local EventConfig = {
 			-- a pelo menos SafeGap um do outro; SpikeSpacing = distância entre os espinhos do desenho
 			Forest = {
 				Telegraph = 1.62, -- 14/11/2026 (pedido do usuário): -10% (era 1,8; antes 1,5)
-				-- Espinhos ficam SpikeSeconds no chão e prendem esse mesmo tempo (14/11/2026, pedido do usuário: 1,25 → 1 s)
-				SpikeSeconds = 1,
+				-- Espinhos ficam SpikeSeconds no chão e prendem esse mesmo tempo (14/11/2026, pedido do usuário: 1,25 → 1 s;
+				-- 07/12/2026, pedido do usuário: +0,4 s)
+				SpikeSeconds = 1.4,
 				-- Enquanto carrega, a borda do Coliseu (o LED, MapConfig.Octagon.Apothem) vira parede: ninguém entra nem sai
 				WallHeight = 40,
 				WallThickness = 2,
@@ -6988,9 +7987,74 @@ local EventConfig = {
 				SafeRadius = 7,
 				SafeSpread = 30,
 				SafeGap = 18,
-				FloorRadius = 45,
+				-- 07/12/2026 (pedido do usuário): o vermelho enche a partir DELE (não do centro), cortado na parede, raio
+				-- +50% (era 45, o apótema); os verdes nascem a até SafeSpread dele, sempre inteiros dentro do Coliseu
+				FloorRadius = 67.5,
 				SpikeSpacing = 5,
 			},
+			-- Pulo (07/12/2026, pedido do usuário; 4º ataque, EventFx BossJump): como a Floresta (o chão todo enche de
+			-- vermelho do centro até a borda, paredes na borda), mas sem círculo verde e com "PULE!" na cabeça dele até
+			-- encher. Quem está no ar nessa hora não leva nada; a conferência é na tela de cada um (remote PatapimJumpHit,
+			-- aceito até ReportWindow s depois). Pego = dano e preso SpikeSeconds
+			-- 07/12/2026 (pedido do usuário): o vermelho enche a partir DELE (não do centro), cortado na parede, e na hora
+			-- saem Waves.Count ondas de choque do 3º golpe do Tung (BattleFx.shockwave) com raio Waves.Reach, uma a cada
+			-- Waves.Gap s (ficam um pouco longe uma da outra), no lugar dos espinhos
+			Jump = {
+				Telegraph = 1.62,
+				SpikeSeconds = 1,
+				StompAt = 2,
+				WallHeight = 40,
+				WallThickness = 2,
+				FloorRadius = 67.5, -- 07/12/2026 (pedido do usuário): até onde o vermelho vai a partir dele (+50% de 45); fora = salvo
+				-- 07/12/2026 (pedido do usuário: estava pequena): cada onda anda o vermelho inteiro (FloorRadius) em
+				-- TimeScale × os tempos do Tung, com a poeira mais alta e mais pedrinhas (WallHeight/Segments/Rocks/RockHeight
+				-- trocam os do BattleFxConfig.Shockwave)
+				Waves = {
+					Count = 3,
+					Gap = 0.1, -- 07/12/2026 (pedido do usuário): era 0,2
+					TimeScale = 1.8,
+					WallHeight = 4,
+					Segments = 48,
+					Rocks = 30,
+					RockHeight = 4,
+					-- 07/12/2026 (pedido do usuário: o clarão durava muito): clarão branco (só na 1ª onda) e anéis em s,
+					-- sem o TimeScale (antes 0,16 × 1,8 = 0,29 s e 0,45 × 1,8 = 0,81 s)
+					FlashTime = 0.1,
+					RingTime = 0.25,
+				},
+				ReportWindow = 1.5,
+				Label = "PULE!",
+				LabelColor = Color3.fromRGB(255, 70, 70),
+			},
+			-- Investida (07/12/2026, pedido do usuário; 5º ataque, PatapimBoss startCharge): levanta as mãos como um gorila
+			-- comemorando (animação "roar") por AimSeconds girando para um jogador sorteado do Coliseu, que ganha a borda
+			-- vermelha (atributo AimTarget no modelo dele); depois corre nele com a velocidade × SpeedMultiplier até ficar a
+			-- StopDistance studs ou passar MaxRunSeconds (não chegou = acaba). Chegou: círculo vermelho de Radius (40% maior
+			-- que o do meteoro do Caos, 6) embaixo do jogador, enche em Telegraph s e ele bate as duas mãos no chão
+			-- ("hammer"): quem está no círculo leva dano e fica preso SinkSeconds; o modelo dele afunda SinkShare da altura
+			-- (só o desenho, atributo PatapimSinkUntil no personagem → Client/Controllers/PatapimController)
+			Charge = {
+				AimSeconds = 1.2,
+				SpeedMultiplier = 3,
+				StopDistance = 10,
+				MaxRunSeconds = 2,
+				Radius = 13.65, -- 08/12/2026 (pedido do usuário): +30% (era 10,5; 07/12/2026 era 8,4)
+				-- Pés a SafeHeight studs ou mais do chão na hora = pulou por cima (conferido na tela de cada um, como o Pulo:
+				-- remote PatapimHammerHit, aceito até ReportWindow s depois)
+				SafeHeight = 5, -- 08/12/2026 (pedido do usuário): era 6
+				ReportWindow = 1.5,
+				Telegraph = 0.3, -- 08/12/2026 (pedido do usuário): era 0,4 (07/12/2026: 0,6); a animação "hammer" acelera junto
+				-- Atropelar (07/12/2026, pedido do usuário): correndo, quem NÃO é o alvo e está numa caixa na frente dele
+				-- (largura do corpo, Depth studs além do corpo, do chão até TorsoShare da altura dele) leva Damage e é
+				-- empurrado Push studs para trás (para longe dele), uma vez por Investida
+				Ram = { Damage = 20, Push = 10, Depth = 5, TorsoShare = 0.6 },
+				SinkSeconds = 1,
+				SinkShare = 0.5,
+				OutlineColor = Color3.fromRGB(255, 40, 40),
+			},
+			-- 08/12/2026 (pedido do usuário): onda, raízes, Floresta e atropelo conferidos na tela de cada um (remote
+			-- PatapimHit); o aviso vale até HitReportWindow s depois do fim do ataque (ping alto)
+			HitReportWindow = 1.5,
 			HudEvery = 0.25,
 		},
 		-- Rei da Colina (refeito em 05/11/2026, pedido do usuário): um círculo no piso fica parado HoldTime s e pula
@@ -7004,7 +8068,7 @@ local EventConfig = {
 			Goal = "Fique no círculo o maior tempo!\nGanha muitos 💎 e moedas!",
 			Brawl = false,
 			-- MinPlayers saiu em 07/11/2026 (pedido do usuário): todo evento acontece com qualquer número de jogadores
-			Duration = 60,
+			Duration = 45, -- 07/12/2026, pedido do usuário (era 60)
 			Radius = 9, -- raio do círculo (studs; 13/11/2026: era 6, +50% a pedido do usuário)
 			-- Quantos círculos ao mesmo tempo (13/11/2026, pedido do usuário); os destinos nunca se sobrepõem: centros a
 			-- pelo menos 2 × Radius + CircleGap
@@ -7154,7 +8218,7 @@ local EventConfig = {
 			Name = "Vulcão",
 			Title = "ERUPÇÃO DO VULCÃO",
 			Icon = "🌋",
-			Goal = "Fique na área verde da praça!\nNa ilha, fuja das bolas de fogo!",
+			Goal = "Vá para a praça para participar.",
 			-- Som da explosão no chão (16/11/2026, pedido do usuário): UM por leva de bolas, sorteado entre estes
 			ImpactSounds = { "rbxassetid://74149238738530", "rbxassetid://91288569991875" },
 			ImpactVolume = 0.288, -- 18/11/2026: -40% (era 0,48); 17/11/2026: -20% (era 0,8) e depois -25% (era 0,64)
@@ -7208,7 +8272,7 @@ local EventConfig = {
 			Name = "Hexágono",
 			Title = "HEXÁGONO",
 			Icon = "🔷",
-			Goal = "Fique na área verde da praça!\nNo Hexágono, não pare: o chão some!",
+			Goal = "Vá para a praça para participar.",
 			Brawl = false,
 			Outside = true, -- acontece fora do Coliseu
 			PlazaZone = true,
@@ -7276,6 +8340,535 @@ local EventConfig = {
 			VaultShare = 6,
 			ParticipationMin = 0.1,
 			ParticipationMax = 0.5,
+		},
+		-- Caos (06/12/2026, pedido do usuário; era "O Chão é Lava", o id no código continua LavaFloor como o Octagon/Coliseu;
+		-- Server/Events/LavaFloor + Client/Controllers/LavaFloorController e ChaosController, lava em
+		-- Shared/Events/LavaTide, plano em Shared/Events/ChaosRules, arena em MapConfig.LavaArena; nota notas/Caos.md).
+		-- Entrada igual à do Vulcão e do Hexágono (área verde da praça). Na arena, a cada Chaos.Every s acontece um
+		-- perigo: a faixa de cima diz qual vem em Every s ("🌪️ TORNADO EM 5"), ele acontece e já anuncia o próximo.
+		-- Perigos: tornado (suga, gira e arremessa para outro lugar da arena), chuva de meteoros (círculo vermelho e bola
+		-- de fogo) e a lava subindo. Morreu = assiste até o fim. Acabou o Duration, quem está vivo ganha
+		LavaFloor = {
+			Name = "Caos",
+			Title = "CAOS",
+			Icon = "🌪️",
+			Goal = "Vá para a praça para participar.",
+			Brawl = false,
+			Outside = true, -- acontece fora do Coliseu
+			PlazaZone = true,
+			Zone = { Outer = 43.5, WallHeight = 5, Color = Color3.fromRGB(90, 230, 110) },
+			-- Tempo do evento (06/12/2026, pedido do usuário: no máximo 1 min 20 s, contado da chegada na arena; não aparece
+			-- em lugar nenhum). Acabou: todos os vivos ganham
+			Duration = 120, -- 2 min (06/12/2026, pedido do usuário; era 80)
+			-- Fim (06/12/2026, pedido do usuário): "X é o ganhador" na tela por tanto tempo; a ilha volta a aparecer e só
+			-- depois todo mundo volta para a praça
+			WinnerSeconds = 2,
+			StartDelay = 3, -- s depois de chegar na arena: contagem 3, 2, 1, VAI! (como no Hexágono)
+			GoPitch = 1.3,
+			BatImmuneSeconds = 3, -- ninguém leva tacada da chegada até tanto depois do VAI!
+			-- Níveis da lava: Height = studs acima do chão da arena (o mapa tem lugares seguros de uns 5, 10,8 e 16,6 de
+			-- altura; conferir com lune run tools/lava_arena/build). Desde 06/12/2026 quem manda são as folhas coloridas
+			-- Map/Evento Lava/LavaLevels (Low/Medium/High, mexer no Studio); Height só vale sem a folha
+			Levels = {
+				Low = { Name = "BAIXA", Height = 3, Color = Color3.fromRGB(255, 214, 90) },
+				Medium = { Name = "MÉDIA", Height = 9, Color = Color3.fromRGB(255, 140, 40) },
+				High = { Name = "ALTA", Height = 15, Color = Color3.fromRGB(255, 60, 40) },
+				-- 06/12/2026, pedido do usuário: folha "Very High" (espaços no nome da folha não contam)
+				VeryHigh = { Name = "MUITO ALTA", Height = 22, Color = Color3.fromRGB(200, 30, 90) },
+			} :: { [string]: { Name: string, Height: number, Color: Color3 } },
+			RestHeight = -2.6, -- lava parada, logo embaixo do chão
+			RiseSpeed = 6, -- studs/s subindo
+			DrainSpeed = 8, -- studs/s descendo
+			Hold = 1, -- s parada no nível (06/12/2026, pedido do usuário: era 4)
+			-- Perigos do Caos (06/12/2026, pedido do usuário). A cada Every s um perigo; o 1º sai Every s depois do VAI! e o
+			-- último até LastBefore s antes do fim. Weights = chance de cada um (o 1º também é sorteado desde 07/12/2026). Lava só sai
+			-- com a anterior já embaixo do chão; tornado só até Tornado.Max vivos (depois nunca mais); meteoros uma vez só
+			-- (ficam ligados); nunca o mesmo perigo mais de MaxRepeat vezes seguidas; nada pode sair = pula a vez.
+			-- LavaLevels = chance de cada nível (Levels; sem Low desde 06/12/2026, pedido do usuário)
+			Chaos = {
+				Every = 7, -- 06/12/2026, pedido do usuário (era 5)
+				FirstAt = 5, -- s depois do VAI! do 1º perigo (07/12/2026, pedido do usuário; era o Every)
+				LastBefore = 7,
+				MaxRepeat = 2, -- 07/12/2026, pedido do usuário: nunca 3 iguais seguidos, nem se só ele puder sair (pula a vez)
+				LavaRepeatDelay = 4, -- lava logo depois de outra lava vem tanto mais tarde (06/12/2026, pedido do usuário)
+				LavaGapExtra = 2, -- o perigo depois de uma lava vem tanto mais tarde (07/12/2026, pedido do usuário)
+				-- AcidRain = chuva ácida (06/12/2026, pedido do usuário), pode sair de novo (cada uma dura AcidRain.Duration)
+				-- Zombies = zumbis (07/12/2026, pedido do usuário), sem limite: pode sair sempre
+				-- Kaiju = monstro gigante (07/12/2026, pedido do usuário), sem limite como os zumbis
+				Weights = { Tornado = 4, Meteors = 4, Lava = 3, AcidRain = 3, Zombies = 3, Kaiju = 3 } :: { [string]: number },
+				-- O 1º perigo é sempre um destes, que ficam até o fim, sorteado pelos Weights (08/12/2026, pedido do usuário)
+				Permanent = { Meteors = true, Zombies = true, Kaiju = true } :: { [string]: boolean },
+				-- Sem a Muito alta desde 06/12/2026 (pedido do usuário)
+				LavaLevels = { Medium = 1, High = 1 } :: { [string]: number },
+				-- Textos da faixa: "{Icon} {Soon} EM 5" antes e "{Icon} {Now}" na hora
+				Kinds = {
+					Tornado = {
+						Icon = "🌪️",
+						Soon = "TORNADOS",
+						Now = "TORNADOS!",
+						Color = Color3.fromRGB(170, 220, 255),
+					},
+					Meteors = {
+						Icon = "☄️",
+						Soon = "CHUVA DE METEOROS",
+						Now = "METEOROS!",
+						Color = Color3.fromRGB(255, 150, 60),
+					},
+					Lava = {
+						Icon = "🌋",
+						Soon = "A LAVA SUBIRÁ",
+						Now = "A LAVA ESTÁ SUBINDO!",
+						Color = Color3.fromRGB(255, 110, 40),
+					},
+					AcidRain = {
+						Icon = "🌧️",
+						Soon = "CHUVA ÁCIDA",
+						Now = "CHUVA ÁCIDA! PROCURE UM TETO!",
+						Color = Color3.fromRGB(150, 255, 90),
+					},
+					Zombies = {
+						Icon = "🧟",
+						Soon = "ZUMBIS",
+						Now = "ZUMBIS!",
+						Color = Color3.fromRGB(120, 200, 110),
+					},
+					Kaiju = {
+						Icon = "🦖",
+						Soon = "KAIJU",
+						Now = "KAIJU!",
+						Color = Color3.fromRGB(200, 90, 230),
+					},
+				} :: { [string]: { Icon: string, Soon: string, Now: string, Color: Color3 } },
+			},
+			-- Zumbis (07/12/2026, pedido do usuário; Server/Events/ChaosZombies + Client/Controllers/ChaosZombieController,
+			-- modelo do usuário em assets/models/Zombie, animações por tools/modelgen/zombie.py). Count nascem por vez, sem
+			-- limite, longe de todos (MinSpawnDistance) e saindo do chão (Rise s). Vagam a Speed: uma
+			-- direção por WanderSeconds s, depois giram TurnDegrees graus e só escolhem direção com FreeAhead studs livres
+			-- para a frente. Viram alguém (até SightRange studs, SightAngle graus de cada lado de onde olham, sem nada no
+			-- meio) = perseguem a Speed × ChaseFactor enquanto ele estiver a até SightRange; longe = vão até onde o viram por
+			-- último (no caminho, viu outro = persegue esse; ninguém = volta a vagar). A AttackRange studs: golpe, e
+			-- AttackHitDelay s depois quem ainda está a AttackRange + AttackReachExtra leva AttackDamage (a cada
+			-- AttackCooldown s). Publish: a lista vai para as telas quando muda (no máximo a cada MinGap s; virou mais que
+			-- TurnTolerance graus) ou a cada Every s
+			Zombies = {
+				Count = 3, -- 07/12/2026, pedido do usuário (era 2)
+				Speed = 6.5, -- 07/12/2026, pedido do usuário (era 8; antes 11, igual ao tornado)
+				ChaseFactor = 1.3,
+				SightRange = 150,
+				SightAngle = 60,
+				EyeHeight = 5.6,
+				WaistHeight = 2.6,
+				StepUp = 2.2, -- sobe degrau até tanto (mais alto = parede)
+				Radius = 1.2, -- meia largura do corpo
+				WanderSeconds = { 5, 8 },
+				TurnDegrees = { 30, 270 },
+				FreeAhead = 100,
+				TurnTries = 24,
+				ArriveDistance = 4,
+				MinSpawnDistance = 40,
+				Apart = 6,
+				Rise = 1.2,
+				AttackRange = 4,
+				AttackReachExtra = 7, -- 07/12/2026, pedido do usuário: hitbox dobrada (alcance 5,5 → 11; era 1,5)
+				AttackHitHeight = 12, -- diferença de altura que ainda acerta (dobrada junto; era 6 fixo)
+				AttackDamage = 60, -- 07/12/2026, pedido do usuário (era 25)
+				AttackCooldown = 1.2,
+				AttackHitDelay = 0.36, -- a hora em que os braços batem na animação "attack"
+				AttackSeconds = 0.75, -- tamanho da animação: parado enquanto golpeia
+				BodyHeight = 3, -- meio do corpo (o taco confere a altura por aqui)
+				-- Pulo (07/12/2026, pedido do usuário): descida até Drop studs abaixo, pousando a um dos Reach studs à frente;
+				-- arco de Seconds s (a animação "jump") subindo Arc acima do mais alto. Up = folga para achar o chão do pouso
+				-- Drop 400 = de qualquer altura, eles se jogam (07/12/2026, pedido do usuário; era 14); queda alta demora como
+				-- queda livre com Gravity studs/s² (nunca menos que Seconds)
+				Jump = { Up = 7, Drop = 400, Reach = { 3, 5, 7 }, Seconds = 0.7, Arc = 2.5, Gravity = 110 },
+				-- Escalar (07/12/2026, pedido do usuário): parede com chão em cima até Max studs acima = sobe encostado a Speed
+				-- studs/s (animação "climb") e passa Ledge studs para cima dela em Over s
+				-- 08/12/2026, pedido do usuário: atravessa o que estiver em cima (beiral, sacada, telhado) e só para quando a
+				-- parede acaba (medida subindo de ScanStep em ScanStep studs; EaveSlack sem uso). Alvo no alto sem parede no
+				-- caminho: procura de onde escalar em anéis de SpotRings studs em volta dele (de novo a cada SpotRefresh s)
+				Climb = {
+					Max = 40,
+					Speed = 7.5, -- 08/12/2026, pedido do usuário: +50% (era 5)
+					ScanStep = 1.5,
+					-- 08/12/2026, pedido do usuário: jogador no meio da subida (até GrabRange studs de lado) = sobe até
+					-- GrabAbove acima dos pés dele, larga a parede e pula do lado dele em GrabSeconds s (arco GrabArc)
+					GrabRange = 8,
+					GrabAbove = 1.5,
+					GrabSeconds = 0.5,
+					GrabArc = 1,
+					Over = 0.45,
+					Ledge = 2.5,
+					EaveSlack = 8,
+					SpotRings = { 3, 6, 9, 12, 15, 18 },
+					SpotRefresh = 2,
+					StuckSeconds = 1,
+				},
+				TargetFeet = 3, -- pés do alvo = HumanoidRootPart − tanto
+				-- Sons (07/12/2026, pedido do usuário; Client/Controllers/ChaosZombieController, presos no zumbi): um dos Groans
+				-- sorteado de 0 a FirstWithin s depois de nascer e outro de Every s depois de o anterior acabar; Attack no golpe.
+				-- 07/12/2026, pedido do usuário: volume +20% (era 0,8 / 0,9) e distâncias +150% (eram 10 / 120)
+				Sounds = {
+					Groans = {
+						{ Id = "rbxassetid://100949226522885", Volume = 0.96, MinDistance = 25, MaxDistance = 300 },
+						{ Id = "rbxassetid://129294628821291", Volume = 0.96, MinDistance = 25, MaxDistance = 300 },
+						{ Id = "rbxassetid://130156156621885", Volume = 0.96, MinDistance = 25, MaxDistance = 300 },
+					},
+					Attack = { Id = "rbxassetid://107170201056097", Volume = 1.08, MinDistance = 25, MaxDistance = 300 },
+					-- Tacada no zumbi (07/12/2026, pedido do usuário): o som do taco acertando jogador (KnockConfig.HitSound)
+					-- × BatHitVolume + o da gororoba do Pa Pa Pim (BattleFxConfig.Poison.HitSound) no volume cheio do taco, juntos
+					BatHitVolume = 0.5,
+					FirstWithin = 1,
+					Every = { 3, 5 },
+				},
+				-- Tacada (07/12/2026, pedido do usuário): qualquer taco joga o zumbi Studs para longe num arco de Seconds s
+				-- (Height acima), caído Down s; depois vai atrás de quem bateu
+				Knock = { Studs = 16, Height = 5, Seconds = 0.6, Down = 1.2 },
+				Publish = { MinGap = 0.15, Every = 1, TurnTolerance = 4 },
+				Model = "Zombie", -- Config/BlockModels
+				Smooth = 10, -- a tela corrige a posição dela para a do servidor nessa rapidez (por s)
+				DrawDistance = 600, -- câmera mais longe que isso não desenha
+			},
+			-- Kaiju (07/12/2026, pedido do usuário; Server/Events/ChaosKaiju + Client/Controllers/ChaosKaijuController, modelo
+			-- do usuário em assets/models/Kaiju, "Boss.bbmodel" com as animações walk/attack/idle). Anda como o zumbi (vaga,
+			-- vê alguém = vai atrás, longe = vai até onde viu por último), mas vê até SightRange (metade da do zumbi), não
+			-- corre mais quando vê ninguém e não escala nem pula (degrau até StepUp). Alguém a até AttackRange studs = tapa
+			-- (animação "attack", da direita para a esquerda); HitDelay s depois a hitbox sai: caixa na frente dele de
+			-- Hitbox.Forward studs para a frente, Hitbox.Width de largura (metade para cada lado) e Hitbox.Height de altura
+			-- (Hitbox.Below abaixo do pé até Height − Below acima). Quem está nela leva Damage e voa (Knock: para a frente e
+			-- SideShare para a esquerda DELE). Parado AttackSeconds s (a animação inteira)
+			Kaiju = {
+				Count = 1,
+				Speed = 13.8, -- 08/12/2026, pedido do usuário: +15% (era 12; 07/12 +50%, era 8)
+				-- Persegue no máximo ChaseMax s (07/12/2026, pedido do usuário): depois para, vira para um ângulo sorteado,
+				-- espera ChasePause s (sorteado) e volta a vagar; por NoLockAfterChase s depois de parar não vê ninguém
+				ChaseMax = 5, -- 07/12/2026, pedido do usuário (era 3,5; antes 5)
+				-- No fim do ChaseMax, quem ele perseguia ainda a até tanto (studs, no plano) = o tempo recomeça e ele segue
+				-- atrás; mais longe = desiste (08/12/2026, pedido do usuário)
+				GiveUpDistance = 100,
+				ChasePause = { 0, 3 },
+				NoLockAfterChase = 1,
+				SightRange = 75, -- metade da do zumbi
+				SightAngle = 60,
+				EyeHeight = 26,
+				StepUp = 9, -- anda por cima do que tem até tanto de altura (07/12/2026, pedido do usuário; era 3); mais alto = parede
+				Radius = 4, -- meia largura do corpo
+				-- Colisão (07/12/2026, pedido do usuário: atravessava a terra flutuante): uma caixa do corpo inteiro (2 × Radius de
+				-- largura, de BodyBottom a BodyTop acima do pé) arrastada para a frente; bate em qualquer peça da arena
+				BodyBottom = 9.2, -- logo acima do degrau que ele sobe (StepUp): o que é mais baixo ele passa por cima
+				BodyTop = 30, -- altura do modelo
+				WanderSeconds = { 5, 8 },
+				TurnDegrees = { 30, 270 },
+				FreeAhead = 60,
+				TurnTries = 24,
+				ArriveDistance = 6,
+				MinSpawnDistance = 50,
+				Rise = 2, -- s saindo do chão
+				AttackRange = 14,
+				HitDelay = 0.6, -- s da animação "attack" em que a mão passa
+				AttackSeconds = 1.35, -- tamanho da animação "attack"
+				Damage = 60, -- 07/12/2026, pedido do usuário (era 30)
+				Hitbox = { Forward = 24, Width = 20, Height = 30, Below = 5 },
+				-- Na hora do tapa (já começou) a caixa é maior que a de começar o tapa (08/12/2026, pedido do usuário):
+				-- + Forward para a frente e + Height para cima
+				SlapExtra = { Forward = 10, Height = 10 },
+				-- Voo de quem leva o tapa (Server/Events/Knock): KnockStuds na horizontal, LaunchUp studs/s para cima
+				Launch = {
+					SideShare = 0.45, -- quanto vai para a esquerda dele (0 = reto para a frente)
+					KnockStuds = 143, -- +30% (07/12/2026, pedido do usuário; era 110)
+					LaunchUp = 100, -- mais para cima (07/12/2026; era 70)
+					LaunchSpin = 6,
+					LimbLag = 0.55,
+					DownSeconds = 2,
+				},
+				TargetFeet = 3,
+				Publish = { MinGap = 0.15, Every = 1, TurnTolerance = 4 },
+				Model = "Kaiju", -- Config/BlockModels
+				Smooth = 10,
+				DrawDistance = 900,
+			},
+			-- Chuva ácida (06/12/2026, pedido do usuário; Server/Events/ChaosHazards + Client/Controllers/ChaosController):
+			-- chove Duration s; a cada Every s quem não tem nada da arena em cima (um raio reto para cima da cabeça até Reach
+			-- studs; parede invisível não vale) leva Damage, também voando de tacada ou de tornado (08/12/2026, pedido do
+			-- usuário). Desenho: gotas verdes em volta da câmera (DropsFx), tela levemente amarelada (Tint) só para quem
+			-- está sem teto e borda piscando quando leva dano
+			AcidRain = {
+				Duration = 5,
+				GapAfter = 5, -- o próximo perigo só vem tanto depois de a chuva parar (07/12/2026, pedido do usuário: 5 de novo; foi 3 e 4)
+				Hint = "Procure um teto", -- texto pequeno embaixo da faixa enquanto chove (07/12/2026, pedido do usuário)
+				Every = 0.7,
+				Damage = 35, -- 08/12/2026, pedido do usuário: +5 (era 30; antes 40)
+				Reach = 150,
+				-- Gotas (06/12/2026, pedido do usuário; Client/UI/AcidRainDrops): a imagem do usuário, uma por coluna de uma
+				-- grade de Spacing studs em volta da câmera (Area de lado), sacudida até Jitter: Spacing − 2 × Jitter = 3 studs
+				-- no mínimo entre duas. Tocou o chão = a mesma gota volta para cima (Height + até HeightSpread acima da câmera)
+				DropsFx = {
+					Texture = "rbxassetid://136796042052333",
+					Spacing = 4, -- 18 × 18 = 324 gotas
+					LowSpacing = 6, -- gráfico Baixo: 12 × 12 = 144
+					Jitter = 0.5,
+					Area = 72,
+					Ahead = 20, -- centro da chuva tanto à frente da câmera
+					Speed = 90,
+					Length = 3,
+					Width = 0.25,
+					Height = 45,
+					HeightSpread = 15,
+					LightEmission = 0.3,
+					Transparency = 0.1,
+					StopFade = 1.2,
+				},
+				Color = Color3.fromRGB(215, 240, 95), -- gotas amareladas, levemente verdes (06/12/2026, pedido do usuário)
+				Tint = Color3.fromRGB(255, 244, 190), -- tela levemente amarelada, só exposto (06/12/2026, pedido do usuário)
+				-- Som da chuva (06/12/2026, pedido do usuário): em loop enquanto chove, FadeIn s no começo e FadeOut s no fim
+				Sound = { Id = "rbxassetid://5911952995", Volume = 0.5, FadeIn = 1, FadeOut = 1 },
+			},
+			-- Bunkers (07/12/2026, pedido do usuário; Server/Events/ChaosBunkers): bots vão para um na chuva ácida (de
+			-- ShelterLead s antes até ela parar; depois saem pela porta por ExitSeconds s) e zumbi que persegue alguém
+			-- lá dentro entra pela porta mais perto dele. Medidas do bunker, em studs a partir do meio dele: Inner = meia
+			-- largura de dentro, Wall = a parede da porta, Outside = o ponto na frente da porta, InsideAt = o lugar lá
+			-- dentro, DoorTolerance = quanto de lado da porta ainda entra reto, Height = altura de dentro
+			Bunker = {
+				Inner = 10,
+				Wall = 12,
+				Outside = 17,
+				InsideAt = 4,
+				DoorTolerance = 1.2,
+				Height = 9,
+				ShelterLead = 6,
+				ExitSeconds = 3,
+				SpotSpread = 5, -- cada bot fica até tanto de lado lá dentro
+				PathFar = 22, -- mais longe que isto da porta = caminho pelo Pathfinding; perto, reto pelos passos
+				HitExtra = 2.5, -- zumbi até tanto fora da parede (na porta) ainda acerta quem está dentro
+			},
+			-- Tornado (06/12/2026, pedido do usuário; modelo cartoon do Blender assets/models/Tornado/make_tornado.py, desenho
+			-- no Client/UI/TornadoModel). Nasce num lugar da arena longe de todos (MinSpawnDistance; Grow s crescendo, sem
+			-- pegar), anda por Legs pontos sorteados (AimShare deles perto de alguém vivo) a Speed studs/s e NUNCA some
+			-- (06/12/2026, pedido do usuário: sem duração máxima; Life = math.huge, fica até o evento acabar, andando em
+			-- volta pelos pontos; com um Life de verdade ele encolheria Shrink s antes e sumiria). Pega quem ENCOSTA nele (06/12/2026, pedido do usuário: a forma do funil
+			-- do modelo na altura do corpo + TouchMargin, ChaosRules.bodyRadius), até CatchHeight acima do chão: gira Spin s
+			-- subindo até SpinHeight e é arremessado num arco de Throw s para um
+			-- lugar livre da arena a pelo menos LandMinDistance dele (cai na lava se ela estiver alta). Depois de cair,
+			-- Immune s sem ser pego de novo. Até PullRadius studs em volta dele (06/12/2026, pedido do usuário: 8) suga de
+			-- leve, sem tirar o controle: de PullMin studs/s na borda a PullMax quase encostando (06/12/2026, pedido do usuário: 5 e 12) (o jogador anda ~16
+			-- studs/s); PullSwirl da sucção vira giro em volta
+			-- Count por vez (06/12/2026, pedido do usuário: sempre 2), longe um do outro (Apart); nunca mais de Max vivos
+			Tornado = {
+				Count = 2,
+				Apart = 50,
+				-- Som constante de cada tornado (07/12/2026, pedido do usuário; Client/UI/TornadoModel): em loop, preso no pé
+				-- dele, volume × o quanto ele está crescido; some em FadeOut s quando o tornado vai embora
+				Sound = {
+					Id = "rbxassetid://93035214379043",
+					Volume = 0.7,
+					MinDistance = 30,
+					MaxDistance = 200, -- ouvido até 200 studs (07/12/2026, pedido do usuário; era 350)
+					FadeOut = 0.5,
+				},
+				-- Grupo de colisão do corpo girando no tornado (07/12/2026, pedido do usuário): não bate em nada até o
+				-- arremesso, então o tornado tira a pessoa até de dentro de um abrigo com teto
+				GhostGroup = "ChaosTornadoGhost",
+				Max = 6, -- 07/12/2026, pedido do usuário (era 4): até 6 vivos ao mesmo tempo
+				Life = math.huge,
+				Grow = 0.8,
+				Shrink = 0.8,
+				Speed = 11,
+				Legs = 8,
+				Margin = 12, -- studs da borda da área da lava
+				MinSpawnDistance = 26,
+				AimShare = 0.5,
+				AimSpread = 10,
+				TouchMargin = 3.7, -- metade da largura do corpo + 2,5 (07/12/2026, pedido do usuário: pegava pouco; era 1,2)
+				CatchHeight = 90, -- pega até 50 studs acima do topo de antes: quem passa voando por cima (07/12/2026; era 40)
+				Spin = 1.4,
+				SpinHeight = 26,
+				SpinRadius = 7,
+				SpinTurns = 2.5,
+				Throw = 2.0,
+				ThrowFlips = 1.5,
+				LandMinDistance = 35,
+				LandTries = 24,
+				Immune = 2,
+				PullRadius = 35, -- 07/12/2026, pedido do usuário (8 → 12 → 18 → 27 → 35)
+				-- 07/12/2026, pedido do usuário: de PullMin studs/s na borda (PullRadius) a PullMax a PullFullAt studs do
+				-- funil para dentro (era 6 → 16 só encostando)
+				PullMin = 8,
+				PullMax = 35, -- 07/12/2026, pedido do usuário: +40% (era 25)
+				PullFullAt = 10,
+				PullSwirl = 0.5,
+				-- Dano (06/12/2026, pedido do usuário): PullDamage a cada PullDamageEvery s na área de sucção; CatchDamage na hora
+				-- do arremesso (morreu = o corpo voa como boneco de pano)
+				PullDamage = 3, -- 07/12/2026, pedido do usuário (era 4)
+				PullDamageEvery = 0.5,
+				CatchDamage = 50,
+				-- Desenho: Scale × o modelo do Blender (~64 studs de altura); Rings rolos, cada um RingGrow × o de baixo,
+				-- encaixados a RingStep da altura; Sway = balanço do funil (studs no topo) a SwaySpeed; SpinSpeed = voltas/s
+				-- dos rolos de baixo (o de cima gira SpinTop × isso); Debris = pedacinhos girando em volta
+				Look = {
+					Scale = 0.75,
+					Rings = 8,
+					RingGrow = 1.2,
+					RingStep = 0.78,
+					TipLift = 6.2, -- altura do pé do 1º rolo (Blender)
+					Sway = 5,
+					SwaySpeed = 1.3,
+					SpinSpeed = 1.6,
+					SpinTop = 0.55,
+					WispSpeed = 2.4,
+					WispTransparency = 0.35,
+					Debris = 10,
+				},
+				-- Malhas do Import 3D (assets/models/Tornado/Tornado.fbx): nome → { MeshId, MeshSize }; Texture = TextureID
+				-- da paleta. Sem id = um tornado simples de esferas achatadas (até o usuário importar)
+				Texture = "rbxassetid://77419341654128" :: string?,
+				Meshes = {
+					TornadoTip = { "rbxassetid://72253868183587", Vector3.new(849.58056640625, 705, 849.58056640625) },
+					TornadoRing = {
+						"rbxassetid://139368076588459",
+						Vector3.new(1003.9239501953125, 400, 1003.9240112304688),
+					},
+					TornadoWisp = { "rbxassetid://71159797247841", Vector3.new(1328.384765625, 504, 1399.542236328125) },
+				} :: { [string]: { any } },
+				-- Tamanho no Blender de cada malha (studs; make_tornado.py build())
+				BlenderSize = {
+					TornadoTip = Vector3.new(8.496, 7.05, 8.496),
+					TornadoRing = Vector3.new(10.039, 4, 10.039),
+					TornadoWisp = Vector3.new(13.284, 5.04, 13.995),
+				} :: { [string]: Vector3 },
+			},
+			-- Chuva de meteoros (06/12/2026, pedido do usuário): começa na hora do perigo e não para mais até o fim do
+			-- evento (sai uma vez só no plano): a cada Every s, Count lugares (+GrowBy a cada leva que já caiu) sorteados da arena (sem mirar em ninguém) ganham
+			-- o círculo vermelho no topo do que tem ali (chão, telhado, pedra, pilastra; virado como a superfície) Warn s
+			-- antes de cair, um depois do outro a cada Stagger s; mata quem está a Radius do ponto (de KillBelow abaixo a
+			-- KillAbove acima). A bola vem de FromHeight acima e FromSide de lado e voa Flight s
+			Meteors = {
+				Every = 3,
+				Count = 10, -- 06/12/2026, pedido do usuário (era 5)
+				GrowBy = 10, -- cada leva que cai tem GrowBy meteoros a mais que a anterior: 10, 20, 30... (07/12/2026, pedido do usuário; era +4 a cada 10 s)
+				Warn = 1, -- círculo enche e cai em tanto (07/12/2026, pedido do usuário; era 1,25)
+				Stagger = 0.18,
+				Radius = 6,
+				KillBelow = 3,
+				KillAbove = 20, -- 08/12/2026, pedido do usuário: +10 de altura (era 10)
+				Damage = 90, -- dano de quem está no raio (07/12/2026, pedido do usuário; era 80, antes matava)
+				Flight = 0.9, -- menor que o Warn (era 1,1)
+				FromHeight = 140,
+				FromSide = 60,
+				Size = 4,
+				Color = Color3.fromRGB(255, 110, 40),
+			},
+			KillMargin = 0.3, -- pés tanto abaixo da lava = queima
+			-- Na lava: LavaDamage de Vida a cada LavaDamageEvery s (07/12/2026, pedido do usuário; era morte na hora)
+			LavaDamage = 70, -- 08/12/2026, pedido do usuário: +10 (era 60)
+			LavaDamageEvery = 0.5,
+			FallBelow = 20, -- caiu tanto abaixo do chão da arena = fora
+			-- Quem morreu assiste até o fim (06/12/2026, pedido do usuário: era uma câmera fixa longe): terceira pessoa um
+			-- pouco mais longe, de cima para baixo, atrás de um vivo (jogador ou bot); clique/toque passa para o próximo.
+			-- Distance = studs do foco (um pouco acima do corpo, FocusLift) até a câmera; Pitch = graus para baixo; Smooth e
+			-- Smooth = rapidez de seguir a posição. Sem ninguém vivo: Overview, relativa ao centro do chão
+			SpectateCamera = {
+				Distance = 32, -- 08/12/2026, pedido do usuário: +8 (era 24)
+				Pitch = 32,
+				FocusLift = 2,
+				Smooth = 8,
+				-- Giro só do jogador (08/12/2026, pedido do usuário; era YawSmooth = seguir o giro de quem assiste):
+				-- botão direito segurado, graus por pixel; Pitch preso entre MinPitch e MaxPitch; no dedo, arrastar
+				-- mais de TouchDragPixels gira (× TouchSpeedScale) e tocar sem arrastar troca de quem assiste
+				TurnSpeed = 0.35,
+				MinPitch = 5,
+				MaxPitch = 80,
+				TouchDragPixels = 12,
+				TouchSpeedScale = 1,
+				Overview = { Offset = Vector3.new(0, 200, 250), LookAt = Vector3.new(0, 0, 16) },
+			},
+			-- Velocidade e pulo na arena (como no Hexágono; sem skills de velocidade/pulo e Sandálias). Pulo duplo vale
+			-- (06/12/2026, pedido do usuário)
+			SpeedFactor = 0.936, -- 06/12/2026, pedido do usuário: +30% (era 0,72)
+			JumpFactor = 1.15,
+			-- Bots (06/12/2026, pedido do usuário; Server/Events/LavaBots): quantos entram por jogadores no evento. Sobem
+			-- sempre nos lugares mais altos pulando (com pulo duplo), têm o Taco da Lava e só batem em quem chega a
+			-- BotHitRange do meio deles (1 stud entre os corpos); não seguem ninguém
+			-- 08/12/2026 (pedido do usuário): sempre 4 até 4 jogadores, e um a menos por jogador a mais (8 = nenhum); era 3/2/1
+			Bots = { [1] = 4, [2] = 4, [3] = 4, [4] = 4, [5] = 3, [6] = 2, [7] = 1 } :: { [number]: number },
+			BotHitRange = 3,
+			BotStartDelay = { 0.2, 1.2 }, -- s depois do VAI! até começar a andar (um diferente do outro)
+			-- Lag na contagem (06/12/2026): a arena entra no mundo aos poucos, tantas peças por quadro (~7 mil = ~1 s)
+			StreamPerFrame = 120,
+			ArenaReadyBefore = 2, -- s antes do começo a arena já fica no lugar (chão e paredes prontos para o teleporte)
+			BotNav = {
+				Cell = 2, -- studs de cada célula do mapa de alturas
+				ScanTop = 200, -- raios começam tanto acima do chão (acima das paredes invisíveis, que vão até ~170: raio que nasce dentro de uma peça não a vê)
+				FrameBudget = 0.002, -- s de conta por quadro no servidor (medir e achar o caminho; 06/12/2026, era por número e travava)
+				GoalAbove = 1, -- lugar alto = tanto acima da lava Alta
+				GoalBelow = 40, -- e abaixo disso (nada de topo de parede invisível)
+				WalkStep = 0.9, -- degrau que se sobe andando
+				Step = 6.3, -- sobe isso num pulo
+				DoubleStep = 11, -- e isso com o pulo duplo
+				JumpCost = 0.5, -- células a mais por pulo (prefere andar)
+				LookAhead = 4, -- células planas que anda de uma vez
+				JumpReach = 3.2, -- pula a tanto da beira
+				DoubleJumpDelay = 0.3, -- s no ar até o segundo pulo
+				HopEvery = { 1.2, 2.6 }, -- pulinhos andando no plano
+				-- Pulo (06/12/2026, pedido do usuário): todo pulo é duplo, segurando para a frente até o ponto da queda
+				AirCells = 4, -- ponto da queda = tantas células à frente no caminho
+				LandRadius = 0.8, -- solta o direcional a tanto (studs) acima do ponto
+				-- Fuga (06/12/2026, pedido do usuário): de PanicBefore s antes de uma lava até ela descer, cada bot vai para o
+				-- ponto MAIS ALTO que alcança a até GiveUpDistance studs (nenhum = o mais perto); 2 pontos por lugar alto
+				PanicBefore = 7,
+				GiveUpDistance = 90,
+				SpotsPerPlace = 2,
+				SpotMinGap = 3, -- células entre os 2 pontos de um lugar
+				Replan = 0.6, -- s entre duas procuras de caminho do mesmo bot
+				StuckCheck = 0.7,
+				StuckStuds = 1.2,
+				-- Teto (07/12/2026, pedido do usuário): antes de pular, olha para cima; peça da arena em cima que o pulo
+				-- duplo alcança = sobe nela primeiro, pulando da beira mais perto (até ClimbSearch células)
+				ClimbSearch = 6,
+				ClimbFloorTolerance = 1.5, -- célula da beira: tanto da altura dos pés
+				ClimbTopTolerance = 1, -- célula do topo: tanto da altura dele
+				ClimbTimeout = 5, -- s tentando subir antes de desistir
+				ClimbRetry = 2, -- s até olhar de novo depois de desistir
+				-- Só vale como lugar alto o que se alcança do chão da arena (07/12/2026, pedido do usuário: ficavam embaixo do
+				-- telhadinho da varanda); chão = células a até ReachFloor studs da altura do pivô
+				ReachFloor = 1.5,
+				-- Teto fino (varanda, sacada, telhadinho): ar CoverProbe abaixo do topo e chão CoverRoom abaixo do topo =
+				-- a célula vale o chão de baixo
+				CoverProbe = 3,
+				CoverRoom = 7,
+			},
+			-- Taco (06/12/2026, pedido do usuário): o do Hexágono (taco do centro, derruba BatDownSeconds) com a recarga ×
+			-- BatCooldownFactor; só acerta quem está vivo na arena
+			BatCooldownFactor = 1.5,
+			BatDownSeconds = 0.85, -- 08/12/2026, pedido do usuário: +0,45 s (era 0,4; antes 0,6)
+			-- Caos (06/12/2026, pedido do usuário): quase não joga para cima (BatLaunchUp studs/s; o do centro sobe muito)
+			-- e empurra para a frente BatForwardFactor × a velocidade do taco do centro
+			BatLaunchUp = 12,
+			BatForwardFactor = 1.56, -- 07/12/2026, pedido do usuário: empurra 30% mais longe (era 1,2)
+			BatDamageFactor = 0.5, -- Vida tirada × a do taco do centro (40 → 20; 06/12/2026, pedido do usuário: metade)
+			BatHitboxFactor = 1.4, -- hitbox para a frente × a do taco do centro; para os lados igual (06/12/2026, pedido do usuário: +40%)
+			-- Altura da hitbox (07/12/2026, pedido do usuário: pegava muito para cima): só BatHitHeight studs no total, de
+			-- BatHitBelow abaixo da barriga de quem bate até BatHitHeight − BatHitBelow acima (era 17,6, de 5,6 abaixo a 12 acima;
+			-- 07/12/2026, pedido do usuário: +4 para baixo, 5 abaixo e 1 acima)
+			BatHitHeight = 6,
+			BatHitBelow = 5,
+			-- Prêmio (06/12/2026, pedido do usuário: igual ao do evento Arena): quem sobrevive leva o do 1º lugar da Arena
+			-- (ArenaBattleConfig.Reward: 250–700 💎 pelo maior nível + 300% do Cofre); quem morreu, de ParticipationMin
+			-- (o primeiro a morrer, = 4º da Arena) a ParticipationMax (o último, = 2º da Arena) disso pela colocação
+			-- (era 100–800 💎 e 600% do Cofre pelo nível; mortos 10% a 50%)
+			ParticipationMin = 0.1,
+			ParticipationMax = 0.4,
+			-- Tudo × PlayerMultiplier[jogadores de verdade no evento]: até 4 igual ao da Arena (+40% por jogador a mais) e,
+			-- com 8, o dobro do máximo da Arena (2,2x → 4,4x), +0,55 por jogador do 5º ao 8º
+			PlayerMultiplier = { 1, 1.4, 1.8, 2.2, 2.75, 3.3, 3.85, 4.4 } :: { number },
+			-- Textura animada da lava (folha de quadros 32x32 em pé, FrameCount quadros a Fps, em Images de FramesPerImage
+			-- quadros cada; sem id = material de lava do Roblox). Tile = studs de cada quadro no chão
+			Texture = {
+				-- assets/lava/lava_1.png e lava_2.png (folha do usuário cortada por tools/lava_arena/split_lava.py; 06/12/2026)
+				Images = { "rbxassetid://133777916492502", "rbxassetid://114835972742855" } :: { string },
+				FrameCount = 16,
+				FramesPerImage = 8,
+				Fps = 5,
+				Tile = 8,
+			},
 		},
 		-- Balão da Fortuna (15/11/2026, pedido do usuário; Server/Events/Balloon + Client/Controllers/BalloonController, caminho em
 		-- Shared/Events/BalloonPath). Evento da ilha: um balão roda a ilha e a cada BurstEvery s joga BurstBase + 1 por
@@ -7408,7 +9001,7 @@ local EventConfig = {
 			TakeBoost = 1.3, -- e corre tanto a mais (+130% desde 12/11/2026; era +90%)...
 			TakeBoostSeconds = 1.5, -- ...por este tempo
 			PlayerBats = false, -- taco dos jogadores desligado por enquanto (08/11/2026, pedido do usuário)
-			CarrierSpeed = 0.75, -- quem carrega fica 25% mais lento (jogadores e bots; 15% até 13/11/2026, 30% até 12/11/2026)
+			CarrierSpeed = 0.7, -- quem carrega fica 30% mais lento (jogadores e bots; 06/12/2026, pedido do usuário; era 25%, 15% até 13/11/2026)
 
 			-- Tentou sair com ele ou levou tacada: o ovo cai no chão (08/11/2026, pedido do usuário). Saindo, cai no último lugar
 			-- válido, DropInward studs para dentro, na direção do centro; levando tacada, ali mesmo
@@ -7698,8 +9291,16 @@ MutationConfig.EggChance = {
 
 -- Sorteia a mutação de um brainrot que sai de ovo (nil = normal). `multiplier` = rebirths
 -- (RebirthConfig.mutationMultiplier; 20/11/2026)
-function MutationConfig.rollEgg(rng: Random, multiplier: number?): string?
-	return MutationConfig.rollWith(MutationConfig.EggChance, rng, multiplier)
+-- `bonus` (26/11/2026, Pó Mutante da Máquina de Vendas) = id → chance somada DEPOIS do multiplicador
+function MutationConfig.rollEgg(rng: Random, multiplier: number?, bonus: { [string]: number }?): string?
+	if not bonus then
+		return MutationConfig.rollWith(MutationConfig.EggChance, rng, multiplier)
+	end
+	local chances = {}
+	for _, id in MutationConfig.ByRarity do
+		chances[id] = (MutationConfig.EggChance[id] or 0) * (multiplier or 1) + (bonus[id] or 0)
+	end
+	return MutationConfig.rollWith(chances, rng)
 end
 
 -- O mesmo sorteio com outra tabela de chances (id → chance; 25/11/2026: brainrot pescado, FishConfig.Brainrot)
@@ -7718,7 +9319,12 @@ end
 -- Brainrot que sai de um ovo COM mutação (ovo Dourado/Arco-íris do campo, 21/11/2026, pedido do usuário): sempre a
 -- mutação do ovo, e as mais raras que ela ainda podem sair na chance normal de todo ovo (EggChance × rebirths): ovo
 -- Dourado = 0,3% de Arco-íris; ovo Arco-íris = sempre Arco-íris
-function MutationConfig.rollMutatedEgg(eggMutation: string, rng: Random, multiplier: number?): string
+function MutationConfig.rollMutatedEgg(
+	eggMutation: string,
+	rng: Random,
+	multiplier: number?,
+	bonus: { [string]: number }? -- chance somada (Pó Mutante; 26/11/2026)
+): string
 	local own = MutationConfig.get(eggMutation)
 	if not own then
 		return eggMutation
@@ -7727,7 +9333,8 @@ function MutationConfig.rollMutatedEgg(eggMutation: string, rng: Random, multipl
 		local mutation = MutationConfig.Mutations[id]
 		if
 			mutation.Order > own.Order
-			and rng:NextNumber() < (MutationConfig.EggChance[id] or 0) * (multiplier or 1)
+			and rng:NextNumber()
+				< (MutationConfig.EggChance[id] or 0) * (multiplier or 1) + ((bonus or {})[id] or 0)
 		then
 			return id
 		end
@@ -7737,6 +9344,16 @@ end
 
 function MutationConfig.get(id: any): any?
 	return if type(id) == "string" then MutationConfig.Mutations[id] else nil
+end
+
+-- " ✨"/" 🌈" depois do nome nas lutas e tabelas (08/12/2026: era sempre ✨, até no Arco-íris); sem mutação = ""
+function MutationConfig.suffix(id: any): string
+	local mutation = MutationConfig.get(id)
+	if not mutation then
+		return ""
+	end
+	local emoji = mutation.EggLook and mutation.EggLook.Emoji
+	return " " .. (emoji or "✨")
 end
 
 -- Mutação do brainrot (dados salvos), ou nil
@@ -7778,7 +9395,6 @@ SOURCES["src/shared/Config/RarityConfig.luau"] = [=[
 	(Shared/Util/RarityPaint + Client/Controllers/RainbowController).
 
 	StatMultiplier: sem uso desde 05/11/2026 (a raridade já está nos stats base da espécie).
-	SellValue: moedas ao vender no nível 1 (sobe 10% por nível, ver BrainrotConfig).
 	Income: moedas por segundo que o brainrot rende exposto no terreno (vão para o Cofre).
 ]]
 
@@ -7788,7 +9404,6 @@ export type Rarity = {
 	Order: number, -- 1 = Comum ... 7 = Prismático
 	Color: Color3,
 	StatMultiplier: number,
-	SellValue: number,
 	Income: number,
 	Rainbow: boolean?, -- Prismático: cor em arco-íris nas telas e no mundo
 }
@@ -7800,7 +9415,6 @@ local LIST: { Rarity } = {
 		Order = 1,
 		Color = Color3.fromRGB(170, 170, 170),
 		StatMultiplier = 1,
-		SellValue = 10,
 		Income = 1,
 	},
 	{
@@ -7809,7 +9423,6 @@ local LIST: { Rarity } = {
 		Order = 2,
 		Color = Color3.fromRGB(80, 200, 90),
 		StatMultiplier = 1.3,
-		SellValue = 30,
 		Income = 3,
 	},
 	{
@@ -7818,7 +9431,6 @@ local LIST: { Rarity } = {
 		Order = 3,
 		Color = Color3.fromRGB(60, 140, 255),
 		StatMultiplier = 1.7,
-		SellValue = 90,
 		Income = 6,
 	},
 	{
@@ -7827,7 +9439,6 @@ local LIST: { Rarity } = {
 		Order = 4,
 		Color = Color3.fromRGB(170, 80, 230),
 		StatMultiplier = 2.2,
-		SellValue = 300,
 		Income = 15,
 	},
 	{
@@ -7836,7 +9447,6 @@ local LIST: { Rarity } = {
 		Order = 5,
 		Color = Color3.fromRGB(255, 170, 30),
 		StatMultiplier = 3,
-		SellValue = 1200,
 		Income = 40,
 	},
 	{
@@ -7845,7 +9455,6 @@ local LIST: { Rarity } = {
 		Order = 6,
 		Color = Color3.fromRGB(255, 60, 90),
 		StatMultiplier = 4,
-		SellValue = 5000,
 		Income = 100,
 	},
 	{
@@ -7856,7 +9465,6 @@ local LIST: { Rarity } = {
 		Color = Color3.fromRGB(255, 120, 230),
 		Rainbow = true,
 		StatMultiplier = 5.5,
-		SellValue = 25000,
 		Income = 250,
 	},
 }
@@ -7936,7 +9544,11 @@ local SizeConfig = {
 	Max = 400,
 	-- Só dos NPCs (24/11/2026, pedido do usuário: chefes da Torre com 500%). Nenhum brainrot de jogador passa do Max (todo
 	-- tamanho salvo passa pelo clamp); as contas de stats, modelo e nome aceitam até NpcMax, com o nome NpcName acima do Max
-	NpcMax = 500,
+	-- 05/12/2026: sem teto de verdade (era 500): os chefes do Abismo passam de 500% (+20% a cada chefe depois do andar
+	-- 200, AbyssConfig.SizePerBoss)
+	NpcMax = 100000,
+	-- Na luta o modelo para de crescer neste tamanho (só visual; os chefes do Abismo com 600%+ cobririam o palco)
+	BattleVisualMax = 500,
 	NpcName = "Colossal",
 	StatBonusAtMax = 2, -- +200% nos stats (e nas moedas/s) com o tamanho máximo (200% de tamanho = +100%, como antes)
 	-- nas lutas o modelo cresce um sexto do tamanho (só visual; 13/11/2026 um quinto, 14/11/2026 um sexto: pedido do
@@ -8073,7 +9685,7 @@ function SizeConfig.battleBarHeight(size: any, modelHeight: number): number
 end
 
 function SizeConfig.battleModelScale(size: any): number
-	return 1 + anySize(size) * SizeConfig.BattleVisualShare / 100
+	return 1 + math.min(anySize(size), SizeConfig.BattleVisualMax) * SizeConfig.BattleVisualShare / 100
 end
 
 function SizeConfig.eggScale(size: any): number
@@ -8155,6 +9767,25 @@ function SizeConfig.rollEven(rng: Random, minimum: number?): number
 	return rng:NextInteger(floor, SizeConfig.Max)
 end
 
+-- Faixas com peso (06/12/2026, Lixeira): sorteia a faixa pelo Weight e um inteiro de From a To dentro dela, com a
+-- mesma chance
+function SizeConfig.rollWeighted(rng: Random, bands: { { From: number, To: number, Weight: number } }): number
+	local total = 0
+	for _, band in bands do
+		total += band.Weight
+	end
+	local pick = rng:NextNumber() * total
+	local chosen = bands[#bands]
+	for _, band in bands do
+		if pick < band.Weight then
+			chosen = band
+			break
+		end
+		pick -= band.Weight
+	end
+	return SizeConfig.clamp(rng:NextInteger(chosen.From, chosen.To))
+end
+
 return SizeConfig
 ]=]
 SOURCES["src/shared/Config/SpeciesConfig.luau"] = [=[
@@ -8190,6 +9821,9 @@ export type PatternStep = {
 	-- Agarra (Glorbo, 13/11/2026): acertou e o alvo ficou de pé → arrasta ele na boca até o próprio lugar e cada aliado
 	-- vivo faz o ataque normal do turno nele (com as habilidades que saírem); depois solta. Só na luta por turnos (Torre, Chefão, PvP); na Arena e na briga fica só o golpe
 	Grab: boolean?,
+	-- Com até SoloFinish aliados vivos no fim da mordida, quem mordeu dá um ataque básico no alvo antes de soltar
+	-- (Glorbo, 28/11/2026)
+	SoloFinish: number?,
 }
 
 export type Effect = {
@@ -8202,6 +9836,7 @@ export type Effect = {
 	AtStart: boolean?, -- Debuff: vale para todos os inimigos no início da luta
 	Before: boolean?, -- ExtraAttack: antes do ataque principal
 	AllTargets: boolean?, -- ExtraAttack: acerta todos os inimigos
+	Falloff: number?, -- ExtraAttack com AllTargets: cada alvo além do primeiro leva essa fração a menos que o anterior
 	Fx: string?, -- ExtraAttack: animação especial na luta (ver BattleController)
 	Pattern: { PatternStep }?,
 	Repeat: boolean?,
@@ -8222,7 +9857,7 @@ export type Effect = {
 	Fury: number?, -- Revive: +Ataque ao voltar
 	Recharges: number?, -- FirstDodge: quantas vezes um crítico recarrega a esquiva na mesma luta
 	Limit: number?, -- DodgeRiposte: revides por luta (16/11/2026)
-	SuperBossShare: number?, -- DodgeRiposte: fração do dano do revide contra Super chefe (18/11/2026)
+	SuperBossShare: number?, -- DodgeRiposte/Poison: fração do dano do revide/veneno contra Super chefe (18/11/2026)
 	ArenaFreeze: number?, -- DodgeRiposte: na Arena, segundos em que quem levou o revide fica congelado (18/11/2026)
 	StunTurns: number?, -- DodgeRiposte/FirstHitGuard: turnos de atordoamento em quem levou o revide
 	OwnMaxHp: boolean?, -- TeamShield/TeamShieldEvery: escudo pela Vida máxima de CADA aliado (sem isto: a de quem usa)
@@ -8234,14 +9869,18 @@ export type Effect = {
 	StarAdd: { [string]: number }?,
 	NoShieldMultiplier: number?, -- ShieldHunter: dano em quem está sem escudo
 	ShieldMultiplier: number?, -- ShieldHunter: dano em quem tem escudo
-	-- Bubble (Bolha, 26/11/2026): prende o primeiro inimigo numa bolha (atordoado até levar um golpe) no 1º ataque
-	-- (FirstAttack) e a cada EveryHitsTaken golpes levados; PopBonus = fração do dano do golpe que estoura, a mais, em
-	-- dano verdadeiro (cresce com as estrelas)
-	FirstAttack: boolean?,
-	EveryHitsTaken: number?,
+	-- Bubble (Bolha, 26/11/2026): prende o primeiro inimigo numa bolha (atordoado até levar um golpe); PopBonus = fração
+	-- do dano do golpe que estoura, a mais, em dano verdadeiro (cresce com as estrelas). Desde 29/11/2026 sai pelas
+	-- cargas, igual à Mordida Suculenta (Need abaixo): começa com StartCharges, cada golpe levado dá uma, com Need o
+	-- próximo ataque é a bolha e gasta todas
+	StartCharges: number?,
 	PopBonus: number?,
 	-- Arena: a bolha dura ArenaSeconds e só estoura no fim, com PopBonus × todo o dano levado dentro dela (26/11/2026)
 	ArenaSeconds: number?,
+	-- HitCharge (Mordida Suculenta do Glorbo, 28/11/2026): cada golpe levado dá uma carga, até Need; com Need, o próximo
+	-- ataque é o Step (um passo do AttackPattern) e gasta todas. Evento "Charges" = bolinhas em cima do nome na luta
+	Need: number?,
+	Step: PatternStep?,
 }
 
 export type Species = {
@@ -8453,8 +10092,9 @@ local LIST: { Species } = {
 		Passive = {
 			Name = "Apito do Sahur",
 			-- 13/11/2026: o texto antigo ("a cada 5 ataques") escondia que o 1º ataque já apita
-			Description = "No 1º ataque e depois a cada {1.Pattern#}, apita e atordoa o alvo: ele perde o próximo turno.",
-			ArenaDescription = "No 1º ataque e depois a cada {1.Pattern#}, apita e atordoa o alvo por {1.Pattern.1.StunTurns:s}.",
+			-- 30/11/2026 (pedido do usuário): texto em cargas, igual ao Glorbo (bolinhas embaixo da barra; Shared/Brainrot/ChargeRules)
+			Description = "Começa o combate com {chargesStart} cargas.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será um apito que atordoa o alvo: ele perde o próximo turno.",
+			ArenaDescription = "Começa o combate com {chargesStart} cargas.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será um apito que atordoa o alvo por {1.Pattern.1.StunTurns:s}.",
 			Fx = "Whistle",
 			Effects = {
 				{ Type = "AttackPattern", Repeat = true, Pattern = { { StunTurns = 1 }, {}, {}, {}, {} } },
@@ -8545,8 +10185,9 @@ local LIST: { Species } = {
 		Growth = { Hp = 4.7, Atk = 4.9, Spd = 2.5 },
 		Passive = {
 			Name = "Onda",
-			Description = "No 1º ataque e depois a cada {1.Every} ataques, em vez de bater, solta uma onda que acerta TODOS os inimigos com {1.Multiplier} do seu ataque.",
-			ArenaDescription = "No 1º ataque e depois a cada {1.Every}, em vez de bater, solta uma onda em todos os inimigos perto com {1.Multiplier} do seu ataque.",
+			-- 30/11/2026 (pedido do usuário): texto em cargas, igual ao Glorbo (bolinhas embaixo da barra; Shared/Brainrot/ChargeRules)
+			Description = "Começa o combate com {chargesStart} cargas.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma onda que acerta TODOS os inimigos com {1.Multiplier} do seu ataque.",
+			ArenaDescription = "Começa o combate com {chargesStart} cargas.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma onda em todos os inimigos perto com {1.Multiplier} do seu ataque.",
 			Effects = {
 				-- 13/11/2026 (pedido do usuário): era 15% de chance e 0.6x; depois 1x, agora 0.5x
 				{ Type = "ExtraAttack", Every = 3, Multiplier = 0.5, AllTargets = true, Fx = "Wave" },
@@ -8634,7 +10275,7 @@ local LIST: { Species } = {
 		Rarity = "Mythic",
 		Role = "Tank",
 		Description = "Capivara que mora dentro de um coco e não sai de lá nem para resolver os próprios problemas.",
-		Base = { Hp = 1700, Atk = 80, Spd = 100 },
+		Base = { Hp = 2000, Atk = 80, Spd = 100 }, -- Vida 1700 → 2000 (02/12/2026, pedido do usuário)
 		Growth = { Hp = 9.9, Atk = 5.6, Spd = 1.4 },
 		-- 19/11/2026 (pedido do usuário, modelo novo dele): a cada 4º turno se enfia no coco por 2 turnos, sem atacar, com
 		-- 60% de redução de dano e 20% de espinhos (BattleEngine shellTurn; a redução cresce com as estrelas até o teto
@@ -8642,10 +10283,13 @@ local LIST: { Species } = {
 		Passive = {
 			Name = "Casca de Coco",
 			-- 19/11/2026 (mais tarde, pedido do usuário): entra depois de Every golpes dados OU levados (era a cada 4º turno)
-			Description = "Depois de {1.Every} golpes, dados ou levados, se enfia no coco até levar {1.Turns} ataques: recebe {1.Percent} menos dano e devolve {1.Thorns} do dano, mas não ataca.",
+			-- 30/11/2026 (pedido do usuário): texto em cargas, igual ao Glorbo (bolinhas embaixo da barra; Shared/Brainrot/ChargeRules)
+			-- 08/12/2026 (pedido do usuário): sem espinhos (eram Thorns 0.2); ganha Shield da Vida máxima como escudo e só sai
+			-- do coco quando o escudo quebra, no fim do turno em que quebrou (era depois de Turns ataques levados)
+			Description = "Ao atacar ou ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom {charges} cargas, se enfia no coco na hora e ganha {1.Shield} da Vida máxima como escudo: recebe {1.Percent} menos dano, mas não ataca.\n\nSai do coco quando o escudo quebra.",
 			Fx = "CocoShell",
 			Effects = {
-				{ Type = "CocoShell", Every = 3, Turns = 2, Percent = 0.3, Thorns = 0.2 }, -- Every 3 desde 19/11/2026 (era 2); Turns = ataques levados para sair; Percent 0.3 (era 0.6) (19/11/2026)
+				{ Type = "CocoShell", Every = 3, Percent = 0.4, Shield = 0.02 }, -- Shield 0.02 desde 08/12/2026 (era 0.06, depois 0.035 e 0.04) -- Every 3 desde 19/11/2026 (era 2); Percent 0.4 desde 04/12/2026 (era 0.3; antes 0.6)
 			},
 		},
 		Shout = "Burbaloni luliloli!",
@@ -8745,8 +10389,9 @@ local LIST: { Species } = {
 		Growth = { Hp = 6.2, Atk = 13.9, Spd = 6.9 },
 		Passive = {
 			Name = "Rajada",
-			Description = "A cada 2 ataques, o próximo é uma rajada de {1.Pattern.3.Hits} balas no inimigo da frente, cada uma com {1.Pattern.3.Multiplier} do seu ataque.",
-			ArenaDescription = "A cada 2 golpes, o próximo é uma rajada de {1.Pattern.3.Hits} balas no alvo, cada uma com {1.Pattern.3.Multiplier} do seu ataque.",
+			-- 30/11/2026 (pedido do usuário): texto em cargas, igual ao Glorbo (bolinhas embaixo da barra; Shared/Brainrot/ChargeRules)
+			Description = "Ao atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma rajada de {1.Pattern.3.Hits} balas no inimigo da frente, cada uma com {1.Pattern.3.Multiplier} do seu ataque.",
+			ArenaDescription = "Ao atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma rajada de {1.Pattern.3.Hits} balas no alvo, cada uma com {1.Pattern.3.Multiplier} do seu ataque.",
 			Fx = "Burst",
 			Effects = {
 				-- 2 ataques normais e o 3º é a rajada: 5 balas de 0,4x (se o da frente cair, as balas seguem no próximo)
@@ -8838,16 +10483,20 @@ local LIST: { Species } = {
 		Base = { Hp = 1052, Atk = 125, Spd = 83 },
 		Growth = { Hp = 13.4, Atk = 13, Spd = 4 },
 		-- 13/11/2026 (pedido do usuário): era roubo de vida de 25%. Agora o 3º ataque é uma mordida que agarra o alvo
+		-- 28/11/2026 (pedido do usuário): a mordida sai pelas cargas (HitCharge): cada ataque levado (básico ou habilidade)
+		-- dá uma carga; com 3, o próximo ataque dele é a mordida e gasta as 3 (era a cada 3 ataques dele, AttackPattern)
 		Passive = {
 			Name = "Mordida Suculenta",
-			Description = "A cada {1.Pattern#} ataques, morde com {1.Pattern.3.Multiplier} do seu ataque, atordoa por {1.Pattern.3.StunTurns} turno e puxa o alvo para o time: cada aliado dá um ataque nele.",
-			ArenaDescription = "A cada {1.Pattern#} ataques, morde com {1.Pattern.3.Multiplier} do seu ataque e atordoa por {1.Pattern.3.StunTurns:s}.",
+			-- 30/11/2026 (pedido do usuário): texto em cargas, igual ao Glorbo (bolinhas embaixo da barra; Shared/Brainrot/ChargeRules)
+			Description = "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma mordida com {1.Step.Multiplier} do seu ataque, que atordoa o alvo por {1.Step.StunTurns} turno e puxa ele para o seu time: cada aliado dá um ataque nele.\n\nSe ao morder tiver {1.Step.SoloFinish} aliado vivo ou nenhum, ele solta o alvo e dá um ataque básico nele.",
+			ArenaDescription = "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma mordida com {1.Step.Multiplier} do seu ataque, que atordoa o alvo por {1.Step.StunTurns:s}.",
 			Fx = "Chomp",
 			Effects = {
+				-- SoloFinish 1 (28/11/2026, pedido do usuário): com 1 aliado vivo ou nenhum, ele dá um ataque básico no fim
 				{
-					Type = "AttackPattern",
-					Repeat = true,
-					Pattern = { {}, {}, { Multiplier = 0.75, StunTurns = 1, Grab = true } },
+					Type = "HitCharge",
+					Need = 3,
+					Step = { Multiplier = 0.75, StunTurns = 1, Grab = true, SoloFinish = 1 },
 				},
 			},
 		},
@@ -8864,7 +10513,8 @@ local LIST: { Species } = {
 		-- 14/11/2026 (pedido do usuário): cura 30% da Vida a cada 3 ataques dele (era esquiva de 20% + 25% no golpe seguinte)
 		Passive = {
 			Name = "Nadadeiras Rápidas",
-			Description = "Cura {1.Percent} da Vida a cada {1.Every} ataques.",
+			-- 30/11/2026 (pedido do usuário): texto em cargas, igual ao Glorbo (bolinhas embaixo da barra; Shared/Brainrot/ChargeRules)
+			Description = "Ao atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque também cura {1.Percent} da Vida.",
 			Fx = "FishHeal",
 			Effects = {
 				{ Type = "HealEveryHits", Percent = 0.3, Every = 3, Dealt = true },
@@ -8878,7 +10528,7 @@ local LIST: { Species } = {
 		Rarity = "Secret", -- só no Ovo da Natureza (chefão do Coliseu)
 		Role = "Tank",
 		Description = "Macaco-árvore narigudo de pés gigantes, com um chapéu dourado onde o sapinho Slim se esconde.",
-		Base = { Hp = 2840, Atk = 160, Spd = 120 }, -- Ataque 210 → 160 em 15/11/2026 (pedido do usuário)
+		Base = { Hp = 2350, Atk = 160, Spd = 120 }, -- Ataque 210 → 160 em 15/11/2026; Vida 2840 → 2350 em 02/12/2026 (pedidos do usuário)
 		Growth = { Hp = 35.4, Atk = 20.8, Spd = 5 },
 		Passive = {
 			Name = "Raízes Fundas",
@@ -8908,23 +10558,64 @@ local LIST: { Species } = {
 		Growth = { Hp = 35.4, Atk = 20.8, Spd = 5 },
 		Passive = {
 			Name = "Bolha",
-			Description = "No 1º ataque, em vez de bater, e a cada {1.EveryHitsTaken} golpes que levar, prende o primeiro inimigo numa bolha com {1.Multiplier} do seu ataque: ele fica atordoado até ser atacado. O golpe que estourar a bolha causa mais {1.PopBonus} do dano dele em dano verdadeiro. Bolha em quem já está numa bolha estoura a antiga.",
+			-- 29/11/2026 (pedido do usuário): pelas cargas, igual ao Glorbo (era no 1º ataque e a cada 4 golpes levados)
+			-- 30/11/2026 (pedido do usuário): texto em cargas, igual ao Glorbo (bolinhas embaixo da barra; Shared/Brainrot/ChargeRules)
+			Description = "Começa o combate com {chargesStart} cargas.\n\nAo ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma habilidade que prende o primeiro inimigo numa bolha com {1.Multiplier} do seu ataque: ele fica atordoado até ser atacado. O golpe que estourar a bolha causa mais {1.PopBonus} do dano dele em dano verdadeiro. Bolha em quem já está numa bolha estoura a antiga.",
 			-- Arena (26/11/2026, pedido do usuário): atordoa por ArenaSeconds e só estoura no fim, com PopBonus de TODO o
 			-- dano que ele levou dentro da bolha
-			ArenaDescription = "No 1º ataque, em vez de bater, e a cada {1.EveryHitsTaken} golpes que levar, prende o primeiro inimigo numa bolha com {1.Multiplier} do seu ataque por {1.ArenaSeconds} s: ele fica atordoado. No fim a bolha estoura e causa mais {1.PopBonus} de todo o dano que ele levou dentro dela, em dano verdadeiro. Bolha em quem já está numa bolha estoura a antiga na hora.",
+			ArenaDescription = "Começa o combate com {chargesStart} cargas.\n\nAo ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma habilidade que prende o primeiro inimigo numa bolha com {1.Multiplier} do seu ataque por {1.ArenaSeconds} s: ele fica atordoado. No fim a bolha estoura e causa mais {1.PopBonus} de todo o dano que ele levou dentro dela, em dano verdadeiro. Bolha em quem já está numa bolha estoura a antiga na hora.",
 			Fx = "Bubble",
 			Effects = {
 				{
 					Type = "Bubble",
-					FirstAttack = true,
+					StartCharges = 4,
+					Need = 4,
 					Multiplier = 1,
-					EveryHitsTaken = 4,
 					PopBonus = 0.4, -- 26/11/2026: era 0.2 (a bolha agora vai em quem já está preso, pedido do usuário)
 					ArenaSeconds = 5,
 				},
 			},
 		},
 		Shout = "Prr prr aquapim!",
+	},
+	-- Modelo nosso (06/12/2026, pedido do usuário; tools/modelgen/species/extra.py): gambá dentro da panela. Prismático
+	-- fora dos ovos por enquanto (EggConfig.NeverInEggs); stats provisórios. Habilidade e Veneno: notas/Brainrots e ovos.md
+	{
+		Id = "PaPaPimPaPaPum",
+		Name = "Pa Pa Pim Pa Pa Pum",
+		Rarity = "Secret",
+		Role = "Fighter",
+		Description = "Gambá que mora dentro de uma panela de sopa estragada e bate na tampa com a colher no ritmo do nome.",
+		Base = { Hp = 2500, Atk = 190, Spd = 100 }, -- 08/12/2026 (pedido do usuário): era Vida 2300, Ataque 200, Velocidade 135 (Vida 2100 antes de 06/12)
+		Growth = { Hp = 30, Atk = 22, Spd = 6 },
+		Passive = {
+			Name = "Cheiro de problema",
+			-- <i>...</i> = explicação em itálico e noutra cor (Client/UI/PassiveLabel)
+			Description = "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando {2.Pattern.3.Multiplier} do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa um terço do dano.\n\n<i>Veneno: o alvo sofre {1.Percent} da Vida máxima por turno como dano verdadeiro, podendo acumular até {1.MaxStacks} vezes.</i>",
+			ArenaDescription = "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando {2.Pattern.3.Multiplier} do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa um terço do dano.\n\n<i>Veneno: o alvo sofre {1.Percent} da Vida máxima a cada {turn} como dano verdadeiro, podendo acumular até {1.MaxStacks} vezes.</i>",
+			Fx = "Gororoba",
+			Effects = {
+				-- Percent por acúmulo, não cresce com estrelas (só a gororoba cresce); até o fim da luta
+				-- SuperBossShare (06/12/2026, pedido do usuário): metade do dano do veneno em Super chefe; um terço desde 07/12/2026
+				-- Percent 4% → 3% da Vida máxima por acúmulo em 06/12/2026 (pedido do usuário)
+				-- OnHurt só com ataque básico desde 07/12/2026 (pedido do usuário; golpe de habilidade não envenena quem bateu)
+				-- Percent 3% → 2,5% em 08/12/2026 (pedido do usuário)
+				{
+					Type = "Poison",
+					Percent = 0.025,
+					MaxStacks = 5,
+					OnHit = true,
+					OnHurt = true,
+					SuperBossShare = 1 / 3,
+				},
+				{
+					Type = "AttackPattern",
+					Pattern = { {}, {}, { Multiplier = 2.5, Fx = "Gororoba" } },
+					Repeat = true,
+				},
+			},
+		},
+		Shout = "Pa pa pim, pa pa pum!",
 	},
 	{
 		Id = "LiriliLarila",
@@ -8936,8 +10627,9 @@ local LIST: { Species } = {
 		Growth = { Hp = 13.6, Atk = 12.5, Spd = 4.2 },
 		Passive = {
 			Name = "Za Warudo",
-			Description = "No 1º ataque e depois a cada {1.Every}, em vez de bater, para o tempo e dá {1.Actions} golpes de {1.Multiplier} do seu ataque em TODOS os inimigos.",
-			ArenaDescription = "No 1º ataque e depois a cada {1.Every}, em vez de bater, para o tempo e dá {1.Actions} golpes de {1.Multiplier} do seu ataque em TODOS os inimigos da Arena.",
+			-- 30/11/2026 (pedido do usuário): texto em cargas, igual ao Glorbo (bolinhas embaixo da barra; Shared/Brainrot/ChargeRules)
+			Description = "Começa o combate com {chargesStart} cargas.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será o Za Warudo: para o tempo e dá {1.Actions} golpes de {1.Multiplier} do seu ataque em TODOS os inimigos.",
+			ArenaDescription = "Começa o combate com {chargesStart} cargas.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será o Za Warudo: para o tempo e dá {1.Actions} golpes de {1.Multiplier} do seu ataque em TODOS os inimigos da Arena.",
 			Fx = "TimeStop",
 			Effects = {
 				-- 13/11/2026 (pedido do usuário): era 2 golpes de 0.75x num alvo só
@@ -8970,13 +10662,14 @@ local LIST: { Species } = {
 		Rarity = "Mythic", -- 06/11/2026 (pedido do usuário): era Lendário
 		Role = "Tank",
 		Description = "Sapo de corpo de pneu e pernas humanas que encara todo mundo sem mudar a cara.",
-		Base = { Hp = 1680, Atk = 90, Spd = 170 },
+		Base = { Hp = 1850, Atk = 90, Spd = 170 }, -- Vida 1680 → 1850 (02/12/2026, pedido do usuário)
 		Growth = { Hp = 16.9, Atk = 10.1, Spd = 2.5 },
 		-- Modelo e habilidade do usuário (05/11/2026): vira pneu (animação "power_in") e atropela todos
 		Passive = {
 			Name = "Pneu Atropelador",
-			Description = "No 1º ataque e depois a cada {1.Pattern#}, vira um pneu e atropela TODOS os inimigos: {1.Pattern.1.Multiplier} do seu ataque em cada um e −{1.Pattern.1.Debuff.Percent} de Velocidade por {1.Pattern.1.Debuff.Turns} turnos.",
-			ArenaDescription = "No 1º ataque e depois a cada {1.Pattern#}, atropela todos os inimigos perto: {1.Pattern.1.Multiplier} do seu ataque e −{1.Pattern.1.Debuff.Percent} de Velocidade por {1.Pattern.1.Debuff.Turns:s}.",
+			-- 30/11/2026 (pedido do usuário): texto em cargas, igual ao Glorbo (bolinhas embaixo da barra; Shared/Brainrot/ChargeRules)
+			Description = "Começa o combate com {chargesStart} cargas.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será virar um pneu e atropelar TODOS os inimigos: {1.Pattern.1.Multiplier} do seu ataque em cada um e −{1.Pattern.1.Debuff.Percent} de Velocidade por {1.Pattern.1.Debuff.Turns} turnos.",
+			ArenaDescription = "Começa o combate com {chargesStart} cargas.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será atropelar todos os inimigos perto: {1.Pattern.1.Multiplier} do seu ataque e −{1.Pattern.1.Debuff.Percent} de Velocidade por {1.Pattern.1.Debuff.Turns:s}.",
 			Fx = "TireRoll",
 			Effects = {
 				{
@@ -9008,7 +10701,8 @@ local LIST: { Species } = {
 		Growth = { Hp = 13.4, Atk = 12.2, Spd = 4.3 },
 		Passive = {
 			Name = "Pulo na Cabeça",
-			Description = "A cada {1.Pattern#}º ataque, pula {1.Pattern.3.Hits} vezes na cabeça do alvo, com {1.Pattern.3.Multiplier} do seu ataque cada.",
+			-- 30/11/2026 (pedido do usuário): texto em cargas, igual ao Glorbo (bolinhas embaixo da barra; Shared/Brainrot/ChargeRules)
+			Description = "Ao atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será pular {1.Pattern.3.Hits} vezes na cabeça do alvo, com {1.Pattern.3.Multiplier} do seu ataque cada.",
 			Effects = {
 				-- 13/11/2026 (pedido do usuário): no lugar da casca de banana (Trap 20%)
 				{
@@ -9031,7 +10725,8 @@ local LIST: { Species } = {
 		Passive = {
 			Name = "Pirueta",
 			-- 13/11/2026 (pedido do usuário): era 25% de esquiva com revide de 0.5x e +30% no próximo golpe
-			Description = "Depois de levar dano, o próximo ataque dela dá {1.Multiplier} do seu ataque (e ainda pode ser crítico).",
+			-- 30/11/2026 (pedido do usuário): texto em cargas, igual ao Glorbo (bolinhas embaixo da barra; Shared/Brainrot/ChargeRules)
+			Description = "Ao levar dano, recebe uma carga.\n\nCom {charges} carga, o seu próximo ataque dá {1.Multiplier} do seu ataque e ainda pode ser crítico.",
 			Fx = "Pirouette",
 			Effects = {
 				{ Type = "HurtCharge", Multiplier = 2.75 }, -- 17/11/2026 (pedido do usuário): era 2x
@@ -9091,7 +10786,8 @@ local LIST: { Species } = {
 			Name = "Câmara Fria",
 			-- 06/11/2026 (pedido do usuário): escudo pela Vida máxima de cada um; a cura virou mais escudo
 			-- 17/11/2026 (pedido do usuário): escudo pela Vida máxima DO FRIGO (sem OwnMaxHp); era 12% e 8% pela de cada um
-			Description = "No começo da luta, dá a todo o time um escudo de {1.Percent} da Vida máxima do Frigo. A cada {2.Every} ataques, mais {2.Percent} da Vida máxima dele de escudo para o time.",
+			-- 30/11/2026 (pedido do usuário): texto em cargas, igual ao Glorbo (bolinhas embaixo da barra; Shared/Brainrot/ChargeRules)
+			Description = "No começo da luta, dá a todo o time um escudo de {1.Percent} da Vida máxima do Frigo.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque também dá ao time mais {2.Percent} da Vida máxima dele de escudo.",
 			Effects = {
 				{ Type = "TeamShield", Percent = 0.08 },
 				{ Type = "TeamShieldEvery", Percent = 0.1, Every = 3 },
@@ -9109,13 +10805,15 @@ local LIST: { Species } = {
 		Growth = { Hp = 19.3, Atk = 21.2, Spd = 10.3 },
 		Passive = {
 			Name = "Surfe Tralalá",
-			Description = "{1.Chance} de chance de surfar em uma onda antes de atacar, acertando TODOS os inimigos com {1.Multiplier} do seu ataque.",
-			ArenaDescription = "{1.Chance} de chance de surfar antes de bater, acertando todos os inimigos perto com {1.Multiplier} do seu ataque.",
+			-- 26/11/2026 (pedido do usuário): 1º alvo 1.5x, cada um a mais 40% a menos que o anterior (0.9x, 0.54x...)
+			Description = "{1.Chance} de chance de surfar em uma onda antes de atacar, acertando TODOS os inimigos: o primeiro leva {1.Multiplier} do seu ataque e cada um a mais leva {1.Falloff} a menos que o anterior.",
+			ArenaDescription = "{1.Chance} de chance de surfar antes de bater, acertando todos os inimigos perto: o primeiro leva {1.Multiplier} do seu ataque e cada um a mais leva {1.Falloff} a menos que o anterior.",
 			Effects = {
 				{
 					Type = "ExtraAttack",
 					Chance = 0.3, -- 19/11/2026 (pedido do usuário): era 0.35
-					Multiplier = 1.25, -- 19/11/2026 (pedido do usuário): era 1.5 (antes 0.7)
+					Multiplier = 1.5, -- 26/11/2026 (pedido do usuário): era 1.25 em todos (antes 1.5, antes 0.7)
+					Falloff = 0.4, -- 26/11/2026 (pedido do usuário): cada alvo a mais leva 40% a menos que o anterior
 					Before = true,
 					AllTargets = true,
 					Fx = "Wave",
@@ -9135,14 +10833,18 @@ local LIST: { Species } = {
 		Growth = { Hp = 18.9, Atk = 29.3, Spd = 7.8 },
 		Passive = {
 			Name = "Tung! Tung! Tung!",
-			Description = "A cada {1.Pattern#}º ataque, {1.Pattern.3.Hits} pancadas no alvo; a última dá {1.Pattern.3.FinalMultiplier} do seu ataque.",
+			-- 30/11/2026 (pedido do usuário): texto em cargas, igual ao Glorbo (bolinhas embaixo da barra; Shared/Brainrot/ChargeRules)
+			Description = "Ao atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será {1.Pattern.3.Hits} pancadas no alvo; a última dá {1.Pattern.3.FinalMultiplier} do seu ataque.\n\nTodo golpe destrói {2.Percent} do escudo máximo do alvo antes do dano.",
 			Effects = {
 				{
 					Type = "AttackPattern",
-					-- 06/11/2026: última pancada 3x (era 2.5x); 20/11/2026 (pedido do usuário): 3.5x
-					Pattern = { {}, {}, { Hits = 3, SameTarget = true, FinalMultiplier = 3.5, Fx = "Tung" } },
+					-- 06/11/2026: última pancada 3x (era 2.5x); 20/11/2026 (pedido do usuário): 3.5x; 08/12/2026 (pedido do usuário): 2.75x
+					Pattern = { {}, {}, { Hits = 3, SameTarget = true, FinalMultiplier = 2.75, Fx = "Tung" } },
 					Repeat = true,
 				},
+				-- Quebra-escudo (08/12/2026, pedido do usuário): todo golpe tira Percent do MAIOR escudo que o alvo já teve,
+				-- antes do dano; cresce com as estrelas (PassivePower)
+				{ Type = "ShieldBreak", Percent = 0.15 },
 			},
 		},
 		Shout = "Tung tung tung... SAHUR!",
@@ -9157,8 +10859,9 @@ local LIST: { Species } = {
 		Growth = { Hp = 33, Atk = 18.9, Spd = 4.3 },
 		Passive = {
 			Name = "NUKE",
-			Description = "No 1º ataque e depois a cada {1.Every}, em vez de bater, solta uma NUKE em TODOS os inimigos com {1.Multiplier} do seu ataque.",
-			ArenaDescription = "No 1º ataque e depois a cada {1.Every}, em vez de bater, NUKE em todos os inimigos da Arena com {1.Multiplier} do seu ataque.",
+			-- 30/11/2026 (pedido do usuário): texto em cargas, igual ao Glorbo (bolinhas embaixo da barra; Shared/Brainrot/ChargeRules)
+			Description = "Começa o combate com {chargesStart} cargas.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma NUKE em TODOS os inimigos com {1.Multiplier} do seu ataque.",
+			ArenaDescription = "Começa o combate com {chargesStart} cargas.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma NUKE em todos os inimigos da Arena com {1.Multiplier} do seu ataque.",
 			Effects = {
 				-- 13/11/2026 (pedido do usuário): era 35% de chance por turno de bombardear todos com 0.45x
 				-- Every: 1º, 5º, 9º ataque... (15/11/2026: a NUKE é o ataque do turno, no lugar do golpe)
@@ -9363,8 +11066,6 @@ export type ArenaData = {
 	Streak: number,
 	Fights: number,
 	DayKey: number,
-	DayWins: number,
-	DayLosses: number,
 	DayDefLoss: number,
 	DayDefWin: number,
 	DayFoes: { [string]: number },
@@ -9388,6 +11089,15 @@ export type PlayerData = {
 	TowerStages: number, -- dificuldades da Torre completas (TowerConfig.Stages)
 	Rebirths: number, -- rebirths feitos (Config/RebirthConfig; temporário, 15/11/2026)
 	TowerBoss: { Period: number, Cleared: number }, -- Chefão da Torre: rodízio e maior dificuldade vencida
+	Abyss: { -- Abismo (05/12/2026; AbyssService)
+		Record: number,
+		Week: number,
+		WeekBest: number,
+		WeekBestAt: number,
+		LastFloor: number,
+		Pending: { [string]: number },
+		TitleUntil: number,
+	},
 	VaultBonus: number, -- limite do Cofre a mais, para sempre (Chefão da Torre)
 	Settings: { [string]: number }, -- Configurações do jogador (SettingsConfig.Options: id → valor de 0 a 1)
 	ShopPurchases: { Rotation: number, Bought: { [string]: number } }, -- Máquina de Vendas: compras da rodada atual
@@ -9399,13 +11109,14 @@ export type PlayerData = {
 	IndexClaimed: { [string]: boolean }, -- prêmios do Index já pegos (raridade → true; Shared/Config/IndexConfig)
 	Eggs: { [string]: number }, -- ovos guardados na mochila: id do ovo → quantos
 	EggSizes: { [string]: { number } }, -- tamanho de cada ovo guardado que tem tamanho (ovos do campo): id → lista
-	Depot: { [string]: number }, -- Depósito do rebirth: ovos que só vendem no Correio (Config/DepotConfig)
+	Depot: { [string]: number }, -- Depósito: ovos guardados (Config/DepotConfig); voltam para a mochila pelo botão
 	DepotSizes: { [string]: { number } },
-	DepotBrainrots: { [string]: BrainrotData }, -- brainrots do Depósito (só vendem no Correio)
+	DepotBrainrots: { [string]: BrainrotData }, -- brainrots do Depósito (mochila cheia; voltam quando houver espaço)
 	EggTags: { [string]: { any } }, -- marcas de troca por unidade (Server/Data/TradeTags)
 	DepotEggTags: { [string]: { any } },
 	DepotItems: { [string]: number }?, -- itens do Depósito (21/11/2026)
 	DepotItemTags: { [string]: { any } }?,
+	DepotFlushed: boolean?, -- Depósito já esvaziado na mochila ao entrar (04/12/2026, uma vez só)
 	ItemTags: { [string]: { any } },
 	TradeUnlocked: boolean, -- pode comprar no Correio e doar/receber ovos
 	MarketListings: { [string]: any }, -- anúncios meus no Correio (MarketService): id → registro com o que foi anunciado
@@ -9416,6 +11127,7 @@ export type PlayerData = {
 	FishLog: { [string]: number },
 	FishSizes: { [string]: { number } }, -- tamanho de cada peixe guardado (id → lista; FishConfig.Size, 25/11/2026)
 	FishBest: { [string]: number }, -- maior tamanho já pescado de cada peixe (Index; o rebirth não zera)
+	ChestLog: { [string]: number }, -- baús abertos na vida (id → quantos; aba Baús do Index, 02/12/2026)
 	NextEggStacks: { [string]: number }, -- itens do próximo ovo usados (id → quantos; Server/Data/ItemStacks)
 	FishingBaits: { [string]: number }, -- iscas da pesca usadas (id → quantas) -- quantos de cada peixe já pescou na vida (o "NOVO!" do cartão da pesca)
 	NextEggTalentBoosts: { [string]: number }, -- id do item (Tônico/Elixir) → fração; somam, um de cada (14/11/2026)
@@ -9427,6 +11139,7 @@ export type PlayerData = {
 	MineCarts: { [string]: string }, -- mina: carrinho ("1".."3", MineConfig) → id do brainrot dentro dele
 	MineExpedition: { [string]: any }, -- expedição da mina (MineService): {} = nenhuma
 	HouseLevel: number, -- nível da casa do terreno (HouseConfig; 1 a 10) = nível das 3 máquinas da academia
+	PatchSeen: number, -- último patch das notas de atualização já aberto (05/12/2026; bolinha até abrir o mais novo)
 	PlotName: string, -- nome do terreno escolhido pelo dono ("" = "Terreno de <nick>"; HouseService)
 	SlotLevels: { [string]: number }, -- nível de cada lugar da vitrine ("3" → 2); sem entrada = nível 1
 	ShowcaseLevel: number, -- nível da antiga Vitrine de Aura (sem uso desde 05/11/2026)

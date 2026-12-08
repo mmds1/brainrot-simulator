@@ -1,0 +1,89 @@
+# Brainrot Simulator — API pública
+
+Simulador das lutas do **Brainrot Fighter** (Roblox). O motor é o mesmo código Luau do jogo (`engine.luau`), então o
+resultado é o mesmo do jogo. Não tem servidor: tudo roda no navegador (ou no seu terminal, com o Lune).
+
+> **For AI agents (English summary):** this is a static site. Three ways to use it:
+> 1. **Static data:** `GET data.json` → species, artifacts, rarities, mutations, limits (no JavaScript needed).
+> 2. **Browser page:** open `api.html?q=<URL-encoded JSON request>`; when `document.body.dataset.done == "1"` the
+>    result JSON is in `<pre id="result">`. `api.html?cmd=data` returns the same as `data.json`.
+>    From JavaScript on that page: `await window.BrainrotSim.run(request)` / `await window.BrainrotSim.data()`.
+> 3. **Local (no browser):** download `engine.luau` and `cli.luau`, install [Lune](https://lune-org.github.io/docs),
+>    then `lune run cli.luau run request.json`.
+> Request/response format below. Species and artifact ids come from `data.json`.
+
+## O que ele simula
+
+- **Luta 3x3 do PvP** (Arena Ranqueada, em tempo real): time A contra time B, centenas de lutas com sementes diferentes.
+- **Piñata Absurda** (`Mode = "Pinata"`): dano do time A no burro do evento do Coliseu.
+
+Não entram: árvore de skills do dono, tamanho (sempre 0%), Torre/Abismo (lutas por turnos).
+
+## Pedido (`run`)
+
+```json
+{
+  "Runs": 200,
+  "Teams": {
+    "A": {
+      "1": { "Species": "PaPaPimPaPaPum", "Level": 200, "Stars": 3, "Talent": 100, "Mutation": "Rainbow",
+             "Artifact": "Heart_Secret", "Artifact2": "Torch_Secret" },
+      "2": { "Species": "TralaleroTralala", "Level": 200, "Stars": 3 }
+    },
+    "B": {
+      "1": { "Species": "TungTungTungSahur", "Level": 200, "Stars": 3 }
+    }
+  }
+}
+```
+
+| Campo | O que é |
+|---|---|
+| `Runs` | quantas lutas (1–2000; Piñata 1–500) |
+| `Teams.A` / `Teams.B` | lugares `"1"`, `"2"`, `"3"` (o 1 fica na frente) |
+| `Species` | id da espécie (`data.json` → `Species[].Id`; só Épico para cima) |
+| `Level` | 1 até `MaxLevel` |
+| `Stars` | 0 até `MaxStars` (a habilidade cresce com as estrelas) |
+| `Talent` | % de talento nos 3 atributos, 0 até `MaxTalent` |
+| `Mutation` | `data.json` → `Mutations[].Id` (ex.: `Golden`, `Rainbow`) ou vazio |
+| `Artifact`, `Artifact2` | `data.json` → `Artifacts[].Id` (ex.: `Heart_Secret` = Carapaça de Dziga Prismática) |
+
+Piñata: `{ "Mode": "Pinata", "Runs": 50, "Duration": 60, "Reduction": 0.5, "Teams": { "A": { ... } } }`
+(`Duration` e `Reduction` são opcionais; padrão = os do jogo).
+
+## Resposta
+
+Luta:
+
+```json
+{
+  "Runs": 200, "Failures": 0,
+  "Wins": { "A": 140, "B": 58 }, "Draws": 2,
+  "AvgSeconds": 23.4,
+  "Reasons": { "KO": 200 },
+  "Units": [
+    { "Key": "A1", "Side": "A", "Slot": 1, "Species": "...", "MaxHp": 0, "Atk": 0, "Spd": 0,
+      "Dealt": 0, "Taken": 0, "Healed": 0, "Survived": 0.7 }
+  ]
+}
+```
+
+`Dealt`/`Taken`/`Healed` = média por luta; `Survived` = fração das lutas em que ele terminou vivo.
+
+Piñata: `Total`, `Best`, `Worst`, `Dps`, `Goal`, `Goals` e `Units[]` (`Total`, `Basic`, `Skill`, `Goes`, `Jakalopita`, `Hits`, `Dps`).
+
+Erro: `{ "Error": "mensagem" }`.
+
+## Dados (`data`)
+
+`data.json` (ou `api.html?cmd=data`, ou `lune run cli.luau data`):
+`Species[]` (Id, Name, Rarity, Role, Base, `PassiveByStars` = texto da habilidade com 0..3★), `Artifacts[]`
+(Id, Name, Rarity, Value, Description), `Mutations[]`, `Rarities[]`, `MaxLevel`, `MaxStars`, `MaxTalent`, `Pinata`.
+
+## Exemplo de link
+
+```
+api.html?q=%7B%22Runs%22%3A100%2C%22Teams%22%3A%7B%22A%22%3A%7B%221%22%3A%7B%22Species%22%3A%22TungTungTungSahur%22%2C%22Level%22%3A200%2C%22Stars%22%3A3%7D%7D%2C%22B%22%3A%7B%221%22%3A%7B%22Species%22%3A%22BrrBrrPatapim%22%2C%22Level%22%3A200%2C%22Stars%22%3A3%7D%7D%7D%7D
+```
+
+Em JavaScript: `"api.html?q=" + encodeURIComponent(JSON.stringify(pedido))`.

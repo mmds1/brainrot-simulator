@@ -1,0 +1,10 @@
+# Brainrot Simulator
+
+> Battle simulator for the Roblox game Brainrot Fighter (3v3 real-time PvP fights and the Piñata event). Static site:
+> the game's own Luau combat engine runs in the browser (luau-web) or locally with Lune. No server, no API key.
+
+- [API.md](https://mmds1.github.io/brainrot-simulator/API.md): request/response format (Portuguese, English summary at the top)
+- [data.json](https://mmds1.github.io/brainrot-simulator/data.json): species, abilities per star, artifacts, mutations, limits
+- [api.html](https://mmds1.github.io/brainrot-simulator/api.html): `api.html?q=<URL-encoded JSON>` runs fights in a browser and prints JSON in `<pre id="result">` (wait for `document.body.dataset.done == "1"`)
+- [engine.luau](https://mmds1.github.io/brainrot-simulator/engine.luau) + [cli.luau](https://mmds1.github.io/brainrot-simulator/cli.luau): run offline with `lune run cli.luau run request.json`
+- [index.html](https://mmds1.github.io/brainrot-simulator/): the human UI
