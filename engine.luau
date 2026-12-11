@@ -9296,6 +9296,20 @@ DungeonConfig.Blessings = {
 		Flat = true,
 		Extra = { Uses = 1, Name = "Ressurreição" },
 	},
+	-- 11/12/2026 (pedido do usuário): a Brasa viva dos inimigos, uma vez só na masmorra: todo golpe deles põe 1 acúmulo
+	-- de queimadura (8% do Ataque de quem queimou por acúmulo, a cada turno de qualquer um; Scorch no BattleEngine)
+	{
+		Id = "Scorch",
+		Name = "Brasa viva",
+		Emoji = "🔥",
+		Text = "Golpes queimam: 8% do Ataque por acúmulo, a cada turno",
+		Effect = "Scorch",
+		Field = "Stacks",
+		Value = 1,
+		Once = true,
+		Flat = true,
+		Extra = { Percent = 0.08 },
+	},
 }
 
 -- Posições da formação (1 = frente). Tags = etiquetas do BattleTagConfig que contam como essa função (Untagged = a
@@ -16622,7 +16636,7 @@ return function(requireGame: (string) -> any, clock: any?)
 				for _, role in DungeonConfig.Roles do
 					table.insert(roles, { Id = role.Id, Name = role.Name, Emoji = role.Emoji, Color = hex(role.Color) })
 				end
-				return { Difficulties = difficulties, Roles = roles, Fights = 2500, BossEvery = DungeonConfig.Boss.Every }
+				return { Difficulties = difficulties, Roles = roles, Fights = 5000, BossEvery = DungeonConfig.Boss.Every }
 			end)(),
 			Pinata = (function()
 				local config = requireGame("shared/Config/EventConfig").Events.Pinata
@@ -17234,15 +17248,15 @@ return function(requireGame: (string) -> any, clock: any?)
 
 	---------------------------------------------------------------- Portal da Masmorra
 
-	-- Descidas da masmorra como o DungeonService (11/12/2026, pedido do usuário): sempre Fights lutas no total (2500),
+	-- Descidas da masmorra como o DungeonService (11/12/2026, pedido do usuário): sempre Fights lutas no total (5000),
 	-- descida atrás de descida; formação 1 = Tanque, 2 = Lutador, 3 = Assassino; Vida passa de sala em sala, quem cai
 	-- fica caído, vitória cura a cura por sala; depois de cada Guardião as cartas do jogo (DungeonRules.rollOffer) e o
 	-- simulador escolhe UMA AO ACASO (para medir todas). Sem subir de nível no meio.
-	-- Win rate da carta = lutas vencidas tendo ela / lutas tendo ela; "vs sem ela" compara com as lutas SEM ela na
-	-- MESMA sala (sala funda é mais difícil: sem isso carta pega tarde pareceria pior).
+	-- Cartas: quão longe foram as descidas que pegaram cada uma (média e máximo) e quantas salas a mais que as descidas
+	-- que chegaram no mesmo Guardião sem ela (dungeonReport).
 	-- Session (site): cada chamada luta até Step lutas e guarda o resto aqui; a última devolve o relatório
 	local dungeonSessions: { [string]: any } = {}
-	local DUNGEON_MIN_COMPARED = 40 -- lutas comparáveis para a carta entrar no ranking
+	local DUNGEON_MIN_RUNS = 5 -- descidas com a carta (e comparáveis) para ela entrar no ranking
 
 	local function dungeonCardInfo(key: string)
 		local DungeonConfig = requireGame("shared/Config/DungeonConfig")
@@ -17307,7 +17321,7 @@ return function(requireGame: (string) -> any, clock: any?)
 			Difficulty = difficulty,
 			Bonuses = bonuses,
 			Members = members,
-			Total = math.clamp(math.floor(tonumber(input.Fights) or 2500), 1, 5000),
+			Total = math.clamp(math.floor(tonumber(input.Fights) or 5000), 1, 10000),
 			Seed = math.floor(tonumber(input.Seed) or 0),
 			Rng = clock.Random.new(math.floor(tonumber(input.Seed) or 0) + 4242),
 			Done = 0,
@@ -17315,11 +17329,12 @@ return function(requireGame: (string) -> any, clock: any?)
 			Descent = nil,
 			Descents = 0,
 			Deaths = {}, -- sala onde caiu → quantas descidas
+			Finished = {}, -- descidas que caíram: { Depth = sala, Picks = carta → sala em que pegou }
 			DepthSum = 0,
 			Best = 0,
 			Guardians = 0,
 			RoomStats = {}, -- sala → { N, W }
-			Cards = {}, -- chave → { Picks, N, W, Rarities = {}, Rooms = { sala → { N, W } } }
+			Cards = {}, -- chave → { Picks, Rarities = {} }
 			Enemies = {}, -- espécie(+G) → linha
 		}
 	end
@@ -17338,7 +17353,7 @@ return function(requireGame: (string) -> any, clock: any?)
 					Room = 1,
 					Hp = {}, -- índice do membro → fração (nil = cheia; 0 = caiu)
 					Cards = {},
-					Held = {}, -- chaves das cartas pegas nesta descida
+					Held = {}, -- chave da carta → sala do Guardião em que pegou a 1ª vez
 					Seed = state.Seed + state.Descents * 104729 + 17,
 				}
 				state.Descent = descent
@@ -17445,18 +17460,6 @@ return function(requireGame: (string) -> any, clock: any?)
 			end
 			roomRow.N += 1
 			roomRow.W += if won then 1 else 0
-			for key in descent.Held do
-				local cardRow = state.Cards[key]
-				cardRow.N += 1
-				cardRow.W += if won then 1 else 0
-				local at = cardRow.Rooms[room]
-				if not at then
-					at = { N = 0, W = 0 }
-					cardRow.Rooms[room] = at
-				end
-				at.N += 1
-				at.W += if won then 1 else 0
-			end
 			local tally = BattleDamage.tally(script)
 			for slot, i in index do
 				local row = state.Members[i].Row
@@ -17519,6 +17522,7 @@ return function(requireGame: (string) -> any, clock: any?)
 				state.Deaths[room] = (state.Deaths[room] or 0) + 1
 				state.DepthSum += room
 				state.Best = math.max(state.Best, room)
+				table.insert(state.Finished, { Depth = room, Picks = descent.Held })
 				state.Descent = nil
 			else
 				descent.Room = room + 1
@@ -17567,12 +17571,12 @@ return function(requireGame: (string) -> any, clock: any?)
 							end
 							local cardRow = state.Cards[key]
 							if not cardRow then
-								cardRow = { Picks = 0, N = 0, W = 0, Rarities = {}, Rooms = {} }
+								cardRow = { Picks = 0, Rarities = {} }
 								state.Cards[key] = cardRow
 							end
 							cardRow.Picks += 1
 							cardRow.Rarities[entry.Rarity] = (cardRow.Rarities[entry.Rarity] or 0) + 1
-							descent.Held[key] = true
+							descent.Held[key] = descent.Held[key] or room
 						end
 					end
 				end
@@ -17585,43 +17589,66 @@ return function(requireGame: (string) -> any, clock: any?)
 		local done = math.max(1, state.Done)
 		local finished = state.Descents - (if state.Descent then 1 else 0)
 		local cards = {}
+		-- Quão longe cada carta te levou (11/12/2026, pedido do usuário): sala em que caíram as descidas que pegaram ela
+		-- (média e máximo). "Salas a mais" = cada descida com ela comparada com as que TAMBÉM venceram o Guardião em que
+		-- ela foi pega e não tinham ela até ali (carta pega tarde só existe em descida que já foi longe; sem isso ela
+		-- pareceria melhor do que é)
+		local baselineCache: { [string]: number | false } = {}
+		local function baseline(key: string, room: number): number?
+			local cacheKey = `{key}@{room}`
+			local cached = baselineCache[cacheKey]
+			if cached == nil then
+				local sum, n = 0, 0
+				for _, other in state.Finished do
+					local at = other.Picks[key]
+					if other.Depth > room and (at == nil or at > room) then
+						sum += other.Depth
+						n += 1
+					end
+				end
+				cached = if n > 0 then sum / n else false
+				baselineCache[cacheKey] = cached
+			end
+			return if cached then cached :: number else nil
+		end
 		for key, row in state.Cards do
-			-- Comparação na mesma sala: win rate dela − win rate de quem NÃO tinha ela naquela sala
-			local weight, delta, withoutSum, withSum = 0, 0, 0, 0
-			for room, at in row.Rooms do
-				local all = state.RoomStats[room]
-				local without = all.N - at.N
-				if without > 0 then
-					local rateWithout = (all.W - at.W) / without
-					delta += at.N * (at.W / at.N - rateWithout)
-					withoutSum += at.N * rateWithout
-					withSum += at.W
-					weight += at.N
+			local runs, depthSum, maxDepth = 0, 0, 0
+			local compared, gain, without = 0, 0, 0
+			for _, finishedRun in state.Finished do
+				local at = finishedRun.Picks[key]
+				if at then
+					runs += 1
+					depthSum += finishedRun.Depth
+					maxDepth = math.max(maxDepth, finishedRun.Depth)
+					local base = baseline(key, at)
+					if base then
+						compared += 1
+						gain += finishedRun.Depth - base
+						without += base
+					end
 				end
 			end
 			local info = dungeonCardInfo(key)
 			info.Picks = row.Picks
-			info.Fights = row.N
-			info.Wins = row.W
-			info.WinRate = if row.N > 0 then row.W / row.N else 0
-			info.Delta = if weight > 0 then delta / weight else nil
-			-- Nas salas que deu para comparar: win rate com ela e o de quem não tinha
-			info.With = if weight > 0 then withSum / weight else nil
-			info.Without = if weight > 0 then withoutSum / weight else nil
-			info.Compared = weight
 			info.Rarities = row.Rarities
-			info.Enough = weight >= DUNGEON_MIN_COMPARED
+			info.Runs = runs -- descidas que caíram tendo pego a carta
+			info.AvgDepth = if runs > 0 then depthSum / runs else nil
+			info.MaxDepth = if runs > 0 then maxDepth else nil
+			info.Gain = if compared > 0 then gain / compared else nil -- salas a mais que quem chegou ali sem ela
+			info.Without = if compared > 0 then without / compared else nil -- sala média de quem chegou ali sem ela
+			info.Compared = compared
+			info.Enough = compared >= DUNGEON_MIN_RUNS
 			table.insert(cards, info)
 		end
-		-- Ranking: as com lutas o bastante para comparar, pela diferença na mesma sala; depois as com poucas lutas
+		-- Ranking: as com descidas o bastante, pelas salas a mais; depois as com poucas descidas
 		table.sort(cards, function(a, b)
 			if a.Enough ~= b.Enough then
 				return a.Enough
 			end
 			if a.Enough then
-				return (a.Delta or 0) > (b.Delta or 0)
+				return (a.Gain or 0) > (b.Gain or 0)
 			end
-			return a.Fights > b.Fights
+			return a.Runs > b.Runs
 		end)
 		local enemies = {}
 		for _, row in state.Enemies do

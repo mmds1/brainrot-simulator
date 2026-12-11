@@ -215,7 +215,7 @@ tr.few td { color: var(--muted); }
   <section class="result" id="result"></section>
   <p class="note" id="pinataNote" style="display:none">Piñata: a briga do Coliseu em tempo real (as habilidades do jogo, BrawlSkills), contra o burro parado. Os brainrots já começam colados nele; no jogo eles andam um pouco antes do 1º golpe. Sem árvore de skills.</p>
   <p class="note" id="towerNote" style="display:none">Torre: a subida inteira do Inferno (andares 181–210) com o motor de verdade da Torre. A Vida passa de um andar para o outro, quem cai fica fora, cada vitória cura 15% (50% depois do mini chefe). Inimigos iguais aos do jogo para esse número de rebirths. Sem subir de nível no meio. Com mais de 1 subida, o andar a andar e os gráficos são da 1ª.</p>
-  <p class="note" id="dungeonNote" style="display:none">Masmorra: sempre 2.500 lutas, descida atrás de descida, com o motor de verdade da masmorra (inimigos, Guardiões, bênçãos e cartas do jogo). Formação: 1 = Tanque, 2 = Lutador, 3 = Assassino. A Vida passa de sala em sala, quem cai fica caído e cada vitória cura 15% + as cartas de cura. Depois de cada Guardião o simulador pega UMA das cartas oferecidas ao acaso, para medir todas. Sem subir de nível no meio.</p>
+  <p class="note" id="dungeonNote" style="display:none">Masmorra: sempre 5.000 lutas, descida atrás de descida, com o motor de verdade da masmorra (inimigos, Guardiões, bênçãos e cartas do jogo). Formação: 1 = Tanque, 2 = Lutador, 3 = Assassino. A Vida passa de sala em sala, quem cai fica caído e cada vitória cura 15% + as cartas de cura. Depois de cada Guardião o simulador pega UMA das cartas oferecidas ao acaso, para medir todas. Sem subir de nível no meio.</p>
   <p class="note" id="fightNote">Sem árvore de skills dos donos. Cada luta usa uma semente diferente; o sorteio não é o mesmo do Roblox, então a mesma semente não repete a luta do jogo.</p>
 </main>
 <script type="module">
@@ -627,7 +627,7 @@ function showTower(box, res) {
     <ol class="top">${top || "<li>Ninguém te acertou.</li>"}</ol>`;
 }
 
-// Masmorra: 2.500 lutas em pedaços (Session), com a barra de progresso
+// Masmorra: 5.000 lutas em pedaços (Session), com a barra de progresso
 async function runDungeon(box, team) {
   if (!Object.keys(team).length) { box.classList.add("show"); box.innerHTML = `<div class="err">Ponha pelo menos um brainrot na formação.</div>`; return; }
   const go = document.getElementById("go");
@@ -674,32 +674,35 @@ function showDungeon(box, res) {
       title="Sala ${r.Room}${boss ? " (Guardião)" : ""}: ${fmt(r.Fights)} lutas, ${pct(rate)} vitórias${dead ? ` · caiu aqui ${dead}x` : ""}">${r.Room}</div>`;
   }
 
-  // Cartas: ranking pela diferença na mesma sala
+  // Cartas: quão longe as descidas que pegaram cada uma foram (média e máximo) e salas a mais que quem chegou no
+  // mesmo Guardião sem ela
   const enough = res.Cards.filter(c => c.Enough), few = res.Cards.filter(c => !c.Enough);
   const medals = ["🥇", "🥈", "🥉"];
-  const maxDelta = Math.max(0.001, ...enough.map(c => Math.abs(c.Delta || 0)));
+  const maxGain = Math.max(0.01, ...enough.map(c => Math.abs(c.Gain || 0)));
+  const room1 = n => n == null ? "-" : (Math.round(n * 10) / 10).toLocaleString("pt-BR");
+  const salas = g => (g >= 0 ? "+" : "−") + (Math.round(Math.abs(g) * 10) / 10).toLocaleString("pt-BR") + " salas";
   const cardRow = (c, i, isFew) => {
-    const d = c.Delta;
+    const g = c.Gain;
     const rar = Object.entries(c.Rarities || {}).map(([r, n]) => `${n} ${r === "Common" ? "Comum" : r === "Rare" ? "Rara" : "Lendária"}`).join(", ");
     return `<tr class="${isFew ? "few" : ""}">
       <td class="num">${isFew ? "" : medals[i] || (i + 1) + "º"}</td>
       <td title="${(c.Text || "").replace(/"/g, "&quot;")}">${c.Emoji} <b>${c.Name}</b></td>
       <td>${targetName(c.Target)}</td>
-      <td class="num" title="${rar}">${fmt(c.Picks)}</td>
-      <td class="num">${fmt(c.Fights)}</td>
-      <td class="num"><b>${pct(c.WinRate)}</b></td>
-      <td class="num">${c.Without != null ? pct(c.Without) : "-"}</td>
-      <td class="num ${d == null ? "" : d >= 0 ? "delta-up" : "delta-down"}">${d == null ? "-" : pp(d)}</td>
-      <td>${!isFew && d != null ? `<div class="bar"><i style="width:${Math.abs(d) / maxDelta * 100}%;background:${d >= 0 ? "var(--ok)" : "var(--b)"}"></i></div>` : ""}</td></tr>`;
+      <td class="num" title="${rar}">${fmt(c.Runs)}</td>
+      <td class="num"><b>${room1(c.AvgDepth)}</b></td>
+      <td class="num">${c.MaxDepth != null ? fmt(c.MaxDepth) : "-"}</td>
+      <td class="num">${room1(c.Without)}</td>
+      <td class="num ${g == null ? "" : g >= 0 ? "delta-up" : "delta-down"}">${g == null ? "-" : salas(g)}</td>
+      <td>${!isFew && g != null ? `<div class="bar"><i style="width:${Math.abs(g) / maxGain * 100}%;background:${g >= 0 ? "var(--ok)" : "var(--b)"}"></i></div>` : ""}</td></tr>`;
   };
-  const cardHead = `<thead><tr><th></th><th>Carta</th><th>Para</th><th class="num">Pegou</th><th class="num">Lutas com ela</th>
-    <th class="num">Win rate com ela</th><th class="num">Sem ela (mesmas salas)</th><th class="num">Diferença</th><th></th></tr></thead>`;
+  const cardHead = `<thead><tr><th></th><th>Carta</th><th>Para</th><th class="num">Descidas com ela</th>
+    <th class="num">Sala média com ela</th><th class="num">Mais longe com ela</th><th class="num">Sem ela</th><th class="num">Foi mais longe</th><th></th></tr></thead>`;
   const best = enough[0];
   const cardsHtml = res.Cards.length === 0
-    ? `<p class="note">Nenhum Guardião vencido: nenhuma carta para comparar.</p>`
-    : `${best ? `<p>Melhor carta com o seu time: <b>${best.Emoji} ${best.Name}</b> (${targetName(best.Target)}) · <span class="${best.Delta >= 0 ? "delta-up" : "delta-down"}">${pp(best.Delta)}</span> de win rate nas mesmas salas.</p>` : ""}
+    ? `<p class="note">Nenhuma descida passou de um Guardião: nenhuma carta para comparar.</p>`
+    : `${best ? `<p>Carta que mais te levou longe: <b>${best.Emoji} ${best.Name}</b> (${targetName(best.Target)}) · caiu em média na sala <b>${room1(best.AvgDepth)}</b> (mais longe: ${fmt(best.MaxDepth)}) · <span class="${best.Gain >= 0 ? "delta-up" : "delta-down"}">${salas(best.Gain)}</span> que sem ela.</p>` : ""}
       <div class="tablewrap"><table>${cardHead}<tbody>${enough.map((c, i) => cardRow(c, i, false)).join("")}
-      ${few.length ? `<tr class="few"><td></td><td colspan="8"><i>Poucas lutas para comparar (menos de 40):</i></td></tr>` + few.map((c, i) => cardRow(c, i, true)).join("") : ""}
+      ${few.length ? `<tr class="few"><td></td><td colspan="8"><i>Poucas descidas para comparar (menos de 5):</i></td></tr>` + few.map((c, i) => cardRow(c, i, true)).join("") : ""}
       </tbody></table></div>`;
 
   // Seu time
@@ -736,7 +739,7 @@ function showDungeon(box, res) {
     <h3>Salas</h3>
     <div class="legend"><span><i style="background:${heat(1)}"></i>Ganha sempre</span><span><i style="background:${heat(0.5)}"></i>Metade</span><span><i style="background:${heat(0)}"></i>Perde sempre</span><span><i style="background:#7a3cff"></i>Guardião</span><span>bolinha = descidas que caíram ali</span></div>
     <div class="rooms">${rooms}</div>
-    <h3>Cartas com mais win rate no seu time</h3>
+    <h3>Cartas que mais te levaram longe</h3>
     ${cardsHtml}
     <h3>Inimigos que mais te deram dano</h3>
     <div class="sorter" id="enemySort">
@@ -753,7 +756,7 @@ function showDungeon(box, res) {
       <thead><tr><th>Brainrot</th><th class="num">Vida</th><th class="num">Ataque</th><th class="num">Velocidade</th><th class="num">Lutas</th>
       <th class="num">Causou por luta</th><th class="num">Recebeu por luta</th><th class="num">Curou por luta</th><th class="num">Do dano do time</th><th class="num">Caiu</th></tr></thead>
       <tbody>${teamRows}</tbody></table></div>
-    <p class="note">Win rate da carta = lutas vencidas tendo a carta ÷ lutas tendo a carta. Ranking pela diferença: o win rate com ela comparado com o de quem NÃO tinha ela nas MESMAS salas (sala funda é mais difícil; sem isso a carta pega tarde pareceria pior). Vida, Ataque e Velocidade sem as cartas.</p>`;
+    <p class="note">Sala média com ela = em que sala caíram, em média, as descidas que pegaram a carta; mais longe = a sala mais funda delas. Sem ela = sala média das descidas que venceram o MESMO Guardião em que a carta foi pega e não tinham ela (carta pega tarde só aparece em descida que já foi longe; sem essa comparação ela pareceria melhor). Ranking por "foi mais longe" = sala média com ela − sem ela. Vida, Ataque e Velocidade sem as cartas.</p>`;
 
   // Inimigos: ranking que troca de ordem
   let showAll = false;
@@ -818,7 +821,7 @@ function showPinata(box, res) {
 document.getElementById("go").onclick = run;
 document.getElementById("swap").onclick = () => { const a = state.A; state.A = state.B; state.B = a; renderTeam("A"); renderTeam("B"); save(); };
 
-const ENGINE_VERSION = "1796980798"; // build_site troca pela hora do build
+const ENGINE_VERSION = "1796981428"; // build_site troca pela hora do build
 const USE_API = false; // server.py troca para true (lá a luta roda no Lune)
 let engine = null;
 async function boot() {
