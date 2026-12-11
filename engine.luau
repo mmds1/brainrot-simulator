@@ -1309,26 +1309,39 @@ local function applyOnHit(state: State, attacker: Unit, target: Unit, patternStu
 		end
 	end
 	-- Queimadura em acúmulos (Scorch, carta "Brasa viva" do Lutador; 11/12/2026, pedido do usuário): todo golpe que
-	-- acerta põe Stacks acúmulos; cada um tira Percent × o Ataque de quem queimou por turno do queimado, até o fim da luta
+	-- acerta põe Stacks acúmulos; cada um tira Percent × o Ataque de quem queimou por turno do queimado, até o fim da luta.
+	-- Uma queimadura por atacante (11/12/2026, pedido do usuário: o dano depende do Ataque de quem queimou, então dois
+	-- atacantes = duas queimaduras e dois ícones, não uma só somada): target.Scorch = lista na ordem em que pegou fogo
 	local scorchStacks, scorchPercent = 0, 0
 	for _, effect in effects(attacker, "Scorch") do
 		scorchStacks += (effect :: any).Stacks or 0
 		scorchPercent = math.max(scorchPercent, (effect :: any).Percent or 0)
 	end
 	if scorchStacks > 0 and target.Alive and target.Hp > 0 then
-		local scorch: any = (target :: any).Scorch
+		local list: any = (target :: any).Scorch
+		if not list then
+			list = {}
+			(target :: any).Scorch = list
+		end
+		local scorch: any = nil
+		for _, entry in list do
+			if entry.By == attacker.Key then
+				scorch = entry
+				break
+			end
+		end
 		if not scorch then
 			scorch = { Stacks = 0, PerStack = 0, By = attacker.Key }
-			(target :: any).Scorch = scorch
+			table.insert(list, scorch)
 		end
 		scorch.Stacks += scorchStacks
 		scorch.PerStack = math.max(scorch.PerStack, scorchPercent * attackOf(attacker))
-		scorch.By = attacker.Key
 		emit(state, {
 			T = "Status",
 			U = attacker.Key,
 			Target = target.Key,
 			Status = "Scorch",
+			Source = attacker.Key, -- um ícone por atacante
 			Pct = scorchPercent,
 			Stacks = scorch.Stacks,
 			Quiet = scorch.Stacks > scorchStacks or nil, -- texto "QUEIMANDO!" só na primeira vez
@@ -3019,16 +3032,22 @@ local function playTurn(state: State, unit: Unit)
 	end
 	-- Queimadura em acúmulos (Scorch): Stacks × o dano de um acúmulo. Igual ao veneno (11/12/2026, pedido do
 	-- usuário): bate em TODO queimado a cada turno que passa, de qualquer um, não só no turno dele
+	-- Uma por atacante (cada uma com o Ataque de quem queimou), na ordem em que pegou fogo
 	local scorched: { Unit } = {}
 	for _, fighter in state.units do
-		local scorch: any = (fighter :: any).Scorch
-		if fighter.Alive and scorch and scorch.Stacks > 0 then
+		local list: any = (fighter :: any).Scorch
+		if fighter.Alive and list and #list > 0 then
 			table.insert(scorched, fighter)
 		end
 	end
 	for _, victim in scorched do
-		local scorch: any = (victim :: any).Scorch
-		if victim.Alive then
+		for _, scorch in (victim :: any).Scorch do
+			if not victim.Alive then
+				break
+			end
+			if scorch.Stacks <= 0 then
+				continue
+			end
 			local damage = math.max(1, round(scorch.Stacks * scorch.PerStack * steadyKept(victim)))
 			hurt(victim, damage)
 			emit(state, {
@@ -3070,14 +3089,19 @@ local function playTurn(state: State, unit: Unit)
 	end
 	for _, victim in poisoned do
 		local poison: any = victim.Poison
+		-- Levantado no meio da rodada (Chupa-cabra, Renascer, Ressurreição) perde o veneno: pula (11/12/2026; antes dava
+		-- "attempt to index nil" e a luta travava)
+		if not poison or not victim.Alive then
+			continue
+		end
 		local poisonTicks = 1
 		if seconds then
 			poisonTicks = dueTicks(poison.NextTick, now, seconds, math.huge)
 			poison.NextTick += poisonTicks * seconds
 		end
 		for _ = 1, poisonTicks do
-			if not victim.Alive then
-				break
+			if not victim.Alive or victim.Poison ~= poison then
+				break -- caiu, ou caiu e levantou sem o veneno, num tick de antes
 			end
 			local damage = math.max(1, round(poison.Percent * poison.Share * poison.Stacks * victim.MaxHp))
 			hurt(victim, damage, 1)
@@ -8085,6 +8109,7 @@ local BattleFxConfig = {
 		DropTime = 0.3,
 		BombSize = 1.1,
 		FireTime = 0.8, -- quanto tempo o fogo fica no chão embaixo do alvo
+		DodgeLeap = 3.2, -- esquivou: pula isto para o lado enquanto a bomba cai (11/12/2026, pedido do usuário)
 	},
 	Shot = { Size = 0.6, Time = 0.22, Stagger = 0.04 },
 	-- Briga no Coliseu (Parte D)
@@ -9356,20 +9381,21 @@ DungeonConfig.Blessings = {
 	},
 	-- 10/12/2026 (pedido do usuário): só Lendária e uma vez na masmorra; todo inimigo levanta uma vez por luta com
 	-- Value da Vida máxima (o Trippi Troppi, duas: esta e a dele). 11/12/2026 (pedido do usuário): 20% (era 50%) e
-	-- nunca antes da sala 50 (MinRoom)
+	-- nunca antes da sala 50 (MinRoom). 11/12/2026 (pedido do usuário, de novo): 50% da Vida e só o PRIMEIRO inimigo que
+	-- cair em cada luta levanta (carga dividida pelo time, Pool no motor, como a Segunda chance)
 	{
 		Id = "Revive",
 		Name = "Ressurreição",
 		Emoji = "✨",
-		Text = "Todos os inimigos revivem uma vez",
+		Text = "O primeiro inimigo que cair revive com 50% da Vida",
 		Effect = "Revive",
 		Field = "Percent",
-		Value = 0.2,
+		Value = 0.5,
 		Rarity = "Legendary",
 		MinRoom = 50,
 		Once = true,
 		Flat = true,
-		Extra = { Uses = 1, Name = "Ressurreição" },
+		Extra = { Uses = 1, Name = "Ressurreição", Pool = "EnemyRevive", PoolUses = 1 },
 	},
 	-- 11/12/2026 (pedido do usuário): a Brasa viva dos inimigos, uma vez só na masmorra: todo golpe deles põe 1 acúmulo
 	-- de queimadura (8% do Ataque de quem queimou por acúmulo, a cada turno de qualquer um; Scorch no BattleEngine).
@@ -9831,7 +9857,7 @@ DungeonConfig.Cards = {
 	{
 		Id = "AssassinAmbush",
 		Name = "Golpe sorrateiro",
-		Emoji = "🥷",
+		Emoji = "🐍", -- era 🥷 (a fonte do Roblox não tem; 11/12/2026)
 		Target = "Assassin",
 		Kind = "Effect",
 		Effect = "Ambush",
