@@ -883,6 +883,18 @@ local function hurt(unit: Unit, amount: number, pierce: number?): number
 	return 0
 end
 
+-- Fração do dano que passa pela redução que vale sempre (DamageReduction de Chance 1 + Guard), com o teto de 90%:
+-- espinhos e queimadura (11/12/2026, pedido do usuário: queimadura não é dano verdadeiro, a redução vale nela)
+local function steadyKept(unit: Unit): number
+	local kept = 1
+	for _, guard in effects(unit, "DamageReduction") do
+		if (guard.Chance or 1) >= 1 then
+			kept *= 1 - (guard.Percent or 0)
+		end
+	end
+	return math.max(1 - CombatConfig.MaxDamageReduction, kept * (1 - (unit.Guard or 0)))
+end
+
 -- name = de onde vem a cura quando não é a passiva (artefato): a tela mostra na hora da pancada
 -- steal = cura do roubo de vida (Lifesteal no evento: a tela mostra junto com o golpe)
 -- silent = cura de efeito Silent (artefato, árvore): sem nome de habilidade na tela (16/11/2026: a Lâmina de Dante
@@ -1568,11 +1580,13 @@ local function rollCrit(state: State, attacker: Unit, options: StrikeOptions, si
 		crit, critByPassive = options.ForcedCrit, true
 	end
 	-- Dano crítico a mais (CritDamage, carta da Masmorra; 11/12/2026, pedido do usuário): soma Bonus no multiplicador
-	-- do crítico (1,5x + 0,4 = 1,9x)
+	-- do crítico (1,75x + 0,8 = 2,55x)
 	if crit > 1 then
 		for _, effect in effects(attacker, "CritDamage") do
 			crit += (effect :: any).Bonus or 0
 		end
+		-- Chance acima de 100% vira dano crítico pela metade (11/12/2026, pedido do usuário)
+		crit += CombatConfig.critOverflow(chance)
 	end
 	-- Crítico recarrega a esquiva garantida (FirstDodge), até Recharges vezes na luta
 	if crit > 1 and not simulate then
@@ -1603,6 +1617,19 @@ local function heavyHands(attacker: Unit, kind: string): number?
 		share += effect.Percent or 0
 	end
 	return if share > 0 then share * attacker.MaxHp else nil
+end
+
+-- Golpe sorrateiro (Ambush, masmorra; 11/12/2026, pedido do usuário): no 1º turno de quem tem, todo golpe (ataque ou
+-- habilidade) causa Percent a mais; cópias somam
+local function ambushOf(attacker: Unit): number
+	if not (attacker :: any).FirstTurnActive then
+		return 1
+	end
+	local bonus = 0
+	for _, effect in effects(attacker, "Ambush") do
+		bonus += effect.Percent or 0
+	end
+	return 1 + bonus
 end
 
 local function rollDamage(
@@ -1661,6 +1688,7 @@ local function rollDamage(
 		* guarded
 		* (if shatter then 1 + target.Vulnerable else 1)
 		* (if state.damageBonus then state.damageBonus() else 1)
+		* ambushOf(attacker)
 	-- Dano fixo a mais (Mãos pesadas: % da Vida máxima de quem bate; 10/12/2026): passa pela redução, sem crítico
 	raw += (flat or 0) * guarded
 	local damage = math.max(1, round(raw))
@@ -1974,14 +2002,7 @@ local function strike(
 			local back = if percent > 0 then math.max(1, math.min(round(percent * unreduced), hpBefore)) else 0
 			-- Espinhos passam pela redução de dano de quem bateu (19/11/2026, pedido do usuário; teto de 90%)
 			if back > 0 then
-				local kept = 1
-				for _, guard in effects(attacker, "DamageReduction") do
-					if (guard.Chance or 1) >= 1 then
-						kept *= 1 - (guard.Percent or 0)
-					end
-				end
-				kept = math.max(1 - CombatConfig.MaxDamageReduction, kept * (1 - (attacker.Guard or 0)))
-				back = math.max(1, round(back * kept))
+				back = math.max(1, round(back * steadyKept(attacker)))
 			end
 			if back > 0 and attacker.Alive and attacker.Hp > 0 then
 				hurt(attacker, back)
@@ -2967,7 +2988,8 @@ local function playTurn(state: State, unit: Unit)
 		burn.NextTick += burnTicks * seconds
 	end
 	for _ = 1, if burn then burnTicks else 0 do
-		local damage = math.max(1, round(burn.Percent * unit.MaxHp))
+		-- Redução de dano vale na queimadura; o escudo segura ela como um golpe (hurt) (11/12/2026, pedido do usuário)
+		local damage = math.max(1, round(burn.Percent * unit.MaxHp * steadyKept(unit)))
 		burn.Turns -= 1
 		hurt(unit, damage)
 		emit(state, {
@@ -3007,7 +3029,7 @@ local function playTurn(state: State, unit: Unit)
 	for _, victim in scorched do
 		local scorch: any = (victim :: any).Scorch
 		if victim.Alive then
-			local damage = math.max(1, round(scorch.Stacks * scorch.PerStack))
+			local damage = math.max(1, round(scorch.Stacks * scorch.PerStack * steadyKept(victim)))
 			hurt(victim, damage)
 			emit(state, {
 				T = "Scorch",
@@ -3737,6 +3759,10 @@ local function startBattle(state: State)
 			end
 		end
 		unit.Next = if first and unit.InitiativeTurns > 0 then 0 else intervalOf(unit)
+		-- Golpe sorrateiro (Ambush, masmorra; 11/12/2026, pedido do usuário): age antes de todos, até da Arrancada
+		if effects(unit, "Ambush")[1] then
+			unit.Next = -0.01
+		end
 	end
 end
 
@@ -4175,6 +4201,18 @@ local function pierceOf(unit: any, field: string): number
 	return math.min(1, total)
 end
 
+-- Fração do dano que passa pela redução que vale sempre (DamageReduction de Chance 1), teto de 90%: espinhos e
+-- queimadura (11/12/2026, pedido do usuário: queimadura não é dano verdadeiro, igual ao BattleEngine)
+local function steadyKept(unit: any): number
+	local kept = 1
+	for _, guard in effects(unit, "DamageReduction") do
+		if (guard.Chance or 1) >= 1 then
+			kept *= 1 - (guard.Percent or 0)
+		end
+	end
+	return math.max(1 - CombatConfig.MaxDamageReduction, kept)
+end
+
 local function damage(ctx: any, source: any?, target: any, amount: number)
 	if source and source ~= target and not source.Ko and amount > 0 then
 		for _, effect in effects(source, "Lifesteal") do
@@ -4393,6 +4431,10 @@ local function strike(ctx: any, attacker: any, target: any, now: number, options
 	if options.ForcedCrit and options.ForcedCrit > crit then
 		crit, critByPassive = options.ForcedCrit, true
 	end
+	-- Chance acima de 100% vira dano crítico pela metade (11/12/2026, pedido do usuário)
+	if crit > 1 then
+		crit += CombatConfig.critOverflow(critChance)
+	end
 	for _, effect in effects(attacker, "Execute") do
 		local multiplier = effect.Multiplier or 1
 		if target.Hp <= (effect.Threshold or 0) * target.MaxHp and multiplier > crit then
@@ -4506,13 +4548,7 @@ local function strike(ctx: any, attacker: any, target: any, now: number, options
 				-- sempre pelo menos 1 e no máximo a Vida que ele tinha antes do golpe (07/11/2026)
 				local thorns = math.max(1, math.min(percent * unreduced, hpBefore))
 				-- Espinhos passam pela redução de dano de quem bateu (19/11/2026, pedido do usuário; teto de 90%)
-				local kept = 1
-				for _, guard in effects(attacker, "DamageReduction") do
-					if (guard.Chance or 1) >= 1 then
-						kept *= 1 - (guard.Percent or 0)
-					end
-				end
-				thorns = math.max(1, thorns * math.max(1 - CombatConfig.MaxDamageReduction, kept))
+				thorns = math.max(1, thorns * steadyKept(attacker))
 				damage(ctx, target, attacker, thorns)
 				ctx.emit(target, target.PassiveName, "ThornBurst")
 				-- O número laranja em quem bateu (15/11/2026, como o "MaxHpHit": no ALVO dos espinhos, com o valor)
@@ -5000,7 +5036,7 @@ function BrawlSkills.bagAttack(
 	end
 	local crit = 1
 	if critChance >= 1 or roll(ctx, critChance) then
-		crit = critMultiplier
+		crit = critMultiplier + CombatConfig.critOverflow(critChance)
 		if critNamed then
 			ctx.emit(unit, unit.PassiveName)
 		end
@@ -5135,7 +5171,7 @@ function BrawlSkills.tick(ctx: any, unit: any, dt: number, now: number)
 		unit.BurnTimer += dt
 		if unit.BurnTimer >= SKILLS.TurnSeconds then
 			unit.BurnTimer -= SKILLS.TurnSeconds
-			damage(ctx, unit.BurnSource, unit, unit.BurnPercent * unit.MaxHp)
+			damage(ctx, unit.BurnSource, unit, unit.BurnPercent * unit.MaxHp * steadyKept(unit))
 		end
 	end
 	local healing = effects(unit, "HealPerTurn")
@@ -8821,7 +8857,7 @@ local BrawlConfig = {
 	PowerMax = 2.5,
 	Variation = { 0.9, 1.1 },
 	CritChance = 0.1, -- igual à luta: 10% de crítico base
-	CritMultiplier = 1.5,
+	CritMultiplier = 1.75, -- igual à luta (11/12/2026, pedido do usuário; era 1,5)
 
 	-- Sem brainrot inimigo para bater: o golpe no jogador inimigo o manda para o próprio terreno
 	PlayerHitCooldown = 1.2,
@@ -8887,7 +8923,10 @@ local CombatConfig = {
 	DamageMax = 1,
 	-- Crítico que todo brainrot tem (a passiva Crit sorteia à parte; vale o maior multiplicador)
 	BaseCritChance = 0.1, -- todo brainrot tem 10% de crítico base (pedido do usuário, 05/11/2026)
-	BaseCritMultiplier = 1.5,
+	BaseCritMultiplier = 1.75, -- 11/12/2026, pedido do usuário (era 1,5)
+	-- Crítico acima de 100% vira dano crítico (11/12/2026, pedido do usuário): cada 1% a mais = +0,5% no multiplicador
+	-- (120% de chance = sempre crita, 1,75x + 0,1 = 1,85x). BattleEngine.rollCrit e BrawlSkills; CombatConfig.critOverflow
+	CritOverflowDamage = 0.5,
 	-- Esquiva e Espinhos (stats novos, pedido do usuário, 07/11/2026; aparecem no "i" da mochila): o que todo brainrot
 	-- tem, somado ao da passiva e ao da árvore de skills. Esquiva = chance de não levar o golpe; Espinhos = fração do
 	-- dano recebido que volta em quem bateu.
@@ -8996,6 +9035,11 @@ end
 -- conta um golpe de quem bateu; explosões e o resto da área contam um só (11/12/2026, pedido do usuário)
 CombatConfig.SequentialAreaFx = { Wave = true, TireRoll = true }
 
+-- Dano crítico a mais pela chance de crítico acima de 100% (CritOverflowDamage; 11/12/2026, pedido do usuário)
+function CombatConfig.critOverflow(chance: number): number
+	return math.max(0, chance - 1) * CombatConfig.CritOverflowDamage
+end
+
 return CombatConfig
 ]=]
 SOURCES["src/shared/Config/DungeonConfig.luau"] = [=[
@@ -9053,6 +9097,7 @@ DungeonConfig.Difficulties = {
 		Color = Color3.fromRGB(90, 210, 110),
 		Reference = { Rarity = "Legendary", Level = 100, Stars = 1 },
 		Enemies = { MinRarity = "Common", MaxRarity = "Rare", Level = 100, Stars = 1 }, -- Comum a Raro (10/12/2026)
+		RarityRiseFrom = 35, -- raridade dos inimigos começa a subir na sala 35 (11/12/2026, pedido do usuário; era 25)
 		BossStars = 2,
 		ArtifactRarity = "Rare", -- os dois artefatos na sala 1 (EnemyArtifacts)
 	},
@@ -9062,6 +9107,7 @@ DungeonConfig.Difficulties = {
 		Color = Color3.fromRGB(255, 170, 50),
 		Reference = { Rarity = "Mythic", Level = 150, Stars = 1 },
 		Enemies = { MinRarity = "Uncommon", MaxRarity = "Epic", Level = 150, Stars = 1 }, -- Incomum a Épico (10/12/2026)
+		RarityRiseFrom = 30, -- raridade dos inimigos começa a subir na sala 30 (11/12/2026, pedido do usuário; era 25)
 		BossStars = 2,
 		ArtifactRarity = "Legendary",
 	},
@@ -9326,7 +9372,8 @@ DungeonConfig.Blessings = {
 		Extra = { Uses = 1, Name = "Ressurreição" },
 	},
 	-- 11/12/2026 (pedido do usuário): a Brasa viva dos inimigos, uma vez só na masmorra: todo golpe deles põe 1 acúmulo
-	-- de queimadura (8% do Ataque de quem queimou por acúmulo, a cada turno de qualquer um; Scorch no BattleEngine)
+	-- de queimadura (8% do Ataque de quem queimou por acúmulo, a cada turno de qualquer um; Scorch no BattleEngine).
+	-- Só Rara (11/12/2026, pedido do usuário; saía como Comum): por isso só aparece da sala 30 (BlessingRarities)
 	{
 		Id = "Scorch",
 		Name = "Brasa viva",
@@ -9335,6 +9382,7 @@ DungeonConfig.Blessings = {
 		Effect = "Scorch",
 		Field = "Stacks",
 		Value = 1,
+		Rarity = "Rare",
 		Once = true,
 		Flat = true,
 		Extra = { Percent = 0.08 },
@@ -9475,7 +9523,8 @@ DungeonConfig.Cards = {
 		Values = { Common = 0.1, Rare = 0.2, Legendary = 0.4 }, -- 10/12/2026 (pedido do usuário: × 2; era 5/10/20%)
 		-- sem teto desde 10/12/2026 (pedido do usuário; era 60%)
 	},
-	-- 11/12/2026 (pedido do usuário): dano do crítico a mais (CritDamage no BattleEngine.rollCrit: soma no 1,5x)
+	-- 11/12/2026 (pedido do usuário): dano do crítico a mais (CritDamage no BattleEngine.rollCrit: soma no 1,75x;
+	-- Lendária 1,75x + 0,8 = 2,55x). O texto continua "+80%" (pedido do usuário: mais fácil de entender)
 	{
 		Id = "TeamCritDamage",
 		Name = "Golpe certeiro",
@@ -9663,8 +9712,8 @@ DungeonConfig.Cards = {
 		Field = "Chance",
 		Extra = { Turns = 3, Ice = true, Name = "Congelamento" },
 		Text = "Chance de congelar por 3 turnos quem te ataca com ataque básico",
-		Values = { Legendary = 0.25 },
-		Cap = 0.25,
+		Values = { Legendary = 0.4 }, -- 11/12/2026 (pedido do usuário): 40% (era 25%)
+		Cap = 0.4,
 	},
 	-- 10/12/2026 (pedido do usuário): o ataque básico do Tanque tira mais Percent da Vida MÁXIMA dele (OwnHpHit no
 	-- BattleEngine.rollDamage; passa pela redução de dano como o resto do golpe, sem crítico). Soma sem teto
@@ -9720,7 +9769,8 @@ DungeonConfig.Cards = {
 		Kind = "Stat",
 		Stat = "Atk",
 		Text = "Ataque",
-		Values = { Common = 0.2, Rare = 0.4, Legendary = 0.8 }, -- 10/12/2026 (pedido do usuário: × 2; era 10/20/40%)
+		-- 11/12/2026 (pedido do usuário): os números da Lâmina afiada do Assassino (apagada); era 20/40/80%
+		Values = { Common = 0.24, Rare = 0.5, Legendary = 1 },
 	},
 	{
 		Id = "FighterSplash",
@@ -9776,15 +9826,18 @@ DungeonConfig.Cards = {
 	},
 
 	-- Assassino (trás)
+	-- 11/12/2026 (pedido do usuário; no lugar da Lâmina afiada): o Assassino age antes de todos no 1º turno e o golpe
+	-- (ataque ou habilidade) desse turno causa Percent a mais; soma sem teto (efeito Ambush do BattleEngine)
 	{
-		Id = "AssassinAtk",
-		Name = "Lâmina afiada",
-		Emoji = "🗡️",
+		Id = "AssassinAmbush",
+		Name = "Golpe sorrateiro",
+		Emoji = "🥷",
 		Target = "Assassin",
-		Kind = "Stat",
-		Stat = "Atk",
-		Text = "Ataque",
-		Values = { Common = 0.24, Rare = 0.5, Legendary = 1 }, -- 10/12/2026 (pedido do usuário: × 2; era 12/25/50%)
+		Kind = "Effect",
+		Effect = "Ambush",
+		Field = "Percent",
+		Text = "Sempre atacará primeiro, causando dano extra",
+		Values = { Rare = 0.4 },
 	},
 	{
 		Id = "AssassinCrit",
@@ -14819,7 +14872,9 @@ function DungeonRules.enemies(difficulty: number, room: number, seed: number): {
 			local rise = DungeonConfig.RarityRise
 			local maxOrder = RarityConfig.get(maxRarity).Order
 			-- Cada raridade nova de cima tira a mais comum de baixo (10/12/2026, pedido do usuário); no Prismático para
-			local steps = if room >= rise.From then 1 + math.floor((room - rise.From) / rise.Every) else 0
+			-- Sala de começo por dificuldade (RarityRiseFrom; 11/12/2026), senão a geral
+			local riseFrom = (entry :: any).RarityRiseFrom or rise.From
+			local steps = if room >= riseFrom then 1 + math.floor((room - riseFrom) / rise.Every) else 0
 			steps = math.min(steps, DungeonConfig.TopRarityOrder - maxOrder)
 			local top = maxOrder + steps
 			-- O chão nunca passa das KeepTop raridades de cima (Épico a Prismático: sempre sobram 4)
@@ -15103,8 +15158,8 @@ function DungeonRules.describe(
 			local name = names and names[entry.Revive] or "um aliado"
 			result.Text = `{name} volta com {percent(DungeonConfig.RevivePercent)} da Vida`
 		else
-			result.Name = "Segunda chance"
-			result.Text = "Segundas chances"
+			result.Name = "Chupa-cabra"
+			result.Text = "Chupa-cabras"
 			result.Note = `O próximo que cair levanta com {percent(DungeonConfig.RevivePercent)} da Vida`
 			local charges = cards.Guardian or 0
 			result.From, result.To = tostring(charges), tostring(charges + 1)
@@ -15302,9 +15357,9 @@ function DungeonRules.cardBag(cards: { [string]: number }): Bag
 			if charges > 0 then
 				table.insert(
 					list,
-					{ Emoji = card.Emoji, Name = "Segunda chance", Value = `x{charges}`, Text = "Masmorra" }
+					{ Emoji = card.Emoji, Name = "Chupa-cabra", Value = `x{charges}`, Text = "Masmorra" }
 				)
-				table.insert(run, `{charges}x Segunda chance`)
+				table.insert(run, `{charges}x Chupa-cabra`)
 			end
 		elseif total > 0 and card.Kind ~= "FullHeal" then
 			local value = if card.Flag then "" elseif card.Count then `+{total}` else `+{percent(total)}`
@@ -17303,7 +17358,7 @@ return function(requireGame: (string) -> any, clock: any?)
 	local function dungeonCardInfo(key: string)
 		local DungeonConfig = requireGame("shared/Config/DungeonConfig")
 		if key == "SecondChance" then
-			return { Id = key, Name = "Segunda chance", Emoji = "👼", Target = "Run", Text = "O próximo que cair levanta" }
+			return { Id = key, Name = "Chupa-cabra", Emoji = "👼", Target = "Run", Text = "O próximo que cair levanta" }
 		end
 		local card = DungeonConfig.card(key)
 		if not card then
@@ -17480,7 +17535,7 @@ return function(requireGame: (string) -> any, clock: any?)
 							Percent = DungeonConfig.RevivePercent,
 							Pool = "Guardian",
 							PoolUses = guardian,
-							Name = "Segunda chance",
+							Name = "Chupa-cabra",
 							Silent = true,
 						})
 					end
