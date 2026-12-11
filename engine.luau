@@ -9088,16 +9088,17 @@ DungeonConfig.Rooms = {
 
 -- Chefe a cada Every salas: um brainrot sozinho, Vida e Ataque × StatMultiplier e tamanho Size (10/12/2026, pedido do
 -- usuário). Depois da sala Late.After, cada Late.Every salas somam Late.Percent nos stats (Late.Stats) ANTES do × 3,
--- somados e não multiplicados: sala 55 = +10%, 60 = +20%... (4000 de Ataque vira 4400, depois 4800, e então × 3)
+-- somados e não multiplicados: sala 45 = +7,5%, 50 = +15%... (4000 de Ataque vira 4300, depois 4600, e então × 3)
 DungeonConfig.Boss = {
 	Every = 5,
 	-- Ataque × 1,5 no 1º Guardião (10/12/2026; era × 3); Velocidade +10% no 1º (10/12/2026, pedido do usuário)
 	StatMultiplier = { Hp = 3, Atk = 1.5, Spd = 1.1 },
 	-- Somado no multiplicador a cada Guardião depois do 1º: Ataque 1,5 → 1,6 → 1,7... (10/12/2026, pedido do usuário;
-	-- era +0,25), Velocidade 1,1 → 1,14 → 1,18...
-	StatPerGuardian = { Atk = 0.1, Spd = 0.04 },
+	-- era +0,25), Velocidade 1,1 → 1,13 → 1,16... (+0,03 desde 11/12/2026, pedido do usuário; era +0,04)
+	StatPerGuardian = { Atk = 0.1, Spd = 0.03 },
 	Size = 500,
-	Late = { After = 40, Every = 5, Percent = 0.1, Stats = { "Hp", "Atk", "Spd" } }, -- 10/12/2026: depois da 40 (era 50)
+	-- 10/12/2026: depois da 40 (era 50); +7,5% a cada 5 salas desde 11/12/2026 (pedido do usuário; era +10%)
+	Late = { After = 40, Every = 5, Percent = 0.075, Stats = { "Hp", "Atk", "Spd" } },
 	Name = "Guardião do Portal",
 	-- Espécies que nunca são Guardião (o Cappuccino voltou em 10/12/2026, pedido do usuário)
 	Exclude = {},
@@ -9106,9 +9107,9 @@ DungeonConfig.Boss = {
 	-- Espécies que vão sempre no FIM da fila dos inimigos, Guardiões ou não (10/12/2026, pedido do usuário: a Girafa só
 	-- cura os aliados e não pode ficar na frente)
 	BackLine = { "GiraffaCeleste" },
-	-- Quantos Guardiões juntos da sala From em diante (10/12/2026, pedido do usuário): dupla na 65, trio na 85; cada um
-	-- com os mesmos multiplicadores do Guardião sozinho
-	Groups = { { From = 65, Count = 2 }, { From = 85, Count = 3 } },
+	-- Quantos Guardiões juntos da sala From em diante (10/12/2026, pedido do usuário): dupla na 75, trio na 95 (desde
+	-- 11/12/2026, pedido do usuário; era 65 e 85); cada um com os mesmos multiplicadores do Guardião sozinho
+	Groups = { { From = 75, Count = 2 }, { From = 95, Count = 3 } },
 }
 
 -- Quantos Guardiões na sala de chefe
@@ -9122,19 +9123,29 @@ function DungeonConfig.bossCount(room: number): number
 	return count
 end
 
--- Quanto a mais o chefe da sala ganha nos stats (0 até a Late.After)
--- Inimigos comuns mais fortes lá para a frente (10/12/2026, pedido do usuário): da sala From em diante, +Percent em
--- cada stat a cada Every salas, somando (sala 30 = +7%, 35 = +14%...). O Guardião não usa (tem o Boss.Late)
-DungeonConfig.EnemyLate = { From = 30, Every = 5, Percent = { Hp = 0.07, Atk = 0.07, Spd = 0.03 } }
+-- Inimigos comuns mais fortes lá para a frente (10/12/2026, pedido do usuário): da sala From de cada stat em diante,
+-- +Percent nele a cada Every salas, somando. Desde 11/12/2026 (pedido do usuário): Vida e Ataque +4% da sala 35
+-- (35 = +4%, 40 = +8%...; era +7% da 30) e Velocidade +1,5% da sala 65 (era +3% da 30). O Guardião não usa (tem o
+-- Boss.Late)
+DungeonConfig.EnemyLate = {
+	Every = 5,
+	Stats = {
+		Hp = { From = 35, Percent = 0.04 },
+		Atk = { From = 35, Percent = 0.04 },
+		Spd = { From = 65, Percent = 0.015 },
+	},
+}
 
 function DungeonConfig.enemyLateBonus(room: number, stat: string): number
 	local late = DungeonConfig.EnemyLate
-	if room < late.From then
+	local entry = (late.Stats :: any)[stat]
+	if not entry or room < entry.From then
 		return 0
 	end
-	return (math.floor((room - late.From) / late.Every) + 1) * ((late.Percent :: any)[stat] or 0)
+	return (math.floor((room - entry.From) / late.Every) + 1) * entry.Percent
 end
 
+-- Quanto a mais o chefe da sala ganha nos stats (0 até a Late.After)
 function DungeonConfig.bossLateBonus(room: number): number
 	local late = DungeonConfig.Boss.Late
 	if room <= late.After then
@@ -9282,7 +9293,8 @@ DungeonConfig.Blessings = {
 		Cap = 0.6, -- 10/12/2026 (pedido do usuário): no máximo 60% somado; chegou, não sai mais
 	},
 	-- 10/12/2026 (pedido do usuário): só Lendária e uma vez na masmorra; todo inimigo levanta uma vez por luta com
-	-- RevivePercent da Vida (o Trippi Troppi, duas: esta e a dele)
+	-- Value da Vida máxima (o Trippi Troppi, duas: esta e a dele). 11/12/2026 (pedido do usuário): 20% (era 50%) e
+	-- nunca antes da sala 50 (MinRoom)
 	{
 		Id = "Revive",
 		Name = "Ressurreição",
@@ -9290,8 +9302,9 @@ DungeonConfig.Blessings = {
 		Text = "Todos os inimigos revivem uma vez",
 		Effect = "Revive",
 		Field = "Percent",
-		Value = 0.5,
+		Value = 0.2,
 		Rarity = "Legendary",
+		MinRoom = 50,
 		Once = true,
 		Flat = true,
 		Extra = { Uses = 1, Name = "Ressurreição" },
@@ -14598,17 +14611,20 @@ function DungeonRules.blessingValue(blessing: any, rarity: string): number
 end
 
 -- Todas as bênçãos sorteadas até o degrau `tiers`, na ordem: { Blessing, Rarity, Value }. Sai do sorteio: a com Cap
--- que já chegou no teto (esquiva até 12%), a Once que já saiu e a com Rarity diferente da raridade do degrau
+-- que já chegou no teto (esquiva até 12%), a Once que já saiu, a com Rarity diferente da raridade do degrau e a com
+-- MinRoom maior que a sala em que o degrau chega (11/12/2026)
 local function rollTiers(tiers: number, seed: number): { { Blessing: any, Rarity: string, Value: number } }
 	local sums: { [string]: number } = {}
 	local result = {}
 	for step = 1, tiers do
 		local rarity = blessingRarity(step, seed)
+		local room = step * DungeonConfig.BlessingEvery + 1
 		local available = {}
 		for _, blessing in DungeonConfig.Blessings do
 			local cap = blessing.Cap
 			local ok = (not blessing.Rarity or blessing.Rarity == rarity)
 				and not (blessing.Once and sums[blessing.Id])
+				and not (blessing.MinRoom and room < blessing.MinRoom)
 				and (not cap or (sums[blessing.Id] or 0) < cap - 1e-9)
 			if ok then
 				table.insert(available, blessing)
