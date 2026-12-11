@@ -9015,7 +9015,7 @@ SOURCES["src/shared/Config/DungeonConfig.luau"] = [=[
 	    (Cap = teto, quando faz sentido). Sorte de vantagens (carta Luck) puxa para as raridades maiores.
 	  - Formação no começo: frente = Tanque, meio = Lutador, trás = Assassino (Roles). Cartas de posição valem só para o
 	    brainrot daquela posição e são mais fortes que as do time.
-	  - Lendária saiu: 80% de chance de ser a de reviver (ReviveChance), se alguém caiu.
+	  - Rara saiu (ReviveRarity; era Lendária até 11/12/2026): 80% de chance de ser a de reviver (ReviveChance), se alguém caiu.
 	  - Último golpe no chefe: diamantes e moedas explodem e 1 s de câmera lenta (BossFinish).
 	  - Sem Auto e sem Pular nesta tela; 2x pode.
 	  - Prêmios (10/12/2026): baú que enche a cada Guardião (Chest; abrir gasta chave, Keys), estilhaços (Shards) e a
@@ -9355,8 +9355,13 @@ DungeonConfig.CardRarities = {
 		Color = Color3.fromRGB(255, 190, 40),
 	},
 }
-DungeonConfig.ReviveChance = 0.8 -- lendária sorteada com alguém caído: chance de ser o Renascer (sem ninguém caído não vale)
-DungeonConfig.RevivePercent = 0.5 -- Vida de quem volta (Renascer e Segunda chance)
+-- Raridade do Renascer (11/12/2026, pedido do usuário: Rara; era Lendária)
+DungeonConfig.ReviveRarity = "Rare"
+DungeonConfig.ReviveChance = 0.8 -- carta da ReviveRarity sorteada com alguém caído: chance de ser o Renascer (sem ninguém caído não vale)
+-- Vida de quem volta, fração da Vida máxima (Renascer e Segunda chance; 11/12/2026, pedido do usuário: 25%, era 50%)
+DungeonConfig.RevivePercent = 0.25
+-- Segundas chances guardadas ao mesmo tempo, no máximo (11/12/2026, pedido do usuário); cheio = a carta não aparece
+DungeonConfig.SecondChanceMax = 2
 
 --[[
 	Card:
@@ -9826,8 +9831,9 @@ DungeonConfig.Cards = {
 		Cap = 1,
 	},
 
-	-- Só lendária: com alguém caído, ReviveChance das lendárias = Renascer (levanta o caído); sem ninguém caído é uma
-	-- lendária qualquer, a "Segunda chance": o próximo que cair nesta masmorra levanta com RevivePercent da Vida
+	-- Com alguém caído, ReviveChance das cartas Raras (ReviveRarity) = Renascer (levanta o caído); sem ninguém caído é
+	-- uma lendária qualquer, a "Segunda chance": o próximo que cair nesta masmorra levanta com RevivePercent da Vida
+	-- (até SecondChanceMax guardadas)
 	{
 		Id = "Revive",
 		Name = "Renascer",
@@ -14968,8 +14974,9 @@ local function available(card: any, rarity: string, state: OfferState): boolean
 		return false
 	end
 	if card.Kind == "Revive" then
-		-- com alguém caído o Renascer vem pelo ReviveChance; sem ninguém, a Segunda chance é uma lendária qualquer
-		return state.Fallen == nil
+		-- com alguém caído o Renascer vem pelo ReviveChance; sem ninguém, a Segunda chance é uma lendária qualquer, até
+		-- SecondChanceMax guardadas (11/12/2026)
+		return state.Fallen == nil and (state.Cards.Guardian or 0) < DungeonConfig.SecondChanceMax
 	end
 	if card.Target ~= "Team" and card.Target ~= "Run" and not state.RoleAlive[card.Target] then
 		return false -- carta da posição de quem caiu (ou da posição vazia)
@@ -14990,8 +14997,8 @@ local function available(card: any, rarity: string, state: OfferState): boolean
 	return true
 end
 
--- As 3 cartas depois de um chefe: raridade de cada uma pela sorte, sem carta repetida; com alguém caído, a lendária
--- tem ReviveChance de ser o Renascer (10/12/2026, pedido do usuário: sem ninguém caído não há esse peso)
+-- As 3 cartas depois de um chefe: raridade de cada uma pela sorte, sem carta repetida; com alguém caído, a carta da
+-- ReviveRarity (Rara desde 11/12/2026) tem ReviveChance de ser o Renascer (10/12/2026, pedido do usuário: sem ninguém caído não há esse peso)
 function DungeonRules.rollOffer(rng: Random, state: OfferState): { any }
 	local luck = state.Cards.Luck or 0
 	local offer = {}
@@ -15000,7 +15007,7 @@ function DungeonRules.rollOffer(rng: Random, state: OfferState): { any }
 		for _ = 1, 25 do
 			local rarity = rollRarity(rng, luck)
 			if
-				rarity == "Legendary"
+				rarity == DungeonConfig.ReviveRarity
 				and state.Fallen
 				and not used.Revive
 				and rng:NextNumber() < DungeonConfig.ReviveChance
@@ -17557,7 +17564,10 @@ return function(requireGame: (string) -> any, clock: any?)
 									descent.Hp[target] = DungeonConfig.RevivePercent
 								else
 									key = "SecondChance"
-									descent.Cards.Guardian = (descent.Cards.Guardian or 0) + 1
+									descent.Cards.Guardian = math.min(
+										DungeonConfig.SecondChanceMax,
+										(descent.Cards.Guardian or 0) + 1
+									)
 								end
 							elseif card.Kind == "FullHeal" then
 								for i in state.Members do
