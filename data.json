@@ -1250,5 +1250,141 @@
       "Rarity": "Epic",
       "Role": "Speedy"
     }
-  ]
+  ],
+  "Super": {
+    "Difficulties": [
+      {
+        "ArtifactRarity": "Épico",
+        "Color": "#5ac86e",
+        "Id": "Easy",
+        "Index": 1,
+        "Level": 50,
+        "Name": "Fácil"
+      },
+      {
+        "ArtifactRarity": "Lendário",
+        "Color": "#ffcd3c",
+        "Id": "Medium",
+        "Index": 2,
+        "Level": 100,
+        "Name": "Médio"
+      },
+      {
+        "ArtifactRarity": "Mítico",
+        "Color": "#ff8232",
+        "Id": "Hard",
+        "Index": 3,
+        "Level": 150,
+        "Name": "Difícil"
+      },
+      {
+        "ArtifactRarity": "Prismático",
+        "Color": "#e63c50",
+        "Id": "Expert",
+        "Index": 4,
+        "Level": 200,
+        "Name": "Expert"
+      }
+    ],
+    "Powers": {
+      "BombardiroCrocodilo": [
+        586958,
+        1601800,
+        3544825,
+        6620192
+      ],
+      "BrrBrrPatapim": [
+        555832,
+        1516702,
+        3356872,
+        6268762
+      ],
+      "CappuccinoAssassino": [
+        706844,
+        1929016,
+        4268772,
+        7972336
+      ],
+      "PaPaPimPaPaPum": [
+        570031,
+        1555808,
+        3443686,
+        6431109
+      ],
+      "PrrPrrAquapim": [
+        611027,
+        1667328,
+        3690261,
+        6891349
+      ],
+      "TralaleroTralala": [
+        686543,
+        1873200,
+        4145573,
+        7741817
+      ],
+      "TungTungTungSahur": [
+        795246,
+        2170491,
+        4803293,
+        8970864
+      ]
+    },
+    "Skills": [
+      {
+        "Artifacts": [
+          "Julgamento de Eyros",
+          "Chamas de Goes"
+        ],
+        "Description": "Causa +225% de dano em quem está SEM escudo e só 25% do dano em quem tem escudo.",
+        "Id": "ShieldHunter",
+        "Name": "Caçador de Escudos",
+        "Stars": 3,
+        "Tip": "Leve brainrots com escudo (habilidade ou árvore de skills): sem escudo ele derruba o time.",
+        "Title": "Caçador de Escudos"
+      },
+      {
+        "Artifacts": [
+          "Chamas de Goes",
+          "Lâmina de Dante"
+        ],
+        "Description": "Todo turno causa +10% de dano, sem limite, e fica 5% mais tank: recebe 5% menos dano.",
+        "Id": "EndlessFury",
+        "Name": "Fúria sem fim",
+        "Stars": 3,
+        "Tip": "Ele fica mais forte a cada turno: leve muito dano e velocidade para derrubar ele rápido.",
+        "Title": "da Fúria Sem Fim"
+      }
+    ],
+    "Species": [
+      {
+        "Id": "BombardiroCrocodilo",
+        "Name": "Bombardiro Crocodilo"
+      },
+      {
+        "Id": "BrrBrrPatapim",
+        "Name": "Brr Brr Patapim"
+      },
+      {
+        "Id": "CappuccinoAssassino",
+        "Name": "Cappuccino Assassino"
+      },
+      {
+        "Id": "PaPaPimPaPaPum",
+        "Name": "Pa Pa Pim Pa Pa Pum"
+      },
+      {
+        "Id": "PrrPrrAquapim",
+        "Name": "Prr Prr Aquapim"
+      },
+      {
+        "Id": "TralaleroTralala",
+        "Name": "Tralalero Tralala"
+      },
+      {
+        "Id": "TungTungTungSahur",
+        "Name": "Tung Tung Tung Sahur"
+      }
+    ]
+  }
 }

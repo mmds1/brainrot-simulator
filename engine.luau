@@ -6562,6 +6562,121 @@ end
 
 return PassiveText
 ]=]
+SOURCES["src/shared/Brainrot/TowerBossRules.luau"] = [=[
+--[[
+	TowerBossRules — contas do modo Chefão da Torre, iguais no servidor e no cliente (Config/TowerBossConfig).
+
+		TowerBossRules.current(agora)              → chefe, rodízio (número), fim do rodízio (os.time); o chefe já vem
+		                                             montado: habilidade da lista, espécie Prismática sorteada, nome
+		TowerBossRules.artifacts(chefe, dificuldade) → ids dos artefatos dele nessa dificuldade (ArtifactConfig)
+		TowerBossRules.stats(chefe, dificuldade)   → Vida/Ataque/Velocidade dele nessa dificuldade
+		TowerBossRules.cleared(dados, rodízio)     → maior dificuldade vencida neste rodízio (0 = nenhuma)
+		TowerBossRules.rewardFor(de, até)          → limite do Cofre a mais por vencer de `de`+1 até `até`
+
+	`agora` = Workspace:GetServerTimeNow() (no cliente e no servidor dá o mesmo relógio).
+	Botão DEV "Mudar chefão" (15/11/2026): o atributo TowerBossShift do Workspace (inteiro, só neste servidor) pula para o
+	próximo chefe da lista; o número do rodízio anda junto (é outro rodízio: dá para ganhar as recompensas dele).
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage.Shared
+local TowerBossConfig = require(Shared.Config.TowerBossConfig)
+local SpeciesConfig = require(Shared.Config.SpeciesConfig)
+local BrainrotStats = require(Shared.Brainrot.BrainrotStats)
+
+local TowerBossRules = {}
+
+local candidates: { string } = {}
+for _, species in SpeciesConfig.List do
+	if species.Rarity == TowerBossConfig.SpeciesRarity then
+		table.insert(candidates, species.Id)
+	end
+end
+
+local built: { [string]: TowerBossConfig.Boss } = {}
+
+-- O chefe do rodízio: a habilidade da lista (anda uma por rodízio, então sempre muda) numa espécie Prismática sorteada
+local function build(skill: TowerBossConfig.Boss, period: number): TowerBossConfig.Boss
+	local speciesId = skill.Species
+	if #candidates > 0 then
+		local rng = Random.new(TowerBossConfig.SpeciesSeed + period * 7919)
+		speciesId = candidates[rng:NextInteger(1, #candidates)]
+	end
+	local key = `{skill.Id}:{speciesId}`
+	if built[key] then
+		return built[key]
+	end
+	local species = SpeciesConfig.get(speciesId)
+	local boss = table.clone(skill)
+	boss.Id = key
+	boss.Species = speciesId
+	boss.Name = `{if species then species.Name else speciesId} {skill.Title}`
+	built[key] = boss
+	return boss
+end
+
+function TowerBossRules.current(now: number): (TowerBossConfig.Boss, number, number)
+	local length = TowerBossConfig.RotationDays * 86400
+	local real = math.floor((now - TowerBossConfig.Epoch) / length)
+	local shift = Workspace:GetAttribute(TowerBossConfig.ShiftAttribute)
+	local period = real + (if typeof(shift) == "number" then shift else 0)
+	local bosses = TowerBossConfig.Bosses
+	local boss = build(bosses[(period % #bosses) + 1], period)
+	return boss, period, TowerBossConfig.Epoch + (real + 1) * length
+end
+
+function TowerBossRules.artifacts(boss: TowerBossConfig.Boss, difficulty: number): { string }
+	local rarity = TowerBossConfig.Difficulties[difficulty].ArtifactRarity
+	local ids = {}
+	for _, base in boss.Artifacts or {} do
+		table.insert(ids, `{base}_{rarity}`)
+	end
+	return ids
+end
+
+function TowerBossRules.stats(boss: TowerBossConfig.Boss, difficulty: number): { Hp: number, Atk: number, Spd: number }
+	local level = TowerBossConfig.Difficulties[difficulty].Level
+	local talent = boss.Talent
+	local stats = BrainrotStats.get({
+		Species = boss.Species,
+		Level = level,
+		Stars = boss.Stars,
+		Talents = { Hp = talent, Atk = talent, Spd = talent },
+		TalentMax = { Hp = talent, Atk = talent, Spd = talent },
+	} :: any)
+	-- Stats de 3 brainrots somados num só (10/11/2026, pedido do usuário) e + o bônus da dificuldade (15/11/2026:
+	-- 30/60/90/120%, TowerBossConfig.Difficulties[n].StatBonus)
+	local bonus = TowerBossConfig.Difficulties[difficulty].StatBonus or 0
+	local scale = boss.StatMultiplier * (1 + bonus)
+	-- Velocidade: só TowerBossConfig.SpeedBonusShare (40%) do bônus da dificuldade (21/11/2026; de 18/11 até então, nada)
+	local speedScale = boss.StatMultiplier * (1 + bonus * (TowerBossConfig.SpeedBonusShare or 0))
+	return {
+		Hp = math.floor(stats.Hp * scale + 0.5),
+		Atk = math.floor(stats.Atk * scale + 0.5),
+		Spd = math.floor(stats.Spd * speedScale + 0.5),
+	}
+end
+
+function TowerBossRules.cleared(data: any, period: number): number
+	local record = data and data.TowerBoss
+	if typeof(record) == "table" and record.Period == period then
+		return record.Cleared or 0
+	end
+	return 0
+end
+
+function TowerBossRules.rewardFor(from: number, to: number): number
+	local total = 0
+	for index = from + 1, to do
+		total += TowerBossConfig.Difficulties[index].VaultBonus
+	end
+	return total
+end
+
+return TowerBossRules
+]=]
 SOURCES["src/shared/Brainrot/TowerRules.luau"] = [=[
 --[[
 	TowerRules — contas da Torre, iguais no servidor (que luta) e no cliente (que mostra o andar).
@@ -13687,6 +13802,172 @@ end
 
 return SpeciesConfig
 ]=]
+SOURCES["src/shared/Config/TowerBossConfig.luau"] = [=[
+--[[
+	TowerBossConfig — modo Chefão da Torre (pedido do usuário, 06/11/2026; regras em Shared/Brainrot/TowerBossRules,
+	servidor no TowerService, tela no TowerController, aba "👑 Chefão").
+
+	A cada RotationDays dias entra um chefe da lista Bosses (rodízio). Cada chefe é um brainrot com 3 estrelas, com a
+	habilidade da espécie e mais uma habilidade só dele (Skill). Tem 4 dificuldades: o nível sobe 50 em cada uma.
+	18/11/2026 (pedido do usuário; no jogo "Super chefe"): a lista Bosses agora é de HABILIDADES (a do rodízio sempre
+	muda); a espécie é sorteada a cada rodízio entre todos os Prismáticos (Random.new(SpeciesSeed + rodízio), igual em
+	todo servidor), e o nome = nome da espécie + Title. Cada habilidade leva os Artifacts dela, na raridade da dificuldade
+	(Difficulty.ArtifactRarity: Épico, Lendário, Mítico, Prismático). TowerBossRules.current já devolve o chefe montado.
+	Vencer uma dificuldade pela 1ª vez no rodízio aumenta o limite do Cofre PARA SEMPRE (VaultBonus). Vencer uma mais
+	difícil conta as mais fáceis como vencidas e paga as recompensas delas também. Cada rodízio novo dá para ganhar de novo.
+]]
+
+export type Difficulty = {
+	Id: string,
+	Name: string,
+	Level: number,
+	StatBonus: number, -- +% em Vida, Ataque e Velocidade do chefe nesta dificuldade (15/11/2026: 15/30/45/60%, depois 30/60/90/120%; 17/11/2026: 50/100/150/200%, depois 75/150/225/300%)
+	Size: number, -- tamanho do chefe (SizeConfig, 0–400; 15/11/2026): só o modelo, como o de um brainrot (SizeConfig.battleModelScale)
+	VaultBonus: number,
+	Egg: string,
+	Color: Color3,
+	ArtifactRarity: string, -- raridade dos artefatos do chefe nesta dificuldade (18/11/2026)
+}
+export type Boss = {
+	Id: string,
+	Species: string, -- montado pelo TowerBossRules.current (sorteado entre os Prismáticos)
+	Name: string, -- montado: nome da espécie + Title
+	Title: string,
+	Artifacts: { string }, -- Base dos dois artefatos (ArtifactConfig), na raridade da dificuldade
+	Stars: number,
+	Talent: number, -- % de talento em cada stat
+	StatMultiplier: number, -- luta sozinho contra 3: Vida, Ataque e Velocidade × isto (10/11/2026: era só a Vida × 3)
+	Skill: { Name: string, Description: string, Effects: { any } },
+	Tip: string,
+}
+
+local TowerBossConfig = {
+	RotationDays = 3,
+	-- Começo do 1º rodízio (os.time, UTC): 06/11/2026 00:00. Rodízio N = floor((agora − Epoch) / duração)
+	Epoch = 1793923200,
+	-- Atributo do Workspace do botão DEV "Mudar chefão" (DevService "CycleTowerBoss"; TowerBossRules.current)
+	ShiftAttribute = "TowerBossShift",
+	-- 18/11/2026 (pedido do usuário): o "Mudar Super chefe" vale em TODOS os servidores e para sempre. O número fica no
+	-- DataStore (ShiftStore/ShiftKey; TowerService lê ao abrir e a cada ShiftPollSeconds) e o aviso vai na hora pelo
+	-- MessagingService (ShiftTopic)
+	ShiftStore = "TowerBossShift_v1",
+	ShiftKey = "Shift",
+	ShiftTopic = "TowerBossShift",
+	ShiftPollSeconds = 60,
+	-- Semente do sorteio da espécie do chefe (TowerBossRules.current; 18/11/2026)
+	SpeciesSeed = 52817,
+	-- Raridade das espécies que podem ser chefe (Prismático = id Secret)
+	SpeciesRarity = "Secret",
+
+	-- 20/11/2026 (pedido do usuário): VaultBonus pela metade (era 2000/4000/8000/20000)
+	-- 17/11/2026 (pedido do usuário): VaultBonus dobrado de novo (era 1000/2000/4000/10000)
+	-- 13/11/2026 (pedido do usuário): VaultBonus dobrado (era 500/1000/2000/5000) e um ovo garantido (EggConfig.Prizes)
+	-- na 1ª vitória do rodízio, como o VaultBonus (vencer uma mais difícil paga os ovos das mais fáceis também)
+	-- Parte do StatBonus que vale na Velocidade (21/11/2026, pedido do usuário: 40%; antes 0)
+	SpeedBonusShare = 0.4,
+	Difficulties = {
+		{
+			Id = "Easy",
+			Name = "Fácil",
+			Level = 50,
+			Size = 300,
+			StatBonus = 0.35, -- 18/11/2026: 35% (era 75%; 25% por um momento, voltou a pedido do usuário)
+			VaultBonus = 1000,
+			Egg = "EpicEgg",
+			Color = Color3.fromRGB(90, 200, 110),
+			ArtifactRarity = "Epic",
+		},
+		{
+			Id = "Medium",
+			Name = "Médio",
+			Level = 100,
+			Size = 350,
+			StatBonus = 1, -- 26/11/2026 (pedido do usuário): 100% (era 70%). 18/11/2026: 70% (era 150%; 50% por um momento, voltou a pedido do usuário)
+			VaultBonus = 2000,
+			Egg = "LegendaryEgg",
+			Color = Color3.fromRGB(255, 205, 60),
+			ArtifactRarity = "Legendary",
+		},
+		{
+			Id = "Hard",
+			Name = "Difícil",
+			Level = 150,
+			Size = 400,
+			StatBonus = 1.75, -- 26/11/2026 (pedido do usuário): 175% (era 125%). 18/11/2026: 125% (era 250%, antes 225%; 100% por um momento, voltou a pedido do usuário)
+			VaultBonus = 4000,
+			Egg = "MythicEgg",
+			Color = Color3.fromRGB(255, 130, 50),
+			ArtifactRarity = "Mythic",
+		},
+		{
+			Id = "Expert",
+			Name = "Expert",
+			Level = 200,
+			Size = 400,
+			StatBonus = 2.5, -- 18/11/2026: 250% (era 400%, antes 300%; 200% por um momento, voltou a pedido do usuário)
+			VaultBonus = 10000,
+			Egg = "SecretEgg",
+			Color = Color3.fromRGB(230, 60, 80),
+			ArtifactRarity = "Secret",
+		},
+	} :: { Difficulty },
+
+	Bosses = {
+		-- Chefe de teste (06/11/2026): força levar escudo no time
+		{
+			Id = "ShieldHunter",
+			Species = "TralaleroTralala", -- só de reserva: a espécie do rodízio é sorteada (TowerBossRules.current)
+			Name = "Tralalero Caçador de Escudos",
+			Title = "Caçador de Escudos",
+			-- 26/11/2026 (pedido do usuário): Julgamento de Eyros + Chamas de Goes (era Carapaça de Dziga + Julgamento).
+			-- A parte das Chamas que passa do escudo para a Vida conta como golpe em quem TEM escudo (ShieldMultiplier):
+			-- o BattleEngine decide o Caçador pelo escudo de antes do golpe (rollDamage), nunca pelo que sobrou
+			Artifacts = { "Judgment", "Torch" },
+			Stars = 3,
+			Talent = 50,
+			StatMultiplier = 3,
+			Skill = {
+				Name = "Caçador de Escudos",
+				Description = "Causa +225% de dano em quem está SEM escudo e só 25% do dano em quem tem escudo.",
+				Effects = { { Type = "ShieldHunter", NoShieldMultiplier = 3.25, ShieldMultiplier = 0.25 } }, -- 17/11/2026: 0.2 de novo (14/11: 0.15), depois 0.25; 21/11/2026: sem escudo +225% (3.25; era 2.5 = +150%)
+			},
+			Tip = "Leve brainrots com escudo (habilidade ou árvore de skills): sem escudo ele derruba o time.",
+		},
+		-- 15/11/2026 (pedido do usuário): as mesmas regras do Tralalero (3 estrelas, 50% de talento, stats × 3).
+		-- Fúria sem fim: +10% de Ataque (= de dano) a cada turno de QUALQUER um na luta, sem teto (AttackStacking + EveryTurn)
+		{
+			Id = "EndlessFury",
+			Species = "BrrBrrPatapim", -- só de reserva: a espécie do rodízio é sorteada (TowerBossRules.current)
+			Name = "Brr Brr Patapim da Fúria Sem Fim",
+			Title = "da Fúria Sem Fim",
+			-- 18/11/2026 (pedido do usuário): Chamas de Goes + Lâmina de Dante
+			Artifacts = { "Torch", "Scythe" },
+			Stars = 3,
+			Talent = 50,
+			StatMultiplier = 3,
+			Skill = {
+				Name = "Fúria sem fim",
+				Description = "Todo turno causa +10% de dano, sem limite, e fica 5% mais tank: recebe 5% menos dano.",
+				-- 15/11/2026 (pedido do usuário): +5% de redução de dano por turno (GuardPerTurn), até o teto universal de 90%
+				-- (CombatConfig.MaxDamageReduction)
+				Effects = {
+					{
+						Type = "AttackStacking",
+						PerTurn = 0.1,
+						Max = 1e9,
+						EveryTurn = true,
+						GuardPerTurn = 0.05,
+						GuardMax = 0.9,
+					},
+				},
+			},
+			Tip = "Ele fica mais forte a cada turno: leve muito dano e velocidade para derrubar ele rápido.",
+		},
+	} :: { Boss },
+}
+
+return TowerBossConfig
+]=]
 SOURCES["src/shared/Config/TowerConfig.luau"] = [=[
 --[[
 	TowerConfig — a Torre de Batalha (13/11/2026, pedido do usuário: virou uma escalada por dificuldades).
@@ -16629,6 +16910,7 @@ SOURCES["tools/simcore"] = [=[
 	Sim.run({ Runs, Teams = { A = { ["1"] = brainrot, ... }, B = {...} } }) → vitórias, tempo e dano por brainrot
 	Sim.run({ Mode = "Pinata", Runs, Teams = { A = {...} } }) → dano do time A na Piñata Absurda (BrawlSkills de verdade)
 	Sim.run({ Mode = "Tower", Rebirths, Runs?, Skills?, Teams = { A = {...} } }) → subida do Inferno (andar onde caiu, dano)
+	Sim.run({ Mode = "Super", Boss, Species, Difficulty, Runs?, Skills?, Teams = { A = {...} } }) → lutas contra o Super chefe
 	brainrot = { Species, Level, Stars, Mutation?, Artifact?, Artifact2?, Talent? (% nos três stats), Size? (0–400%) }
 	Monta o brainrot como o BattleService:SpecFromBrainrot + bônus de base (sem a árvore de skills do dono) e roda o
 	motor de verdade do PvP (src/server/Combat/ArenaEngine).
@@ -16704,6 +16986,75 @@ return function(requireGame: (string) -> any, clock: any?)
 		return list
 	end
 
+	---------------------------------------------------------------- Super chefe (dados)
+
+	local function superBoss(bossId: string?, speciesId: string?): (any, any)
+		local TowerBossConfig = requireGame("shared/Config/TowerBossConfig")
+		local skill = TowerBossConfig.Bosses[1]
+		for _, entry in TowerBossConfig.Bosses do
+			if entry.Id == bossId then
+				skill = entry
+			end
+		end
+		local species = SpeciesConfig.get(speciesId or "")
+		if not species or species.Rarity ~= TowerBossConfig.SpeciesRarity then
+			species = SpeciesConfig.get(skill.Species)
+		end
+		-- Igual ao TowerBossRules.current: a habilidade numa espécie Prismática, nome = espécie + Title
+		local boss = table.clone(skill)
+		boss.Species = species.Id
+		boss.Name = `{species.Name} {skill.Title}`
+		return boss, TowerBossConfig
+	end
+
+	local function superData()
+		local TowerBossConfig = requireGame("shared/Config/TowerBossConfig")
+		local TowerBossRules = requireGame("shared/Brainrot/TowerBossRules")
+		local skills, species, difficulties, powers = {}, {}, {}, {}
+		for _, entry in TowerBossConfig.Bosses do
+			local names = {}
+			for _, base in entry.Artifacts or {} do
+				local artifact = ArtifactConfig.get(`{base}_Epic`)
+				table.insert(names, if artifact then artifact.Name else base)
+			end
+			table.insert(skills, {
+				Id = entry.Id,
+				Title = entry.Title,
+				Name = entry.Skill.Name,
+				Description = entry.Skill.Description,
+				Tip = entry.Tip,
+				Artifacts = names,
+				Stars = entry.Stars,
+			})
+		end
+		for _, entry in SpeciesConfig.List do
+			if entry.Rarity == TowerBossConfig.SpeciesRarity then
+				table.insert(species, { Id = entry.Id, Name = entry.Name })
+				local boss = superBoss(TowerBossConfig.Bosses[1].Id, entry.Id)
+				local list = {}
+				for index in TowerBossConfig.Difficulties do
+					list[index] = BrainrotStats.powerOf(TowerBossRules.stats(boss, index))
+				end
+				powers[entry.Id] = list
+			end
+		end
+		table.sort(species, function(a, b)
+			return a.Name < b.Name
+		end)
+		for index, entry in TowerBossConfig.Difficulties do
+			local rarity = RarityConfig.get(entry.ArtifactRarity)
+			table.insert(difficulties, {
+				Index = index,
+				Id = entry.Id,
+				Name = entry.Name,
+				Level = entry.Level,
+				Color = hex(entry.Color),
+				ArtifactRarity = if rarity then rarity.Name else entry.ArtifactRarity,
+			})
+		end
+		return { Skills = skills, Species = species, Difficulties = difficulties, Powers = powers }
+	end
+
 	local function dumpData()
 		local rarities = {}
 		for _, rarity in RarityConfig.List do
@@ -16759,8 +17110,16 @@ return function(requireGame: (string) -> any, clock: any?)
 				for _, role in DungeonConfig.Roles do
 					table.insert(roles, { Id = role.Id, Name = role.Name, Emoji = role.Emoji, Color = hex(role.Color) })
 				end
-				return { Difficulties = difficulties, Roles = roles, Fights = 5000, BossEvery = DungeonConfig.Boss.Every }
+				return {
+					Difficulties = difficulties,
+					Roles = roles,
+					Fights = 5000,
+					BossEvery = DungeonConfig.Boss.Every,
+				}
 			end)(),
+			-- Super chefe da Torre (11/12/2026): habilidades, espécies que podem ser o chefe e as 4 dificuldades. O jogo
+			-- sorteia a espécie pelo Random do Roblox (o site não repete) e o DEV pode pular o rodízio: aqui se escolhe
+			Super = superData(),
 			Pinata = (function()
 				local config = requireGame("shared/Config/EventConfig").Events.Pinata
 				return { Duration = config.Duration, Reduction = config.DamageReduction or 0, Goal = config.GoalDamage }
@@ -17302,7 +17661,9 @@ return function(requireGame: (string) -> any, clock: any?)
 					end
 				end
 				local boss = TowerConfig.bossOf(floor)
-				local heal = if boss and boss.Kind == "MiniBoss" then TowerConfig.MiniBossHeal else TowerConfig.HealPerFloor
+				local heal = if boss and boss.Kind == "MiniBoss"
+					then TowerConfig.MiniBossHeal
+					else TowerConfig.HealPerFloor
 				local row = { Floor = floor, Won = won, Boss = boss and boss.Kind or nil, Hp = {} }
 				for slot, i in index do
 					local left = script.Result.FinalHp[`A{slot}`] or 0
@@ -17369,6 +17730,190 @@ return function(requireGame: (string) -> any, clock: any?)
 		}
 	end
 
+	---------------------------------------------------------------- Super chefe
+
+	-- Luta contra o Super chefe como o TowerService:FightBoss (11/12/2026, pedido do usuário): seu time (com a árvore de
+	-- skills, como o BattleService:TeamSpecs) contra o chefe sozinho, motor por turnos, Mode "TowerBoss". Habilidade,
+	-- espécie e dificuldade escolhidas (o jogo sorteia a espécie pelo Random do Roblox)
+	local function runSuper(input: any)
+		local TowerBossRules = requireGame("shared/Brainrot/TowerBossRules")
+		local SizeConfig = requireGame("shared/Config/SizeConfig")
+		local BattleEngine = requireGame("server/Combat/BattleEngine")
+		local boss, TowerBossConfig = superBoss(input.Boss, input.Species)
+		local difficulty = math.clamp(math.floor(tonumber(input.Difficulty) or 1), 1, #TowerBossConfig.Difficulties)
+		local setting = TowerBossConfig.Difficulties[difficulty]
+		local runs = math.clamp(math.floor(tonumber(input.Runs) or 100), 1, 1000)
+		local bonuses = ownerBonuses(input.Skills ~= false)
+
+		local entries = {}
+		for key, entry in (input.Teams and input.Teams.A) or {} do
+			local slot = tonumber(key)
+			if slot and entry and entry.Species and SpeciesConfig.get(entry.Species) then
+				table.insert(entries, { Slot = slot, Entry = entry })
+			end
+		end
+		table.sort(entries, function(a, b)
+			return a.Slot < b.Slot
+		end)
+		if #entries == 0 then
+			return { Error = "Ponha pelo menos um brainrot no time." }
+		end
+		local specs, myPower = {}, 0
+		for _, item in entries do
+			local spec = specOf(item.Entry)
+			myPower += BrainrotStats.powerOf(BrainrotStats.get(brainrotOf(item.Entry)))
+			spec.Stats = {
+				Hp = math.floor(spec.Stats.Hp * (1 + bonuses.Hp) + 0.5),
+				Atk = math.floor(spec.Stats.Atk * (1 + bonuses.Atk) + 0.5),
+				Spd = math.floor(spec.Stats.Spd * (1 + bonuses.Spd) + 0.5),
+			}
+			spec.Slot = item.Slot
+			table.insert(specs, spec)
+		end
+
+		-- O chefe igual ao bossSpec do TowerService:FightBoss
+		local extras = {}
+		for _, effect in boss.Skill.Effects do
+			local copy = table.clone(effect)
+			copy.Name = boss.Skill.Name
+			table.insert(extras, copy)
+		end
+		local artifactIds = TowerBossRules.artifacts(boss, difficulty)
+		local bossStats = TowerBossRules.stats(boss, difficulty)
+		local function bossSpec()
+			local artifactEffects = {}
+			for _, id in artifactIds do
+				for _, effect in ArtifactConfig.effects(id) do
+					table.insert(artifactEffects, table.clone(effect))
+				end
+			end
+			local effects = {}
+			for _, effect in extras do
+				table.insert(effects, table.clone(effect))
+			end
+			return {
+				Species = boss.Species,
+				Passive = boss.Species,
+				Level = setting.Level,
+				Stars = boss.Stars,
+				Mutation = boss.Mutation,
+				Stats = table.clone(bossStats),
+				SpdTalent = boss.Talent,
+				BossName = boss.Name,
+				Scale = SizeConfig.battleModelScale(setting.Size),
+				Size = setting.Size,
+				ExtraEffects = effects,
+				ArtifactEffects = artifactEffects,
+				Artifacts = artifactIds,
+				MaxHpHitShare = ArtifactConfig.MaxHpHitBossShare,
+				SuperBoss = true,
+			}
+		end
+
+		local units = {}
+		for i, spec in specs do
+			units[i] = {
+				Slot = spec.Slot,
+				Species = spec.Species,
+				Stars = spec.Stars,
+				Mutation = spec.Mutation,
+				MaxHp = spec.Stats.Hp,
+				Atk = spec.Stats.Atk,
+				Spd = spec.Stats.Spd,
+				Dealt = 0,
+				Taken = 0,
+				Healed = 0,
+				Survived = 0,
+			}
+		end
+		local wins, seconds, turns, failures = 0, 0, 0, 0
+		local bossDealt, bossLeft, losses = 0, 0, 0
+		local fastest, slowest = nil, nil
+		for index = 1, runs do
+			local team = {}
+			for _, spec in specs do
+				local copy = table.clone(spec)
+				copy.Stats = table.clone(spec.Stats)
+				local effects = {}
+				for _, effect in bonuses.Extras do
+					table.insert(effects, table.clone(effect))
+				end
+				copy.ExtraEffects = effects
+				table.insert(team, copy)
+			end
+			local seed = math.floor(tonumber(input.Seed) or 0) + index * 7919 + 500000
+			local ok, script = pcall(BattleEngine.run, team, { bossSpec() }, { Mode = "TowerBoss", Seed = seed })
+			if not ok then
+				failures += 1
+				if failures == 1 and index == runs then
+					return { Error = tostring(script) }
+				end
+				continue
+			end
+			local result = script.Result
+			local won = result.Winner == "A"
+			seconds += result.Duration or 0
+			turns += result.Turns or 0
+			if won then
+				wins += 1
+				fastest = math.min(fastest or math.huge, result.Turns or 0)
+				slowest = math.max(slowest or 0, result.Turns or 0)
+			else
+				losses += 1
+				bossLeft += math.clamp((result.FinalHp.B1 or 0) / bossStats.Hp, 0, 1)
+			end
+			local tally = BattleDamage.tally(script)
+			bossDealt += tally.Dealt.B1 or 0
+			for slot, unit in units do
+				local key = `A{slot}`
+				unit.Dealt += tally.Dealt[key] or 0
+				unit.Taken += tally.Taken[key] or 0
+				unit.Healed += tally.Healed[key] or 0
+				if (result.FinalHp[key] or 0) > 0 then
+					unit.Survived += 1
+				end
+			end
+		end
+		local done = math.max(1, runs - failures)
+		for _, unit in units do
+			unit.Dealt = math.floor(unit.Dealt / done + 0.5)
+			unit.Taken = math.floor(unit.Taken / done + 0.5)
+			unit.Healed = math.floor(unit.Healed / done + 0.5)
+			unit.Survived /= done
+		end
+		local artifactNames = {}
+		for _, id in artifactIds do
+			local artifact = ArtifactConfig.get(id)
+			table.insert(artifactNames, if artifact then artifact.Name else id)
+		end
+		return {
+			Mode = "Super",
+			Boss = {
+				Name = boss.Name,
+				Species = boss.Species,
+				Stars = boss.Stars,
+				Skill = boss.Skill.Name,
+				Level = setting.Level,
+				Stats = bossStats,
+				Power = BrainrotStats.powerOf(bossStats),
+				Artifacts = artifactNames,
+			},
+			Difficulty = setting.Name,
+			MyPower = myPower,
+			Skills = input.Skills ~= false,
+			Runs = runs,
+			Failures = failures,
+			Wins = wins,
+			AvgSeconds = math.floor(seconds / done * 10 + 0.5) / 10,
+			AvgTurns = math.floor(turns / done * 10 + 0.5) / 10,
+			FastestWin = fastest,
+			SlowestWin = slowest,
+			BossDealt = math.floor(bossDealt / done + 0.5),
+			BossHpLeft = if losses > 0 then bossLeft / losses else nil,
+			Units = units,
+		}
+	end
+
 	---------------------------------------------------------------- Portal da Masmorra
 
 	-- Descidas da masmorra como o DungeonService (11/12/2026, pedido do usuário): sempre Fights lutas no total (5000),
@@ -17384,7 +17929,13 @@ return function(requireGame: (string) -> any, clock: any?)
 	local function dungeonCardInfo(key: string)
 		local DungeonConfig = requireGame("shared/Config/DungeonConfig")
 		if key == "SecondChance" then
-			return { Id = key, Name = "Chupa-cabra", Emoji = "👼", Target = "Run", Text = "O próximo que cair levanta" }
+			return {
+				Id = key,
+				Name = "Chupa-cabra",
+				Emoji = "👼",
+				Target = "Run",
+				Text = "O próximo que cair levanta",
+			}
 		end
 		local card = DungeonConfig.card(key)
 		if not card then
@@ -17395,8 +17946,7 @@ return function(requireGame: (string) -> any, clock: any?)
 
 	local function newDungeon(input: any)
 		local DungeonConfig = requireGame("shared/Config/DungeonConfig")
-		local difficulty =
-			math.clamp(math.floor(tonumber(input.Difficulty) or 1), 1, #DungeonConfig.Difficulties)
+		local difficulty = math.clamp(math.floor(tonumber(input.Difficulty) or 1), 1, #DungeonConfig.Difficulties)
 		local bonuses = ownerBonuses(input.Skills ~= false)
 		local members = {}
 		for key, entry in (input.Teams and input.Teams.A) or {} do
@@ -17733,10 +18283,8 @@ return function(requireGame: (string) -> any, clock: any?)
 									descent.Hp[target] = DungeonConfig.RevivePercent
 								else
 									key = "SecondChance"
-									descent.Cards.Guardian = math.min(
-										DungeonConfig.SecondChanceMax,
-										(descent.Cards.Guardian or 0) + 1
-									)
+									descent.Cards.Guardian =
+										math.min(DungeonConfig.SecondChanceMax, (descent.Cards.Guardian or 0) + 1)
 								end
 							elseif card.Kind == "FullHeal" then
 								for i in state.Members do
@@ -17921,6 +18469,8 @@ return function(requireGame: (string) -> any, clock: any?)
 			return runTower(input)
 		elseif input.Mode == "Dungeon" then
 			return runDungeon(input)
+		elseif input.Mode == "Super" then
+			return runSuper(input)
 		end
 		return runFights(input)
 	end

@@ -5,7 +5,8 @@ resultado é o mesmo do jogo. Não tem servidor: tudo roda no navegador (ou no s
 
 > **For AI agents (English summary):** this is a static site. Modes: 3v3 PvP fight, Piñata, `"Mode": "Tower"`
 > (full Inferno climb, floors 181–210, with `Rebirths` 0–10) and `"Mode": "Dungeon"` (5000 Portal Dungeon fights,
-> `Difficulty` 1–3: cards that took your team deepest, enemies that hit hardest, your team's damage). Three ways to use it:
+> `Difficulty` 1–3: cards that took your team deepest, enemies that hit hardest, your team's damage) and `"Mode": "Super"`
+> (the Tower's rotating Super boss: pick `Boss` ability, Prismatic `Species` and `Difficulty` 1–4; win rate). Three ways to use it:
 > 1. **Static data:** `GET data.json` → species, artifacts, rarities, mutations, limits (no JavaScript needed).
 > 2. **Browser page:** open `api.html?q=<URL-encoded JSON request>`; when `document.body.dataset.done == "1"` the
 >    result JSON is in `<pre id="result">`. `api.html?cmd=data` returns the same as `data.json`.
@@ -23,6 +24,8 @@ resultado é o mesmo do jogo. Não tem servidor: tudo roda no navegador (ou no s
 - **Portal da Masmorra** (`Mode = "Dungeon"`): 5.000 lutas da masmorra (Fácil, Médio ou Difícil), descida atrás de
   descida, com as cartas do jogo escolhidas ao acaso: quais cartas levaram o seu time mais longe, quais inimigos te dão
   mais dano e o dano do seu time.
+- **Super chefe** (`Mode = "Super"`): o chefe do rodízio da Torre sozinho contra o seu time. O jogo sorteia o brainrot
+  do chefe a cada rodízio (pelo `Random` do Roblox, que o site não repete): escolha a habilidade, o brainrot e a dificuldade.
 
 Não entram: árvore de skills do dono na luta 3x3 e na Piñata, Abismo.
 
@@ -65,6 +68,11 @@ Masmorra: `{ "Mode": "Dungeon", "Difficulty": 3, "Fights": 5000, "Skills": true,
 `"3"` = Assassino; `Skills` = árvore de skills de combate inteira, padrão `true`). Opcional `Session` (texto) + `Step`:
 cada chamada luta só `Step` lutas e responde `{ "Done": false, "Fights", "Total" }`; chamar de novo com a mesma
 `Session` até vir `Done = true` (o site usa para a barra de progresso).
+
+Super chefe: `{ "Mode": "Super", "Boss": "EndlessFury", "Species": "PrrPrrAquapim", "Difficulty": 4, "Runs": 200, "Skills": true, "Teams": { "A": { ... } } }`
+(`Boss` = `data.json` → `Super.Skills[].Id`; `Species` = `Super.Species[].Id` (Prismáticos); `Difficulty` 1 = Fácil,
+2 = Médio, 3 = Difícil, 4 = Expert; `Runs` 1–1000). Resposta: `Wins`, `Runs`, `AvgTurns`, `FastestWin`, `BossHpLeft`
+(Vida média do chefe nas derrotas), `Boss` (stats, Poder, artefatos), `MyPower`, `Units[]` (dano médio por luta).
 
 Piñata: `{ "Mode": "Pinata", "Runs": 50, "Duration": 60, "Reduction": 0.5, "Teams": { "A": { ... } } }`
 (`Duration` e `Reduction` são opcionais; padrão = os do jogo).
@@ -110,7 +118,7 @@ Erro: `{ "Error": "mensagem" }`.
 `data.json` (ou `api.html?cmd=data`, ou `lune run cli.luau data`):
 `Species[]` (Id, Name, Rarity, Role, Base, `PassiveByStars` = texto da habilidade com 0..3★), `Artifacts[]`
 (Id, Name, Rarity, Value, Description), `Mutations[]`, `Rarities[]`, `MaxLevel`, `MaxStars`, `MaxTalent`, `Pinata`, `Dungeon` (`Difficulties[]` com `Recommended`,
-`Roles[]`, `Fights`).
+`Roles[]`, `Fights`), `Super` (`Skills[]`, `Species[]`, `Difficulties[]`, `Powers` = espécie → Poder do chefe em cada dificuldade).
 
 ## Exemplo de link
 

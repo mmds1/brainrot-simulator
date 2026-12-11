@@ -169,6 +169,18 @@ body.dungeon .skills-row { display: flex; }
 tr.few td { color: var(--muted); }
 .sorter { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
 .sorter .btn.on { background: linear-gradient(#5aa0ff, var(--a)); color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+/* Super chefe */
+body.super .team.B, body.super #swap { display: none; }
+body.super .teams { grid-template-columns: minmax(0, 620px); justify-content: center; }
+.super-only { display: none; }
+body.super .super-only { display: flex; }
+body.super .skills-row { display: flex; }
+.boss-card { max-width: 860px; margin: 0 auto 6px; background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 12px 16px;
+  flex-direction: column; gap: 6px; }
+.boss-card .boss-name { font-size: 22px; font-weight: 700; color: #ff6a6a; }
+.boss-card .boss-skill { font-weight: 700; color: #ffc93c; }
+.boss-card .boss-tip, .boss-card .boss-arts { font-size: 13.5px; color: var(--muted); }
+.boss-picks { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
 .tag-boss { font-size: 11px; font-weight: 700; color: #fff; background: #7a3cff; border: 1.5px solid var(--stroke); border-radius: 6px; padding: 0 6px; margin-left: 6px; }
 </style>
 </head>
@@ -197,6 +209,17 @@ tr.few td { color: var(--muted); }
     <button class="btn mode" data-mode="Pinata">🪅 Piñata Absurda</button>
     <button class="btn mode" data-mode="Tower">🔥 Torre: Inferno</button>
     <button class="btn mode" data-mode="Dungeon">🌀 Masmorra</button>
+    <button class="btn mode" data-mode="Super">👑 Super chefe</button>
+  </div>
+  <div class="boss-card super-only" id="bossCard">
+    <div class="boss-picks">
+      <span class="row"><label for="superSkill">Habilidade:</label><select id="superSkill"></select></span>
+      <span class="row"><label for="superSpecies">Brainrot:</label><select id="superSpecies"></select></span>
+    </div>
+    <div class="boss-name" id="bossName"></div>
+    <div><span class="boss-skill" id="bossSkill"></span> <span id="bossDesc"></span></div>
+    <div class="boss-arts" id="bossArts"></div>
+    <div class="boss-tip" id="bossTip"></div>
   </div>
   <div class="teams">
     <section class="team A"><h2><span class="dot"></span>Time A</h2><div id="teamA"></div></section>
@@ -208,6 +231,7 @@ tr.few td { color: var(--muted); }
     <span class="row pinata-only"><label for="pReduction">Redução de dano:</label><input id="pReduction" type="number" min="0" max="95" value="30"> %</span>
     <span class="row tower-only"><label>Rebirths:</label><span class="rebirths" id="rebirths"></span></span>
     <span class="row dungeon-only"><label>Dificuldade:</label><span class="diffs" id="diffs"></span></span>
+    <span class="row super-only"><label>Dificuldade:</label><span class="diffs" id="superDiffs"></span></span>
     <span class="row tower-only skills-row"><label><input type="checkbox" id="skills" checked> Árvore de skills de combate inteira</label></span>
     <button class="btn go" id="go">LUTAR!</button>
     <button class="btn" id="swap">⇄ Trocar times</button>
@@ -216,6 +240,7 @@ tr.few td { color: var(--muted); }
   <p class="note" id="pinataNote" style="display:none">Piñata: a briga do Coliseu em tempo real (as habilidades do jogo, BrawlSkills), contra o burro parado. Os brainrots já começam colados nele; no jogo eles andam um pouco antes do 1º golpe. Sem árvore de skills.</p>
   <p class="note" id="towerNote" style="display:none">Torre: a subida inteira do Inferno (andares 181–210) com o motor de verdade da Torre. A Vida passa de um andar para o outro, quem cai fica fora, cada vitória cura 15% (50% depois do mini chefe). Inimigos iguais aos do jogo para esse número de rebirths. Sem subir de nível no meio. Com mais de 1 subida, o andar a andar e os gráficos são da 1ª.</p>
   <p class="note" id="dungeonNote" style="display:none">Masmorra: sempre 5.000 lutas, descida atrás de descida, com o motor de verdade da masmorra (inimigos, Guardiões, bênçãos e cartas do jogo). Formação: 1 = Tanque, 2 = Lutador, 3 = Assassino. A Vida passa de sala em sala, quem cai fica caído e cada vitória cura 15% + as cartas de cura. Depois de cada Guardião o simulador escolhe como um jogador: maior raridade primeiro; Fonte sagrada só com a Vida média do time em 80% ou menos; Mãos pesadas junto com Vida do time/Tanque; Golpe certeiro só com crítico já pego; aumento de stat antes do Mártir explosivo e, na mesma raridade, Ataque > Velocidade > Vida. Sem subir de nível no meio.</p>
+  <p class="note" id="superNote" style="display:none">Super chefe: a luta da aba "Super" da Torre com o motor de verdade (o chefe sozinho, 3 estrelas, 50% de talento, stats × 3, bônus da dificuldade, artefatos da habilidade na raridade da dificuldade, menos dano da Jakalopita e do revide nele). O jogo sorteia o brainrot do chefe a cada rodízio: escolha aqui a habilidade e o brainrot que estão no jogo agora. Seu Poder = o da tela do jogo (sem a árvore de skills).</p>
   <p class="note" id="fightNote">Sem árvore de skills dos donos. Cada luta usa uma semente diferente; o sorteio não é o mesmo do Roblox, então a mesma semente não repete a luta do jogo.</p>
 </main>
 <script type="module">
@@ -439,7 +464,46 @@ function renderTeam(side) {
 let mode = "Fight";
 let rebirths = 0;
 let difficulty = 1;
-function save() { try { localStorage.setItem("battlesim", JSON.stringify(state)); localStorage.setItem("battlesim-mode", mode); localStorage.setItem("battlesim-rebirths", String(rebirths)); localStorage.setItem("battlesim-difficulty", String(difficulty)); } catch (e) {} }
+const superPick = { Boss: "", Species: "", Difficulty: 1 };
+function save() { try { localStorage.setItem("battlesim", JSON.stringify(state)); localStorage.setItem("battlesim-mode", mode); localStorage.setItem("battlesim-rebirths", String(rebirths)); localStorage.setItem("battlesim-difficulty", String(difficulty)); localStorage.setItem("battlesim-super", JSON.stringify(superPick)); } catch (e) {} }
+// Super chefe: habilidade + brainrot + dificuldade escolhidos (o jogo sorteia o brainrot pelo Random do Roblox)
+function abbreviate(n) {
+  const units = [[1e12, "T"], [1e9, "B"], [1e6, "M"], [1e3, "K"]];
+  for (const [v, u] of units) if (n >= v) return (Math.floor(n / v * 10) / 10).toLocaleString("pt-BR") + u;
+  return String(Math.round(n));
+}
+function renderSuper() {
+  const S = DATA.Super;
+  const skill = S.Skills.find(k => k.Id === superPick.Boss) || S.Skills[0];
+  const species = S.Species.find(k => k.Id === superPick.Species) || S.Species[0];
+  superPick.Boss = skill.Id; superPick.Species = species.Id;
+  const skillBox = document.getElementById("superSkill");
+  skillBox.innerHTML = S.Skills.map(k => `<option value="${k.Id}">${k.Name}</option>`).join("");
+  skillBox.value = skill.Id;
+  const speciesBox = document.getElementById("superSpecies");
+  speciesBox.innerHTML = S.Species.map(k => `<option value="${k.Id}">${k.Name}</option>`).join("");
+  speciesBox.value = species.Id;
+  const name = document.getElementById("bossName");
+  name.textContent = "👑 " + species.Name + " " + skill.Title;
+  document.getElementById("bossSkill").textContent = "⭐ " + skill.Name + ":";
+  document.getElementById("bossDesc").textContent = skill.Description;
+  const diff = S.Difficulties[superPick.Difficulty - 1] || S.Difficulties[0];
+  document.getElementById("bossArts").textContent = "🗡️ " + skill.Artifacts.join(" e ") + " (" + diff.ArtifactRarity + " no " + diff.Name + ")";
+  document.getElementById("bossTip").textContent = "💡 " + skill.Tip;
+  const host = document.getElementById("superDiffs");
+  host.textContent = "";
+  const powers = S.Powers[species.Id] || [];
+  for (const d of S.Difficulties) {
+    const b = document.createElement("button");
+    b.className = "btn" + (d.Index === superPick.Difficulty ? " on" : "");
+    if (d.Index === superPick.Difficulty) b.style.background = d.Color;
+    b.innerHTML = `${d.Name}<small>Nv ${d.Level} · Poder ${abbreviate(powers[d.Index - 1] || 0)}</small>`;
+    b.onclick = () => { superPick.Difficulty = d.Index; renderSuper(); save(); };
+    host.appendChild(b);
+  }
+}
+document.getElementById("superSkill").onchange = e => { superPick.Boss = e.target.value; renderSuper(); save(); };
+document.getElementById("superSpecies").onchange = e => { superPick.Species = e.target.value; renderSuper(); save(); };
 function renderDifficulties() {
   const host = document.getElementById("diffs");
   host.textContent = "";
@@ -452,7 +516,7 @@ function renderDifficulties() {
     host.appendChild(b);
   }
 }
-const GO_TEXT = { Fight: "LUTAR!", Pinata: "LUTAR!", Tower: "SUBIR!", Dungeon: "DESCER!" };
+const GO_TEXT = { Fight: "LUTAR!", Pinata: "LUTAR!", Tower: "SUBIR!", Dungeon: "DESCER!", Super: "LUTAR!" };
 function renderRebirths() {
   const host = document.getElementById("rebirths");
   host.textContent = "";
@@ -464,17 +528,18 @@ function renderRebirths() {
     host.appendChild(b);
   }
 }
-const RUNS_BY_MODE = { Fight: 200, Pinata: 50, Tower: 1 };
+const RUNS_BY_MODE = { Fight: 200, Pinata: 50, Tower: 1, Super: 200 };
 function setMode(next) {
   const before = mode;
-  mode = next === "Pinata" || next === "Tower" || next === "Dungeon" ? next : "Fight";
+  mode = next === "Pinata" || next === "Tower" || next === "Dungeon" || next === "Super" ? next : "Fight";
   document.body.classList.toggle("pinata", mode === "Pinata");
   document.body.classList.toggle("tower", mode === "Tower");
   document.body.classList.toggle("dungeon", mode === "Dungeon");
+  document.body.classList.toggle("super", mode === "Super");
   document.querySelectorAll(".btn.mode").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
   document.getElementById("runsLabel").textContent = mode === "Pinata" ? "Simulações:" : mode === "Tower" ? "Subidas:" : "Lutas:";
   const runsBox = document.getElementById("runs");
-  runsBox.max = mode === "Tower" ? 50 : 2000;
+  runsBox.max = mode === "Tower" ? 50 : mode === "Super" ? 1000 : 2000;
   if (before !== mode && DATA) runsBox.value = RUNS_BY_MODE[mode];
   document.querySelector(".team.A h2").lastChild.textContent = mode === "Fight" ? "Time A" : mode === "Dungeon" ? "Sua formação" : "Seu time";
   document.getElementById("go").textContent = GO_TEXT[mode];
@@ -482,6 +547,7 @@ function setMode(next) {
   document.getElementById("towerNote").style.display = mode === "Tower" ? "" : "none";
   document.getElementById("dungeonNote").style.display = mode === "Dungeon" ? "" : "none";
   document.getElementById("fightNote").style.display = mode === "Fight" ? "" : "none";
+  document.getElementById("superNote").style.display = mode === "Super" ? "" : "none";
   document.getElementById("result").classList.remove("show");
   if (DATA) { renderTeam("A"); renderTeam("B"); }
   save();
@@ -530,12 +596,22 @@ async function run() {
       input.Skills = document.getElementById("skills").checked;
       input.Seed = Math.floor(Math.random() * 1e6); // cada clique, uma subida nova
       delete input.Teams.B;
+    } else if (mode === "Super") {
+      input.Mode = "Super";
+      input.Runs = Math.min(1000, runs);
+      input.Boss = superPick.Boss;
+      input.Species = superPick.Species;
+      input.Difficulty = superPick.Difficulty;
+      input.Skills = document.getElementById("skills").checked;
+      input.Seed = Math.floor(Math.random() * 1e6);
+      delete input.Teams.B;
     }
     const res = JSON.parse(await engine("run", JSON.stringify(input)));
     box.classList.add("show");
     if (res.Error) { box.innerHTML = `<div class="err">${res.Error}</div>`; return; }
     if (res.Mode === "Pinata") { showPinata(box, res); return; }
     if (res.Mode === "Tower") { showTower(box, res); return; }
+    if (res.Mode === "Super") { showSuper(box, res); return; }
     const wa = res.Wins.A || 0, wb = res.Wins.B || 0, wd = res.Draws || 0, total = res.Runs || 1;
     const seg = (cls, n, label) => n > 0 ? `<div class="${cls}" style="width:${n / total * 100}%">${label} ${pct(n / total)}</div>` : "";
     const maxDealt = Math.max(1, ...res.Units.map(u => u.Dealt));
@@ -625,6 +701,53 @@ function showTower(box, res) {
     <div class="chart">${chart}</div>
     <h3>Inimigos que mais te bateram</h3>
     <ol class="top">${top || "<li>Ninguém te acertou.</li>"}</ol>`;
+}
+
+function showSuper(box, res) {
+  const total = Math.max(1, res.Runs - (res.Failures || 0));
+  const rate = res.Wins / total;
+  const verdict = rate >= 0.5
+    ? `<div class="verdict win">🏆 Vence ${pct(rate)} das lutas</div>`
+    : `<div class="verdict lose">💀 Vence só ${pct(rate)} das lutas</div>`;
+  const seg = (cls, n, label) => n > 0 ? `<div class="${cls}" style="width:${n / total * 100}%">${label} ${pct(n / total)}</div>` : "";
+  const b = res.Boss;
+  const maxBar = Math.max(1, ...res.Units.map(u => Math.max(u.Dealt, u.Taken)));
+  let chart = "";
+  for (const u of res.Units) {
+    chart += `<div>${u.Slot}. ${unitName(u.Species, u.Stars, u.Mutation)} <small style="color:var(--muted)">de pé em ${pct(u.Survived)}</small></div><div class="bars">
+      <div class="line"><i style="width:${u.Dealt / maxBar * 100}%;background:var(--a)"></i>${fmt(u.Dealt)}</div>
+      <div class="line"><i style="width:${u.Taken / maxBar * 100}%;background:var(--b)"></i>${fmt(u.Taken)}</div>
+      ${u.Healed ? `<div class="line"><i style="width:${u.Healed / maxBar * 100}%;background:var(--ok)"></i>${fmt(u.Healed)}</div>` : ""}
+    </div>`;
+  }
+  let rows = "";
+  for (const u of res.Units) {
+    rows += `<tr class="sideA"><td>${u.Slot}. ${unitName(u.Species, u.Stars, u.Mutation)}</td>
+      <td class="num">${fmt(u.MaxHp)}</td><td class="num">${fmt(u.Atk)}</td><td class="num">${fmt(u.Spd)}</td></tr>`;
+  }
+  rows += `<tr class="sideB"><td>👑 ${unitName(b.Species, b.Stars, null, b.Name)}</td>
+    <td class="num">${fmt(b.Stats.Hp)}</td><td class="num">${fmt(b.Stats.Atk)}</td><td class="num">${fmt(b.Stats.Spd)}</td></tr>`;
+  box.innerHTML = `${verdict}
+    <div class="winbar">${seg("wa", res.Wins, "Seu time")}${seg("wb", total - res.Wins, "Super chefe")}</div>
+    <div class="summary">
+      <span>${res.Difficulty} · Nível <b>${b.Level}</b></span>
+      <span>Poder do chefe: <b>${abbreviate(b.Power)}</b></span>
+      <span>Seu Poder: <b>${abbreviate(res.MyPower)}</b></span>
+      <span>Árvore de skills: <b>${res.Skills ? "inteira" : "nenhuma"}</b></span>
+      <span>Lutas: <b>${fmt(total)}</b></span>
+      <span>Turnos em média: <b>${res.AvgTurns.toLocaleString("pt-BR")}</b></span>
+      ${res.FastestWin != null ? `<span>Vitória mais rápida: <b>${res.FastestWin} turnos</b></span>` : ""}
+      ${res.BossHpLeft != null ? `<span>Vida do chefe nas derrotas: <b>${pct(res.BossHpLeft)}</b></span>` : ""}
+      ${res.Failures ? `<span class="err">Lutas com erro: ${res.Failures}</span>` : ""}
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Brainrot</th><th class="num">Vida</th><th class="num">Ataque</th><th class="num">Velocidade</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <p class="note">Artefatos do chefe: ${b.Artifacts.join(" e ")}. Stats do seu time já com a árvore de skills, se ligada.</p>
+    <h3>Dano por luta (média)</h3>
+    <div class="legend"><span><i style="background:var(--a)"></i>Causou</span><span><i style="background:var(--b)"></i>Recebeu</span><span><i style="background:var(--ok)"></i>Curou</span></div>
+    <div class="chart">${chart}</div>
+    <p class="note">O chefe causou ${fmt(res.BossDealt)} de dano por luta.</p>`;
 }
 
 // Masmorra: 5.000 lutas em pedaços (Session), com a barra de progresso
@@ -821,7 +944,7 @@ function showPinata(box, res) {
 document.getElementById("go").onclick = run;
 document.getElementById("swap").onclick = () => { const a = state.A; state.A = state.B; state.B = a; renderTeam("A"); renderTeam("B"); save(); };
 
-const ENGINE_VERSION = "1797025670"; // build_site troca pela hora do build
+const ENGINE_VERSION = "1797029000"; // build_site troca pela hora do build
 const USE_API = false; // server.py troca para true (lá a luta roda no Lune)
 let engine = null;
 async function boot() {
@@ -864,6 +987,9 @@ boot().then(data => {
   renderRebirths();
   try { difficulty = Math.max(1, Math.min(data.Dungeon.Difficulties.length, Number(localStorage.getItem("battlesim-difficulty")) || 1)); } catch (e) {}
   renderDifficulties();
+  try { Object.assign(superPick, JSON.parse(localStorage.getItem("battlesim-super") || "{}")); } catch (e) {}
+  superPick.Difficulty = Math.max(1, Math.min(data.Super.Difficulties.length, Number(superPick.Difficulty) || 1));
+  renderSuper();
   let savedMode = "Fight";
   try { savedMode = localStorage.getItem("battlesim-mode") || "Fight"; } catch (e) {}
   setMode(savedMode);
