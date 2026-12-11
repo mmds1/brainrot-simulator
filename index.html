@@ -145,6 +145,31 @@ h3 { margin: 16px 0 8px; font-size: 17px; }
 .card { background: var(--row); border-radius: 12px; padding: 8px 14px; min-width: 130px; }
 .card span { display: block; color: var(--muted); font-size: 12.5px; }
 .card b { font-size: 20px; }
+/* Portal da Masmorra */
+body.dungeon .team.B, body.dungeon #swap, body.dungeon #runsBox { display: none; }
+body.dungeon .teams { grid-template-columns: minmax(0, 620px); justify-content: center; }
+.dungeon-only { display: none; }
+body.dungeon .dungeon-only { display: flex; }
+body.dungeon .skills-row { display: flex; }
+.diffs { display: flex; gap: 6px; flex-wrap: wrap; }
+.diffs .btn { display: flex; flex-direction: column; align-items: center; line-height: 1.15; padding: 4px 14px; }
+.diffs .btn small { font-size: 11.5px; font-weight: 500; color: var(--muted); }
+.diffs .btn.on { color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+.diffs .btn.on small { color: rgba(255,255,255,.85); }
+.role-tag { font-size: 12px; font-weight: 700; border-radius: 6px; padding: 1px 7px; border: 1.5px solid var(--stroke); color: #fff;
+  text-shadow: 0 1px 0 rgba(0,0,0,.4); white-space: nowrap; }
+.progress { height: 14px; border: 2px solid var(--stroke); border-radius: 8px; overflow: hidden; background: var(--row); margin: 8px 0; }
+.progress i { display: block; height: 100%; background: linear-gradient(90deg, #a86bff, #7a3cff); transition: width .15s; }
+.rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 3px; margin: 8px 0 6px; }
+.rooms div { border: 2px solid var(--stroke); border-radius: 6px; text-align: center; font-size: 11.5px; font-weight: 700; padding: 3px 0; color: #10121c; position: relative; }
+.rooms .boss { box-shadow: inset 0 -4px 0 #7a3cff; }
+.rooms .dead::after { content: attr(data-dead); position: absolute; top: -7px; right: -5px; background: var(--b); color: #fff; border-radius: 8px;
+  font-size: 10px; padding: 0 4px; border: 1.5px solid var(--stroke); }
+.delta-up { color: var(--ok); font-weight: 700; } .delta-down { color: var(--b); font-weight: 700; }
+tr.few td { color: var(--muted); }
+.sorter { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+.sorter .btn.on { background: linear-gradient(#5aa0ff, var(--a)); color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+.tag-boss { font-size: 11px; font-weight: 700; color: #fff; background: #7a3cff; border: 1.5px solid var(--stroke); border-radius: 6px; padding: 0 6px; margin-left: 6px; }
 </style>
 </head>
 <body>
@@ -171,23 +196,26 @@ h3 { margin: 16px 0 8px; font-size: 17px; }
     <button class="btn mode" data-mode="Fight">⚔️ Luta 3x3</button>
     <button class="btn mode" data-mode="Pinata">🪅 Piñata Absurda</button>
     <button class="btn mode" data-mode="Tower">🔥 Torre: Inferno</button>
+    <button class="btn mode" data-mode="Dungeon">🌀 Masmorra</button>
   </div>
   <div class="teams">
     <section class="team A"><h2><span class="dot"></span>Time A</h2><div id="teamA"></div></section>
     <section class="team B"><h2><span class="dot"></span>Time B</h2><div id="teamB"></div></section>
   </div>
   <div class="controls">
-    <span class="row"><label for="runs" id="runsLabel">Lutas:</label><input id="runs" type="number" min="1" max="2000" value="200"></span>
+    <span class="row" id="runsBox"><label for="runs" id="runsLabel">Lutas:</label><input id="runs" type="number" min="1" max="2000" value="200"></span>
     <span class="row pinata-only"><label for="pDuration">Duração:</label><input id="pDuration" type="number" min="5" max="600" value="45"> s</span>
     <span class="row pinata-only"><label for="pReduction">Redução de dano:</label><input id="pReduction" type="number" min="0" max="95" value="30"> %</span>
     <span class="row tower-only"><label>Rebirths:</label><span class="rebirths" id="rebirths"></span></span>
-    <span class="row tower-only"><label><input type="checkbox" id="skills" checked> Árvore de skills de combate inteira</label></span>
+    <span class="row dungeon-only"><label>Dificuldade:</label><span class="diffs" id="diffs"></span></span>
+    <span class="row tower-only skills-row"><label><input type="checkbox" id="skills" checked> Árvore de skills de combate inteira</label></span>
     <button class="btn go" id="go">LUTAR!</button>
     <button class="btn" id="swap">⇄ Trocar times</button>
   </div>
   <section class="result" id="result"></section>
   <p class="note" id="pinataNote" style="display:none">Piñata: a briga do Coliseu em tempo real (as habilidades do jogo, BrawlSkills), contra o burro parado. Os brainrots já começam colados nele; no jogo eles andam um pouco antes do 1º golpe. Sem árvore de skills.</p>
   <p class="note" id="towerNote" style="display:none">Torre: a subida inteira do Inferno (andares 181–210) com o motor de verdade da Torre. A Vida passa de um andar para o outro, quem cai fica fora, cada vitória cura 15% (50% depois do mini chefe). Inimigos iguais aos do jogo para esse número de rebirths. Sem subir de nível no meio. Com mais de 1 subida, o andar a andar e os gráficos são da 1ª.</p>
+  <p class="note" id="dungeonNote" style="display:none">Masmorra: sempre 2.500 lutas, descida atrás de descida, com o motor de verdade da masmorra (inimigos, Guardiões, bênçãos e cartas do jogo). Formação: 1 = Tanque, 2 = Lutador, 3 = Assassino. A Vida passa de sala em sala, quem cai fica caído e cada vitória cura 15% + as cartas de cura. Depois de cada Guardião o simulador pega UMA das cartas oferecidas ao acaso, para medir todas. Sem subir de nível no meio.</p>
   <p class="note" id="fightNote">Sem árvore de skills dos donos. Cada luta usa uma semente diferente; o sorteio não é o mesmo do Roblox, então a mesma semente não repete a luta do jogo.</p>
 </main>
 <script type="module">
@@ -308,7 +336,15 @@ function renderTeam(side) {
     const num = document.createElement("span");
     num.className = "slot-num";
     num.textContent = index + 1;
-    top.append(num, picker(speciesItems(), unit.Species, "Nenhum", id => { unit.Species = id; renderTeam(side); save(); }));
+    top.append(num);
+    if (mode === "Dungeon" && DATA.Dungeon && DATA.Dungeon.Roles[index]) {
+      const role = DATA.Dungeon.Roles[index];
+      const tag = document.createElement("span");
+      tag.className = "role-tag"; tag.style.background = role.Color;
+      tag.textContent = role.Emoji + " " + role.Name;
+      top.append(tag);
+    }
+    top.append( picker(speciesItems(), unit.Species, "Nenhum", id => { unit.Species = id; renderTeam(side); save(); }));
     if (unit.Species) {
       // Duplicar: a mesma cópia (nível, estrelas, artefatos...) no 1º lugar vazio do time
       const dup = document.createElement("button");
@@ -402,7 +438,21 @@ function renderTeam(side) {
 
 let mode = "Fight";
 let rebirths = 0;
-function save() { try { localStorage.setItem("battlesim", JSON.stringify(state)); localStorage.setItem("battlesim-mode", mode); localStorage.setItem("battlesim-rebirths", String(rebirths)); } catch (e) {} }
+let difficulty = 1;
+function save() { try { localStorage.setItem("battlesim", JSON.stringify(state)); localStorage.setItem("battlesim-mode", mode); localStorage.setItem("battlesim-rebirths", String(rebirths)); localStorage.setItem("battlesim-difficulty", String(difficulty)); } catch (e) {} }
+function renderDifficulties() {
+  const host = document.getElementById("diffs");
+  host.textContent = "";
+  for (const d of DATA.Dungeon.Difficulties) {
+    const b = document.createElement("button");
+    b.className = "btn" + (d.Index === difficulty ? " on" : "");
+    if (d.Index === difficulty) b.style.background = d.Color;
+    b.innerHTML = `${d.Name}<small>recomendado ${fmt(d.Recommended)}</small>`;
+    b.onclick = () => { difficulty = d.Index; renderDifficulties(); save(); };
+    host.appendChild(b);
+  }
+}
+const GO_TEXT = { Fight: "LUTAR!", Pinata: "LUTAR!", Tower: "SUBIR!", Dungeon: "DESCER!" };
 function renderRebirths() {
   const host = document.getElementById("rebirths");
   host.textContent = "";
@@ -417,18 +467,20 @@ function renderRebirths() {
 const RUNS_BY_MODE = { Fight: 200, Pinata: 50, Tower: 1 };
 function setMode(next) {
   const before = mode;
-  mode = next === "Pinata" || next === "Tower" ? next : "Fight";
+  mode = next === "Pinata" || next === "Tower" || next === "Dungeon" ? next : "Fight";
   document.body.classList.toggle("pinata", mode === "Pinata");
   document.body.classList.toggle("tower", mode === "Tower");
+  document.body.classList.toggle("dungeon", mode === "Dungeon");
   document.querySelectorAll(".btn.mode").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
   document.getElementById("runsLabel").textContent = mode === "Pinata" ? "Simulações:" : mode === "Tower" ? "Subidas:" : "Lutas:";
   const runsBox = document.getElementById("runs");
   runsBox.max = mode === "Tower" ? 50 : 2000;
   if (before !== mode && DATA) runsBox.value = RUNS_BY_MODE[mode];
-  document.querySelector(".team.A h2").lastChild.textContent = mode === "Fight" ? "Time A" : "Seu time";
-  document.getElementById("go").textContent = mode === "Tower" ? "SUBIR!" : "LUTAR!";
+  document.querySelector(".team.A h2").lastChild.textContent = mode === "Fight" ? "Time A" : mode === "Dungeon" ? "Sua formação" : "Seu time";
+  document.getElementById("go").textContent = GO_TEXT[mode];
   document.getElementById("pinataNote").style.display = mode === "Pinata" ? "" : "none";
   document.getElementById("towerNote").style.display = mode === "Tower" ? "" : "none";
+  document.getElementById("dungeonNote").style.display = mode === "Dungeon" ? "" : "none";
   document.getElementById("fightNote").style.display = mode === "Fight" ? "" : "none";
   document.getElementById("result").classList.remove("show");
   if (DATA) { renderTeam("A"); renderTeam("B"); }
@@ -455,7 +507,13 @@ async function run() {
   const box = document.getElementById("result");
   const teams = { A: {}, B: {} };
   for (const side of ["A", "B"]) state[side].forEach((u, i) => { if (u.Species) teams[side][String(i + 1)] = u; });
-  go.disabled = true; go.textContent = mode === "Tower" ? "Subindo..." : "Lutando...";
+  go.disabled = true; go.textContent = mode === "Tower" ? "Subindo..." : mode === "Dungeon" ? "Descendo..." : "Lutando...";
+  if (mode === "Dungeon") {
+    try { await runDungeon(box, teams.A); }
+    catch (e) { box.classList.add("show"); box.innerHTML = `<div class="err">Deu erro na masmorra:\n${e}</div>`; }
+    finally { go.disabled = false; go.textContent = GO_TEXT[mode]; }
+    return;
+  }
   try {
     const runs = Math.max(1, Math.min(2000, Number(document.getElementById("runs").value) || 100));
     await new Promise(r => setTimeout(r, 30)); // deixa a tela mostrar "Lutando..." antes das contas
@@ -511,7 +569,7 @@ async function run() {
     box.classList.add("show");
     box.innerHTML = `<div class="err">Deu erro na luta:\n${e}</div>`;
   } finally {
-    go.disabled = false; go.textContent = mode === "Tower" ? "SUBIR!" : "LUTAR!";
+    go.disabled = false; go.textContent = GO_TEXT[mode];
   }
 }
 
@@ -569,6 +627,162 @@ function showTower(box, res) {
     <ol class="top">${top || "<li>Ninguém te acertou.</li>"}</ol>`;
 }
 
+// Masmorra: 2.500 lutas em pedaços (Session), com a barra de progresso
+async function runDungeon(box, team) {
+  if (!Object.keys(team).length) { box.classList.add("show"); box.innerHTML = `<div class="err">Ponha pelo menos um brainrot na formação.</div>`; return; }
+  const go = document.getElementById("go");
+  const total = DATA.Dungeon.Fights;
+  const input = { Mode: "Dungeon", Difficulty: difficulty, Fights: total, Teams: { A: team },
+    Skills: document.getElementById("skills").checked, Seed: Math.floor(Math.random() * 1e6),
+    Session: "s" + Date.now() + Math.random(), Step: 50 };
+  box.classList.add("show");
+  box.innerHTML = `<div class="summary"><span id="dProg">Lutando... 0 / ${fmt(total)}</span></div><div class="progress"><i id="dBar" style="width:0%"></i></div>`;
+  while (true) {
+    await new Promise(r => setTimeout(r, 0)); // deixa a tela andar a barra
+    const res = JSON.parse(await engine("run", JSON.stringify(input)));
+    if (res.Error) { box.innerHTML = `<div class="err">${res.Error}</div>`; return; }
+    if (res.Done) { showDungeon(box, res); return; }
+    const bar = document.getElementById("dBar"), prog = document.getElementById("dProg");
+    if (bar) bar.style.width = (res.Fights / res.Total * 100) + "%";
+    if (prog) prog.textContent = `Lutando... ${fmt(res.Fights)} / ${fmt(res.Total)}`;
+    go.textContent = `Descendo... ${Math.floor(res.Fights / res.Total * 100)}%`;
+  }
+}
+
+function targetName(target) {
+  if (target === "Team") return "Time todo";
+  if (target === "Run") return "Masmorra";
+  const role = DATA.Dungeon.Roles.find(r => r.Id === target);
+  return role ? role.Emoji + " " + role.Name : target;
+}
+function heat(rate) { // 0 = vermelho, 1 = verde
+  const t = Math.max(0, Math.min(1, rate));
+  return `hsl(${Math.round(t * 120)}, 70%, 58%)`;
+}
+const pp = d => (d >= 0 ? "+" : "−") + (Math.abs(Math.round(d * 1000) / 10)).toLocaleString("pt-BR") + " pts";
+
+function showDungeon(box, res) {
+  const diff = DATA.Dungeon.Difficulties.find(d => d.Index === res.Difficulty) || {};
+  // Salas: cor pelo win rate, quantas descidas caíram nela
+  const deaths = {}; res.Deaths.forEach(d => deaths[d.Room] = d.Count);
+  let rooms = "";
+  for (const r of res.Rooms) {
+    const rate = r.Wins / r.Fights;
+    const dead = deaths[r.Room] || 0;
+    const boss = r.Room % DATA.Dungeon.BossEvery === 0;
+    rooms += `<div class="${boss ? "boss" : ""}${dead ? " dead" : ""}" data-dead="${dead}" style="background:${heat(rate)}"
+      title="Sala ${r.Room}${boss ? " (Guardião)" : ""}: ${fmt(r.Fights)} lutas, ${pct(rate)} vitórias${dead ? ` · caiu aqui ${dead}x` : ""}">${r.Room}</div>`;
+  }
+
+  // Cartas: ranking pela diferença na mesma sala
+  const enough = res.Cards.filter(c => c.Enough), few = res.Cards.filter(c => !c.Enough);
+  const medals = ["🥇", "🥈", "🥉"];
+  const maxDelta = Math.max(0.001, ...enough.map(c => Math.abs(c.Delta || 0)));
+  const cardRow = (c, i, isFew) => {
+    const d = c.Delta;
+    const rar = Object.entries(c.Rarities || {}).map(([r, n]) => `${n} ${r === "Common" ? "Comum" : r === "Rare" ? "Rara" : "Lendária"}`).join(", ");
+    return `<tr class="${isFew ? "few" : ""}">
+      <td class="num">${isFew ? "" : medals[i] || (i + 1) + "º"}</td>
+      <td title="${(c.Text || "").replace(/"/g, "&quot;")}">${c.Emoji} <b>${c.Name}</b></td>
+      <td>${targetName(c.Target)}</td>
+      <td class="num" title="${rar}">${fmt(c.Picks)}</td>
+      <td class="num">${fmt(c.Fights)}</td>
+      <td class="num"><b>${pct(c.WinRate)}</b></td>
+      <td class="num">${c.Without != null ? pct(c.Without) : "-"}</td>
+      <td class="num ${d == null ? "" : d >= 0 ? "delta-up" : "delta-down"}">${d == null ? "-" : pp(d)}</td>
+      <td>${!isFew && d != null ? `<div class="bar"><i style="width:${Math.abs(d) / maxDelta * 100}%;background:${d >= 0 ? "var(--ok)" : "var(--b)"}"></i></div>` : ""}</td></tr>`;
+  };
+  const cardHead = `<thead><tr><th></th><th>Carta</th><th>Para</th><th class="num">Pegou</th><th class="num">Lutas com ela</th>
+    <th class="num">Win rate com ela</th><th class="num">Sem ela (mesmas salas)</th><th class="num">Diferença</th><th></th></tr></thead>`;
+  const best = enough[0];
+  const cardsHtml = res.Cards.length === 0
+    ? `<p class="note">Nenhum Guardião vencido: nenhuma carta para comparar.</p>`
+    : `${best ? `<p>Melhor carta com o seu time: <b>${best.Emoji} ${best.Name}</b> (${targetName(best.Target)}) · <span class="${best.Delta >= 0 ? "delta-up" : "delta-down"}">${pp(best.Delta)}</span> de win rate nas mesmas salas.</p>` : ""}
+      <div class="tablewrap"><table>${cardHead}<tbody>${enough.map((c, i) => cardRow(c, i, false)).join("")}
+      ${few.length ? `<tr class="few"><td></td><td colspan="8"><i>Poucas lutas para comparar (menos de 40):</i></td></tr>` + few.map((c, i) => cardRow(c, i, true)).join("") : ""}
+      </tbody></table></div>`;
+
+  // Seu time
+  const maxBar = Math.max(1, ...res.Team.map(u => Math.max(u.Dealt, u.Taken)));
+  const teamDealt = res.Team.reduce((a, u) => a + u.Dealt, 0);
+  let chart = "", teamRows = "";
+  for (const u of res.Team) {
+    const s = speciesById[u.Species];
+    const role = DATA.Dungeon.Roles[u.Slot - 1];
+    const name = unitName(u.Species, u.Stars, u.Mutation);
+    chart += `<div>${role ? role.Emoji : u.Slot} ${name}</div><div class="bars">
+      <div class="line"><i style="width:${u.Dealt / maxBar * 100}%;background:var(--a)"></i>${fmt(u.Dealt)}</div>
+      <div class="line"><i style="width:${u.Taken / maxBar * 100}%;background:var(--b)"></i>${fmt(u.Taken)}</div>
+      ${u.Healed ? `<div class="line"><i style="width:${u.Healed / maxBar * 100}%;background:var(--ok)"></i>${fmt(u.Healed)}</div>` : ""}
+    </div>`;
+    const per = Math.max(1, u.Fights);
+    teamRows += `<tr class="sideA"><td>${role ? role.Emoji + " " : ""}${name}</td>
+      <td class="num">${fmt(u.MaxHp)}</td><td class="num">${fmt(u.Atk)}</td><td class="num">${fmt(u.Spd)}</td>
+      <td class="num">${fmt(u.Fights)}</td><td class="num">${fmt(u.Dealt / per)}</td><td class="num">${fmt(u.Taken / per)}</td>
+      <td class="num">${fmt(u.Healed / per)}</td><td class="num">${pct(u.Dealt / Math.max(1, teamDealt))}</td><td class="num">${fmt(u.Falls)}</td></tr>`;
+  }
+
+  box.innerHTML = `
+    <div class="verdict" style="color:${diff.Color || "var(--ink)"}">🌀 Masmorra ${res.DifficultyName}</div>
+    <div class="cards">
+      <div class="card"><span>Lutas</span><b>${fmt(res.Fights)}</b></div>
+      <div class="card"><span>Win rate por luta</span><b>${pct(res.WinRate)}</b></div>
+      <div class="card"><span>Descidas até cair</span><b>${fmt(res.Descents)}</b></div>
+      <div class="card"><span>Sala média em que caiu</span><b>${res.AvgDepth != null ? (Math.round(res.AvgDepth * 10) / 10).toLocaleString("pt-BR") : "-"}</b></div>
+      <div class="card"><span>Sala mais funda</span><b>${fmt(res.Best)}</b></div>
+      <div class="card"><span>Guardiões vencidos</span><b>${fmt(res.Guardians)}</b></div>
+    </div>
+    ${res.Unfinished ? `<p class="note">A última descida ainda estava de pé na sala ${res.Unfinished} quando as ${fmt(res.Fights)} lutas acabaram.</p>` : ""}
+    <h3>Salas</h3>
+    <div class="legend"><span><i style="background:${heat(1)}"></i>Ganha sempre</span><span><i style="background:${heat(0.5)}"></i>Metade</span><span><i style="background:${heat(0)}"></i>Perde sempre</span><span><i style="background:#7a3cff"></i>Guardião</span><span>bolinha = descidas que caíram ali</span></div>
+    <div class="rooms">${rooms}</div>
+    <h3>Cartas com mais win rate no seu time</h3>
+    ${cardsHtml}
+    <h3>Inimigos que mais te deram dano</h3>
+    <div class="sorter" id="enemySort">
+      <button class="btn small on" data-k="Dealt">Dano total</button>
+      <button class="btn small" data-k="Avg">Média por luta</button>
+      <button class="btn small" data-k="Best">Maior numa luta</button>
+    </div>
+    <ol class="top" id="enemyList"></ol>
+    <p class="note" id="enemyMore"></p>
+    <h3>Dano do seu time</h3>
+    <div class="legend"><span><i style="background:var(--a)"></i>Causou</span><span><i style="background:var(--b)"></i>Recebeu</span><span><i style="background:var(--ok)"></i>Curou</span> (total nas ${fmt(res.Fights)} lutas)</div>
+    <div class="chart">${chart}</div>
+    <div class="tablewrap" style="margin-top:12px"><table>
+      <thead><tr><th>Brainrot</th><th class="num">Vida</th><th class="num">Ataque</th><th class="num">Velocidade</th><th class="num">Lutas</th>
+      <th class="num">Causou por luta</th><th class="num">Recebeu por luta</th><th class="num">Curou por luta</th><th class="num">Do dano do time</th><th class="num">Caiu</th></tr></thead>
+      <tbody>${teamRows}</tbody></table></div>
+    <p class="note">Win rate da carta = lutas vencidas tendo a carta ÷ lutas tendo a carta. Ranking pela diferença: o win rate com ela comparado com o de quem NÃO tinha ela nas MESMAS salas (sala funda é mais difícil; sem isso a carta pega tarde pareceria pior). Vida, Ataque e Velocidade sem as cartas.</p>`;
+
+  // Inimigos: ranking que troca de ordem
+  let showAll = false;
+  let key = "Dealt";
+  const paintEnemies = () => {
+    const list = res.Enemies.slice().sort((a, b) => b[key] - a[key]);
+    const shown = showAll ? list : list.slice(0, 15);
+    const max = Math.max(1, ...list.map(e => e[key]));
+    document.getElementById("enemyList").innerHTML = shown.map((e, i) => {
+      const name = document.createElement("span");
+      name.appendChild(nameSpan(e.Name, e.Rarity));
+      return `<li><span class="rank">${medals[i] || (i + 1) + "º"}</span>
+        <span class="who">${name.innerHTML}${e.Guardian ? `<span class="tag-boss">Guardião</span>` : ""}
+          <small>${fmt(e.Fights)} lutas · total ${fmt(e.Dealt)} · média ${fmt(e.Avg)} · maior ${fmt(e.Best)}</small>
+          <div class="bar"><i style="width:${e[key] / max * 100}%;background:var(--b)"></i></div></span>
+        <span class="dmg">${fmt(e[key])}</span></li>`;
+    }).join("") || "<li>Ninguém te acertou.</li>";
+    const more = document.getElementById("enemyMore");
+    more.innerHTML = list.length > 15 ? `<button class="btn small">${showAll ? "Mostrar só os 15 primeiros" : `Mostrar todos (${list.length})`}</button>` : "";
+    if (more.firstChild) more.firstChild.onclick = () => { showAll = !showAll; paintEnemies(); };
+  };
+  document.querySelectorAll("#enemySort .btn").forEach(b => b.onclick = () => {
+    key = b.dataset.k;
+    document.querySelectorAll("#enemySort .btn").forEach(x => x.classList.toggle("on", x === b));
+    paintEnemies();
+  });
+  paintEnemies();
+}
+
 function showPinata(box, res) {
   const team = Math.max(1, res.Total);
   const maxTotal = Math.max(1, ...res.Units.map(u => u.Total));
@@ -604,7 +818,7 @@ function showPinata(box, res) {
 document.getElementById("go").onclick = run;
 document.getElementById("swap").onclick = () => { const a = state.A; state.A = state.B; state.B = a; renderTeam("A"); renderTeam("B"); save(); };
 
-const ENGINE_VERSION = "1796767221"; // build_site troca pela hora do build
+const ENGINE_VERSION = "1796980798"; // build_site troca pela hora do build
 const USE_API = false; // server.py troca para true (lá a luta roda no Lune)
 let engine = null;
 async function boot() {
@@ -645,6 +859,8 @@ boot().then(data => {
   }
   try { rebirths = Math.max(0, Math.min(10, Number(localStorage.getItem("battlesim-rebirths")) || 0)); } catch (e) {}
   renderRebirths();
+  try { difficulty = Math.max(1, Math.min(data.Dungeon.Difficulties.length, Number(localStorage.getItem("battlesim-difficulty")) || 1)); } catch (e) {}
+  renderDifficulties();
   let savedMode = "Fight";
   try { savedMode = localStorage.getItem("battlesim-mode") || "Fight"; } catch (e) {}
   setMode(savedMode);

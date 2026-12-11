@@ -1,43 +1,43 @@
 {
   "Artifacts": [
     {
-      "Description": "Cura 1,75% da Vida a cada 4 ataques causados ou recebidos.",
+      "Description": "Cura 2,75% da Vida a cada 5 ataques causados ou recebidos.",
       "Id": "GoldenApple_Common",
       "Name": "Maçã Dourada",
       "Rarity": "Common"
     },
     {
-      "Description": "Cura 2,5% da Vida a cada 4 ataques causados ou recebidos.",
+      "Description": "Cura 4% da Vida a cada 5 ataques causados ou recebidos.",
       "Id": "GoldenApple_Uncommon",
       "Name": "Maçã Dourada",
       "Rarity": "Uncommon"
     },
     {
-      "Description": "Cura 3,25% da Vida a cada 4 ataques causados ou recebidos.",
+      "Description": "Cura 5,25% da Vida a cada 5 ataques causados ou recebidos.",
       "Id": "GoldenApple_Rare",
       "Name": "Maçã Dourada",
       "Rarity": "Rare"
     },
     {
-      "Description": "Cura 4% da Vida a cada 4 ataques causados ou recebidos.",
+      "Description": "Cura 6,5% da Vida a cada 5 ataques causados ou recebidos.",
       "Id": "GoldenApple_Epic",
       "Name": "Maçã Dourada",
       "Rarity": "Epic"
     },
     {
-      "Description": "Cura 4,75% da Vida a cada 4 ataques causados ou recebidos.",
+      "Description": "Cura 7,75% da Vida a cada 5 ataques causados ou recebidos.",
       "Id": "GoldenApple_Legendary",
       "Name": "Maçã Dourada",
       "Rarity": "Legendary"
     },
     {
-      "Description": "Cura 5,5% da Vida a cada 4 ataques causados ou recebidos.",
+      "Description": "Cura 9% da Vida a cada 5 ataques causados ou recebidos.",
       "Id": "GoldenApple_Mythic",
       "Name": "Maçã Dourada",
       "Rarity": "Mythic"
     },
     {
-      "Description": "Cura 7% da Vida a cada 4 ataques causados ou recebidos.",
+      "Description": "Cura 11% da Vida a cada 5 ataques causados ou recebidos.",
       "Id": "GoldenApple_Secret",
       "Name": "Maçã Dourada",
       "Rarity": "Secret"
@@ -610,6 +610,53 @@
       "Value": "40%"
     }
   ],
+  "Dungeon": {
+    "BossEvery": 5,
+    "Difficulties": [
+      {
+        "Color": "#5ad26e",
+        "Id": "Easy",
+        "Index": 1,
+        "Name": "Fácil",
+        "Recommended": 183011
+      },
+      {
+        "Color": "#ffaa32",
+        "Id": "Medium",
+        "Index": 2,
+        "Name": "Médio",
+        "Recommended": 329951
+      },
+      {
+        "Color": "#ff4650",
+        "Id": "Hard",
+        "Index": 3,
+        "Name": "Difícil",
+        "Recommended": 682935
+      }
+    ],
+    "Fights": 2500,
+    "Roles": [
+      {
+        "Color": "#5aaaff",
+        "Emoji": "🛡️",
+        "Id": "Tank",
+        "Name": "Tanque"
+      },
+      {
+        "Color": "#ffa03c",
+        "Emoji": "⚔️",
+        "Id": "Fighter",
+        "Name": "Lutador"
+      },
+      {
+        "Color": "#eb506e",
+        "Emoji": "🗡️",
+        "Id": "Assassin",
+        "Name": "Assassino"
+      }
+    ]
+  },
   "MaxLevel": 200,
   "MaxStars": 3,
   "MaxTalent": 100,
@@ -730,19 +777,19 @@
         "Spd": 160
       },
       "BrawlPassiveByStars": [
-        "+10% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.5x do seu ataque como dano verdadeiro\n\nEm Super chefes, o revide causa metade do dano.\n\nDano verdadeiro atravessa toda redução de dano e escudo.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
-        "+15% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.75x do seu ataque como dano verdadeiro\n\nEm Super chefes, o revide causa metade do dano.\n\nDano verdadeiro atravessa toda redução de dano e escudo.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
-        "+20% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1x do seu ataque como dano verdadeiro\n\nEm Super chefes, o revide causa metade do dano.\n\nDano verdadeiro atravessa toda redução de dano e escudo.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
-        "+25% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1.25x do seu ataque como dano verdadeiro\n\nEm Super chefes, o revide causa metade do dano.\n\nDano verdadeiro atravessa toda redução de dano e escudo.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar."
+        "+10% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.75x do seu ataque\n\nEm Super chefes, o revide causa metade do dano.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+15% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1.12x do seu ataque\n\nEm Super chefes, o revide causa metade do dano.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+20% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1.5x do seu ataque\n\nEm Super chefes, o revide causa metade do dano.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+25% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1.88x do seu ataque\n\nEm Super chefes, o revide causa metade do dano.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar."
       ],
       "Id": "CappuccinoAssassino",
       "Name": "Cappuccino Assassino",
-      "Passive": "+10% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.5x do seu ataque como dano verdadeiro e congela o inimigo enquanto revida\n\nDano verdadeiro atravessa toda redução de dano e escudo.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+      "Passive": "+10% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.75x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
       "PassiveByStars": [
-        "+10% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.5x do seu ataque como dano verdadeiro e congela o inimigo enquanto revida\n\nDano verdadeiro atravessa toda redução de dano e escudo.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
-        "+15% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.75x do seu ataque como dano verdadeiro e congela o inimigo enquanto revida\n\nDano verdadeiro atravessa toda redução de dano e escudo.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
-        "+20% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1x do seu ataque como dano verdadeiro e congela o inimigo enquanto revida\n\nDano verdadeiro atravessa toda redução de dano e escudo.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
-        "+25% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1.25x do seu ataque como dano verdadeiro e congela o inimigo enquanto revida\n\nDano verdadeiro atravessa toda redução de dano e escudo.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar."
+        "+10% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.75x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+15% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1.12x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+20% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1.5x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+25% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1.88x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar."
       ],
       "Rarity": "Secret",
       "Role": "Attacker"

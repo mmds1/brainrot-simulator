@@ -3,8 +3,9 @@
 Simulador das lutas do **Brainrot Fighter** (Roblox). O motor é o mesmo código Luau do jogo (`engine.luau`), então o
 resultado é o mesmo do jogo. Não tem servidor: tudo roda no navegador (ou no seu terminal, com o Lune).
 
-> **For AI agents (English summary):** this is a static site. Modes: 3v3 PvP fight, Piñata, and `"Mode": "Tower"`
-> (full Inferno climb, floors 181–210, with `Rebirths` 0–10). Three ways to use it:
+> **For AI agents (English summary):** this is a static site. Modes: 3v3 PvP fight, Piñata, `"Mode": "Tower"`
+> (full Inferno climb, floors 181–210, with `Rebirths` 0–10) and `"Mode": "Dungeon"` (2500 Portal Dungeon fights,
+> `Difficulty` 1–3: best cards for your team, enemies that hit hardest, your team's damage). Three ways to use it:
 > 1. **Static data:** `GET data.json` → species, artifacts, rarities, mutations, limits (no JavaScript needed).
 > 2. **Browser page:** open `api.html?q=<URL-encoded JSON request>`; when `document.body.dataset.done == "1"` the
 >    result JSON is in `<pre id="result">`. `api.html?cmd=data` returns the same as `data.json`.
@@ -19,6 +20,9 @@ resultado é o mesmo do jogo. Não tem servidor: tudo roda no navegador (ou no s
 - **Piñata Absurda** (`Mode = "Pinata"`): dano do time A no burro do evento do Coliseu.
 
 - **Torre: Inferno** (`Mode = "Tower"`): a subida inteira do Inferno com os inimigos de 0 a 10 rebirths.
+- **Portal da Masmorra** (`Mode = "Dungeon"`): 2.500 lutas da masmorra (Fácil, Médio ou Difícil), descida atrás de
+  descida, com as cartas do jogo escolhidas ao acaso: quais cartas dão mais win rate ao seu time, quais inimigos te dão
+  mais dano e o dano do seu time.
 
 Não entram: árvore de skills do dono na luta 3x3 e na Piñata, Abismo.
 
@@ -56,6 +60,12 @@ Torre (Inferno, andares 181–210): `{ "Mode": "Tower", "Rebirths": 10, "Runs": 
 inteira, padrão `true`; `Seed` opcional; brainrots também aceitam `Size` 0–400). Vida passa de um andar para o outro e
 cada vitória cura 15% (50% depois do mini chefe), igual ao jogo.
 
+Masmorra: `{ "Mode": "Dungeon", "Difficulty": 3, "Fights": 2500, "Skills": true, "Seed": 123, "Teams": { "A": { ... } } }`
+(`Difficulty` 1 = Fácil, 2 = Médio, 3 = Difícil; `Fights` 1–5000, padrão 2500; lugar `"1"` = Tanque, `"2"` = Lutador,
+`"3"` = Assassino; `Skills` = árvore de skills de combate inteira, padrão `true`). Opcional `Session` (texto) + `Step`:
+cada chamada luta só `Step` lutas e responde `{ "Done": false, "Fights", "Total" }`; chamar de novo com a mesma
+`Session` até vir `Done = true` (o site usa para a barra de progresso).
+
 Piñata: `{ "Mode": "Pinata", "Runs": 50, "Duration": 60, "Reduction": 0.5, "Teams": { "A": { ... } } }`
 (`Duration` e `Reduction` são opcionais; padrão = os do jogo).
 
@@ -84,13 +94,22 @@ Torre: `Wins` (subidas que passaram), `Stops` (andar → quantas caíram nele) e
 passou), `Floors[]` (`Floor`, `Won`, `Hp` = fração da Vida de cada lugar depois do andar), `Units[]` (`Dealt`, `Taken`,
 `Healed`, `FellAt`) e `TopEnemies[]` (os 10 inimigos que mais te bateram: `Floor`, `Species`, `Name` do chefe, `Dealt`).
 
+Masmorra (`Done = true`): `Fights`, `Wins`, `WinRate` (por luta), `Descents` (descidas que caíram), `AvgDepth` (sala
+média em que caiu), `Best`, `Guardians` (vencidos), `Unfinished` (sala da última descida, se ainda estava de pé),
+`Deaths[]` (`Room`, `Count`), `Rooms[]` (`Room`, `Fights`, `Wins`), `Cards[]` (`Id`, `Name`, `Target`, `Picks`, `Fights`
+= lutas tendo a carta, `WinRate`, `Without` = win rate de quem não tinha ela nas mesmas salas, `Delta` = a diferença,
+`Enough` = lutas o bastante para comparar; ordem = ranking), `Enemies[]` (`Species`, `Name`, `Rarity`, `Guardian`,
+`Fights`, `Dealt` total, `Avg` por luta, `Best` maior numa luta) e `Team[]` (`Slot`, `Role`, `Fights`, `Dealt`, `Taken`,
+`Healed` = totais, `Falls` = vezes que caiu).
+
 Erro: `{ "Error": "mensagem" }`.
 
 ## Dados (`data`)
 
 `data.json` (ou `api.html?cmd=data`, ou `lune run cli.luau data`):
 `Species[]` (Id, Name, Rarity, Role, Base, `PassiveByStars` = texto da habilidade com 0..3★), `Artifacts[]`
-(Id, Name, Rarity, Value, Description), `Mutations[]`, `Rarities[]`, `MaxLevel`, `MaxStars`, `MaxTalent`, `Pinata`.
+(Id, Name, Rarity, Value, Description), `Mutations[]`, `Rarities[]`, `MaxLevel`, `MaxStars`, `MaxTalent`, `Pinata`, `Dungeon` (`Difficulties[]` com `Recommended`,
+`Roles[]`, `Fights`).
 
 ## Exemplo de link
 

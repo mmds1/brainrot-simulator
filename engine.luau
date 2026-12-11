@@ -262,7 +262,9 @@ function ArenaEngine.run(teams: { TeamInput }, options: { Seed: number? }): { [s
 			stopEvent = nil
 			return true
 		end
-		local counted = STRIKES[kind] and not (event.All and not event.FxFirst)
+		-- Alvos seguintes de um golpe em todos (Za Warudo) ou da onda do Tralalero (08/12/2026, pedido do usuário: cada
+		-- alvo a mais esperava a folga StrikeGap e apanhava bem depois de a onda passar) saem na mesma hora do primeiro
+		local counted = STRIKES[kind] and not ((event.All or event.Fx == "Wave") and not event.FxFirst)
 		if stop then
 			if counted then
 				if stopStrikes > 0 then
@@ -652,6 +654,10 @@ export type Options = {
 	Seed: number?,
 	Floor: number?,
 	OnKill: ((key: string) -> KillResult?)?,
+	-- Boneco de treino (carta Espantalho do Portal da Masmorra; 11/12/2026, pedido do usuário): fica na FRENTE do lado A
+	-- (chave "A0"), nunca age, não conta para vencer/perder e não recebe nada dos aliados (cura, escudo, mordida...).
+	-- Shield = escudo do começo da luta
+	Dummy: (UnitSpec & { Shield: number? })?,
 }
 
 export type Script = {
@@ -868,11 +874,12 @@ local function hurt(unit: Unit, amount: number, pierce: number?): number
 		local through = if (pierce or 0) > 0 then round(amount * math.min(1, pierce :: number)) else 0
 		unit.Shield = math.max(0, unit.Shield - (amount - through))
 		if through > 0 then
-			unit.Hp = math.max(0, unit.Hp - through)
+			unit.Hp = math.max(if (unit :: any).Undying then 1 else 0, unit.Hp - through)
 		end
 		return amount - through
 	end
-	unit.Hp = math.max(0, unit.Hp - amount)
+	-- Fúria berserk (LastStand): enquanto dá os golpes de pé, nada derruba ele
+	unit.Hp = math.max(if (unit :: any).Undying then 1 else 0, unit.Hp - amount)
 	return 0
 end
 
@@ -891,6 +898,10 @@ local function heal(
 	silent: boolean?,
 	from: string?
 )
+	-- Fúria berserk: a Vida fica travada em 1 durante os golpes (10/12/2026, pedido do usuário)
+	if (unit :: any).Undying then
+		return
+	end
 	local healed = math.min(amount, unit.MaxHp - unit.Hp)
 	if healed > 0 and unit.Alive and unit.Hp > 0 then
 		unit.Hp += healed
@@ -986,8 +997,49 @@ local function checkDown(state: State, unit: Unit, killer: Unit?)
 	if not unit.Alive or unit.Hp > 0 then
 		return
 	end
-	local revive = effects(unit, "Revive")[1]
-	if revive and unit.Revives < (revive.Uses or 1) then
+	-- Fúria berserk (LastStand, carta do Portal da Masmorra; 10/12/2026, pedido do usuário): ia cair = fica de pé com 1
+	-- de Vida, sem poder cair, rouba o próximo turno (Rush) e dá Hits golpes seguidos (playTurn); depois cai. Uma vez
+	-- por luta; vale antes do reviver (caiu depois dos golpes = o reviver ainda pode levantar)
+	local holder = unit :: any
+	local stand = effects(unit, "LastStand")[1]
+	if stand and not holder.LastStandUsed then
+		holder.LastStandUsed = true
+		holder.Undying = true
+		holder.LastStandName = (stand :: any).Name
+		holder.LastStandHits = math.max(1, math.floor(((stand :: any).Hits or 4) + 0.5))
+		holder.Rush = true
+		unit.Next = math.min(unit.Next, if timed(state) then worldNow(state) else (state.clock or unit.Next))
+		unit.Hp = 1
+		emit(state, { T = "LastStand", U = unit.Key, Hp = unit.Hp, Passive = (stand :: any).Name })
+		emit(state, { T = "Expire", U = unit.Key, Status = "Berserk" })
+		return
+	end
+	-- Pool (Segunda chance do Portal da Masmorra, 09/12/2026): cargas divididas pelo time inteiro (PoolUses no lado),
+	-- não por brainrot; o evento leva o Pool para o servidor descontar as cargas usadas.
+	-- Vários efeitos de reviver (10/12/2026, pedido do usuário: Trippi Troppi + bênção Ressurreição = levanta duas
+	-- vezes): cada um tem os próprios usos; vale o primeiro que ainda tem
+	local revive: Effect? = nil
+	local pool, poolKey = nil, nil
+	local used: { [any]: number } = (unit :: any).ReviveUses or {}
+	for _, effect in effects(unit, "Revive") do
+		local effectPool = (effect :: any).Pool
+		local key = if effectPool then `{unit.Side}:{effectPool}` else nil
+		local usable = if key
+			then ((state.pools or {})[key] or 0) < ((effect :: any).PoolUses or 1)
+			else (used[effect] or 0) < (effect.Uses or 1)
+		if usable then
+			revive, pool, poolKey = effect, effectPool, key
+			break
+		end
+	end
+	if revive then
+		if poolKey then
+			state.pools = state.pools or {}
+			state.pools[poolKey] = (state.pools[poolKey] or 0) + 1
+		else
+			used[revive] = (used[revive] or 0) + 1
+			(unit :: any).ReviveUses = used
+		end
 		unit.Revives += 1
 		unit.Hp = math.max(1, round((revive.Percent or 0) * unit.MaxHp))
 		unit.Burn = nil
@@ -999,7 +1051,13 @@ local function checkDown(state: State, unit: Unit, killer: Unit?)
 		table.clear(unit.Debuffs)
 		unit.Vulnerable = 0
 		unit.Fury += revive.Fury or 0
-		emit(state, { T = "Revive", U = unit.Key, Hp = unit.Hp, Passive = unit.PassiveName })
+		emit(state, {
+			T = "Revive",
+			U = unit.Key,
+			Hp = unit.Hp,
+			Passive = (revive :: any).Name or unit.PassiveName,
+			Pool = pool,
+		})
 		return
 	end
 	unit.Alive = false
@@ -1026,11 +1084,39 @@ local function checkDown(state: State, unit: Unit, killer: Unit?)
 			blasted = true
 		end
 	end
+	-- Mártir explosivo (DeathBurst, cartas do Portal da Masmorra; 09/12/2026, pedido do usuário): ao cair, explode
+	-- Percent × a Vida máxima dele em TODOS os inimigos de pé, direto (sem esquiva). Um evento "DeathBlast" por alvo
+	-- (Burst = true; First no primeiro: a tela explode nele uma vez só)
+	local burstShare = 0
+	for _, effect in effects(unit, "DeathBurst") do
+		burstShare += effect.Percent or 0
+	end
+	local burstHit: { Unit } = {}
+	if burstShare > 0 then
+		local amount = math.max(1, round(burstShare * unit.MaxHp))
+		for _, foe in areaOf(state, unit) do
+			if foe.Alive and foe.Hp > 0 then
+				hurt(foe, amount)
+				emit(state, {
+					T = "DeathBlast",
+					U = unit.Key,
+					Target = foe.Key,
+					Dmg = amount,
+					Hp = foe.Hp,
+					Shield = foe.Shield,
+					Burst = true,
+					First = if #burstHit == 0 then true else nil,
+				})
+				table.insert(burstHit, foe)
+				blasted = true
+			end
+		end
+	end
 	emit(state, { T = "Death", U = unit.Key })
 	if blasted and not state.emptiedFirst then
 		local standing = false
 		for _, mate in state.sides[unit.Side] do
-			standing = standing or mate.Alive
+			standing = standing or (mate.Alive and not mate.Dummy)
 		end
 		if not standing then
 			state.emptiedFirst = unit.Side
@@ -1041,6 +1127,11 @@ local function checkDown(state: State, unit: Unit, killer: Unit?)
 	end
 	if blasted and killer then
 		checkDown(state, killer)
+	end
+	for _, foe in burstHit do
+		if foe ~= killer then
+			checkDown(state, foe)
+		end
 	end
 end
 
@@ -1132,7 +1223,8 @@ local function tryStun(
 	turns: number,
 	passiveName: string,
 	vulnerable: number?,
-	trap: boolean?
+	trap: boolean?,
+	ice: boolean? -- congelado no bloco de gelo (carta Congelamento; só o visual muda)
 )
 	local seconds = timed(state)
 	if seconds then
@@ -1159,6 +1251,7 @@ local function tryStun(
 		Status = "Stun",
 		Turns = turns,
 		Trap = trap,
+		Ice = ice,
 		Passive = passiveName,
 	})
 end
@@ -1203,6 +1296,32 @@ local function applyOnHit(state: State, attacker: Unit, target: Unit, patternStu
 			end
 		end
 	end
+	-- Queimadura em acúmulos (Scorch, carta "Brasa viva" do Lutador; 11/12/2026, pedido do usuário): todo golpe que
+	-- acerta põe Stacks acúmulos; cada um tira Percent × o Ataque de quem queimou por turno do queimado, até o fim da luta
+	local scorchStacks, scorchPercent = 0, 0
+	for _, effect in effects(attacker, "Scorch") do
+		scorchStacks += (effect :: any).Stacks or 0
+		scorchPercent = math.max(scorchPercent, (effect :: any).Percent or 0)
+	end
+	if scorchStacks > 0 and target.Alive and target.Hp > 0 then
+		local scorch: any = (target :: any).Scorch
+		if not scorch then
+			scorch = { Stacks = 0, PerStack = 0, By = attacker.Key }
+			(target :: any).Scorch = scorch
+		end
+		scorch.Stacks += scorchStacks
+		scorch.PerStack = math.max(scorch.PerStack, scorchPercent * attackOf(attacker))
+		scorch.By = attacker.Key
+		emit(state, {
+			T = "Status",
+			U = attacker.Key,
+			Target = target.Key,
+			Status = "Scorch",
+			Pct = scorchPercent,
+			Stacks = scorch.Stacks,
+			Quiet = scorch.Stacks > scorchStacks or nil, -- texto "QUEIMANDO!" só na primeira vez
+		})
+	end
 	for _, effect in effects(attacker, "Debuff") do
 		if not effect.AtStart and roll(state, effect.Chance or 1) and applyDebuff(state, attacker, target, effect) then
 			emit(state, {
@@ -1223,6 +1342,10 @@ end
 -- First = o 1º acúmulo (a tela mostra "ENVENENADO" grande e toca o som)
 local function addPoison(state: State, source: Unit, target: Unit, effect: any)
 	if not target.Alive or target.Hp <= 0 then
+		return
+	end
+	-- Imune a veneno (Antídoto, carta lendária do Tanque na Masmorra; 10/12/2026)
+	if #effects(target, "PoisonImmune") > 0 then
 		return
 	end
 	local current: any = target.Poison
@@ -1444,6 +1567,13 @@ local function rollCrit(state: State, attacker: Unit, options: StrikeOptions, si
 	if options.ForcedCrit and options.ForcedCrit > crit then
 		crit, critByPassive = options.ForcedCrit, true
 	end
+	-- Dano crítico a mais (CritDamage, carta da Masmorra; 11/12/2026, pedido do usuário): soma Bonus no multiplicador
+	-- do crítico (1,5x + 0,4 = 1,9x)
+	if crit > 1 then
+		for _, effect in effects(attacker, "CritDamage") do
+			crit += (effect :: any).Bonus or 0
+		end
+	end
 	-- Crítico recarrega a esquiva garantida (FirstDodge), até Recharges vezes na luta
 	if crit > 1 and not simulate then
 		for _, effect in effects(attacker, "FirstDodge") do
@@ -1463,12 +1593,25 @@ end
 
 -- Dano de um golpe que acertou: Ataque efetivo × variação × crítico × multiplicadores × redução. simulate = só a conta
 -- (revide do Cappuccino: o dano que ele tomaria do golpe que esquivou), sem recarregar esquiva de ninguém
+-- Mãos pesadas (carta da Masmorra; 10/12/2026): o ataque básico ("Attack") tira mais Percent da Vida máxima de quem bate
+local function heavyHands(attacker: Unit, kind: string): number?
+	if kind ~= "Attack" then
+		return nil
+	end
+	local share = 0
+	for _, effect in effects(attacker, "OwnHpHit") do
+		share += effect.Percent or 0
+	end
+	return if share > 0 then share * attacker.MaxHp else nil
+end
+
 local function rollDamage(
 	state: State,
 	attacker: Unit,
 	target: Unit,
 	options: StrikeOptions,
-	simulate: boolean?
+	simulate: boolean?,
+	flat: number?
 ): (number, number, boolean, boolean, boolean, string?, boolean, number, number)
 	local variation = state.rng:NextNumber(CombatConfig.DamageMin, CombatConfig.DamageMax)
 	local crit, critByPassive = rollCrit(state, attacker, options, simulate)
@@ -1518,10 +1661,17 @@ local function rollDamage(
 		* guarded
 		* (if shatter then 1 + target.Vulnerable else 1)
 		* (if state.damageBonus then state.damageBonus() else 1)
+	-- Dano fixo a mais (Mãos pesadas: % da Vida máxima de quem bate; 10/12/2026): passa pela redução, sem crítico
+	raw += (flat or 0) * guarded
 	local damage = math.max(1, round(raw))
+	-- Teto de dano por golpe (HitCap, carta Inabalável da Masmorra; 10/12/2026, pedido do usuário): nenhum golpe tira
+	-- mais que Percent da Vida máxima de quem leva, nem crítico nem dano verdadeiro (o menor teto vale)
+	for _, effect in effects(target, "HitCap") do
+		damage = math.min(damage, math.max(1, round((effect.Percent or 1) * target.MaxHp)))
+	end
 	-- Dano a mais só pela penetração de redução (tabela de dano: pedaço "Chamas de Goes"; 15/11/2026, pedido do usuário)
 	local pierced = if guarded > unpierced
-		then math.max(0, damage - math.max(1, round(raw * unpierced / guarded)))
+		then math.max(0, math.min(damage, round(raw)) - math.max(1, round(raw * unpierced / guarded)))
 		else 0
 	-- Dano sem NENHUMA redução (DamageReduction, Guarda do 1º golpe, Guard): base dos espinhos (18/11/2026, pedido do
 	-- usuário: espinhos são pré-mitigação, redução de dano não diminui o que volta)
@@ -1538,6 +1688,64 @@ local shellLeave: (State, Unit, Unit?) -> ()
 -- Bolha: lança uma bolha agora (definida perto do bubbleFoe); devolve se prendeu/acertou alguém. spent = saiu pelas
 -- cargas cheias (ChargeSpent no evento: as bolinhas de quem lança apagam)
 local castBubble: (State, Unit, any, boolean?) -> boolean
+
+-- Estilhaços (Splash, cartas do Portal da Masmorra; 09/12/2026): Percent do dano vai direto nos OUTROS inimigos de pé
+-- (sem esquiva; não espalha de novo nem ativa espinhos). Desde 10/12/2026 (pedido do usuário) vale para TODO dano que
+-- não é debuff: golpe, contra-ataque, golpe em área, habilidade, espinhos, escudo que estoura, bolha. Veneno e
+-- queimadura não. O evento sai logo depois do dano que espalhou (a tela mostra junto)
+local function splashFrom(state: State, source: Unit, target: Unit, damage: number)
+	if damage <= 0 or not source.Alive then
+		return
+	end
+	local share = 0
+	for _, effect in effects(source, "Splash") do
+		share += effect.Percent or 0
+	end
+	if share <= 0 then
+		return
+	end
+	local amount = math.max(1, round(share * damage))
+	-- Artefatos de quem espalha valem no raio (10/12/2026, pedido do usuário): Chamas de Goes passam a parte delas pelo
+	-- escudo (ShieldPierce) e a Jakalopita tira o Percent da Vida máxima de cada um que o raio pega. Redução de dano já
+	-- não segura o raio (vai direto)
+	local shieldPierce = pierceOf(source, "ShieldPierce")
+	local hpShare = 0
+	for _, effect in effects(source, "MaxHpHit") do
+		hpShare += effect.Percent or 0
+	end
+	local splashed: { Unit } = {}
+	local stolen = 0
+	for _, foe in areaOf(state, source) do
+		if foe ~= target and foe.Side ~= source.Side and foe.Alive and foe.Hp > 0 then
+			hurt(foe, amount, shieldPierce)
+			local extra = 0
+			local share2 = hpShare * ((foe :: any).MaxHpHitShare or 1)
+			if share2 > 0 and foe.Hp > 0 then
+				extra = math.max(1, round(share2 * foe.MaxHp))
+				hurt(foe, extra, shieldPierce)
+			end
+			stolen += amount
+			emit(state, {
+				T = "Splash",
+				U = source.Key,
+				From = target.Key, -- quem levou o dano que espalhou (o raio sai dele; 10/12/2026)
+				Target = foe.Key,
+				Dmg = amount,
+				MaxHpHit = if extra > 0 then extra else nil, -- Jakalopita à parte (a tela soma; a tabela de dano separa)
+				Hp = foe.Hp,
+				Shield = foe.Shield,
+			})
+			table.insert(splashed, foe)
+		end
+	end
+	if #splashed > 0 then
+		stealLife(state, source, stolen)
+		for _, foe in splashed do
+			onHurt(state, foe)
+			checkDown(state, foe, source)
+		end
+	end
+end
 
 local function strike(
 	state: State,
@@ -1576,6 +1784,29 @@ local function strike(
 				return false
 			end
 		end
+	end
+	-- Assassino das sombras (OpeningDodge, carta do Portal da Masmorra; 10/12/2026, pedido do usuário): esquiva de tudo
+	-- até acabar o Turns-ésimo turno dele. Contra-ataque e revide também (10/12/2026, pedido do usuário: o revide do
+	-- Cappuccino matava o Lirilì com a carta)
+	local opening = if not bubbled then effects(target, "OpeningDodge")[1] else nil
+	if opening and ((target :: any).OwnTurns or 0) <= ((opening :: any).Turns or 0) then
+		emit(state, {
+			T = kind,
+			U = attacker.Key,
+			Target = target.Key,
+			Hit = hit,
+			Dmg = 0,
+			Dodged = true,
+			Fx = options.Fx,
+			FxFirst = options.FxFirst,
+			Hp = target.Hp,
+			Shield = target.Shield,
+			Passive = (opening :: any).Name,
+		})
+		if kind ~= "Counter" then -- esquivou de um revide: não revida de volta (sem pingue-pongue)
+			riposte(state, target, attacker, options)
+		end
+		return false
 	end
 	if kind ~= "Counter" and not bubbled then
 		for _, dodge in effects(target, "Dodge") do
@@ -1629,7 +1860,7 @@ local function strike(
 	-- 2. Dano (rollDamage: toda habilidade passa pela conta normal, 17/11/2026). Dano verdadeiro (options.True, revide
 	-- do Cappuccino): atravessa 100% da redução de dano e do escudo
 	local damage, crit, critByPassive, executed, shownReduction, hunterName, shatter, pierced, unreduced =
-		rollDamage(state, attacker, target, options)
+		rollDamage(state, attacker, target, options, nil, heavyHands(attacker, kind))
 	-- Bolha: este golpe estoura ela (Pop no evento → a tela estoura e mostra "POP!"); o extra em dano verdadeiro vem depois
 	if bubbled and not timedBubble then
 		(target :: any).Bubble = nil
@@ -1727,6 +1958,9 @@ local function strike(
 	-- 4. Roubo de vida do atacante (conta o que o escudo do alvo absorveu, e o extra da Jakalopita e do Julgamento)
 	stealLife(state, attacker, damage + maxHpHit + firstStrike + popTrue)
 
+	-- 4b. Estilhaços: todo golpe espalha (contra-ataque e área também; splashFrom)
+	splashFrom(state, attacker, target, damage + maxHpHit + firstStrike + popTrue)
+
 	-- 5. Espinhos do alvo: valem para TODO golpe, até contra-ataque e revide (07/11/2026, pedido do usuário). O dano
 	-- devolvido é direto (hurt), não é golpe: não ativa os espinhos de quem levou, nem dá para esquivar dele.
 	-- Espinhos não são chance: com qualquer % sempre devolvem, no mínimo 1 de dano.
@@ -1762,11 +1996,14 @@ local function strike(
 				})
 				stealLife(state, target, back)
 				onHurt(state, attacker)
+				splashFrom(state, target, attacker, back)
 			end
 		end
 	end
-	-- Golpe em área conta uma vez só para quem bateu (o 1º alvo); quem levou conta sempre
-	if options.FxFirst ~= false then
+	-- Golpe em área conta uma vez só para quem bateu (o 1º alvo; explosão = tudo junto); quem levou conta sempre.
+	-- Área que passa um por um (onda do Tralalero, pneu da Boneca; CombatConfig.SequentialAreaFx) conta cada alvo
+	-- (11/12/2026, pedido do usuário)
+	if options.FxFirst ~= false or CombatConfig.SequentialAreaFx[options.Fx or ""] then
 		countHit(state, attacker, true)
 	end
 	countHit(state, target, false)
@@ -1809,6 +2046,7 @@ local function strike(
 					})
 					stealLife(state, target, blast)
 					onHurt(state, attacker)
+					splashFrom(state, target, attacker, blast)
 				end
 			end
 		end
@@ -1820,7 +2058,18 @@ local function strike(
 		if kind == "Attack" and attacker.Alive and attacker.Hp > 0 then
 			for _, effect in effects(target, "Trap") do
 				if roll(state, effect.Chance) then
-					tryStun(state, target, attacker, effect.Turns or 1, target.PassiveName, nil, true)
+					-- Name/Ice: Congelamento (carta da Masmorra; 11/12/2026) = bloco de gelo em quem bateu
+					local extra = effect :: any
+					tryStun(
+						state,
+						target,
+						attacker,
+						effect.Turns or 1,
+						extra.Name or target.PassiveName,
+						nil,
+						true,
+						extra.Ice
+					)
 				end
 			end
 		end
@@ -1913,7 +2162,7 @@ riposte = function(state: State, dodger: Unit, attacker: Unit, _options: StrikeO
 		local share = if (attacker :: any).SuperBoss then (effect :: any).SuperBossShare or 1 else 1
 		strike(state, dodger, attacker, "Counter", 1, {
 			Multiplier = (effect.Multiplier or 0) * share,
-			True = true,
+			True = (effect :: any).True, -- dano normal desde 11/12/2026 (pedido do usuário); True = verdadeiro
 			Passive = dodger.PassiveName,
 			Fx = (effect :: any).Fx,
 		})
@@ -2157,13 +2406,13 @@ local function grab(state: State, unit: Unit, target: Unit, soloFinish: number?)
 	-- Aliados vivos contados NA HORA DA MORDIDA (pedido do usuário, 28/11/2026)
 	local allies = 0
 	for _, ally in state.sides[unit.Side] do
-		if ally ~= unit and ally.Alive and ally.Hp > 0 then
+		if ally ~= unit and not ally.Dummy and ally.Alive and ally.Hp > 0 then
 			allies += 1
 		end
 	end
 	state.grabbed = target
 	for _, ally in table.clone(state.sides[unit.Side]) do
-		if ally ~= unit and ally.Alive and ally.Hp > 0 and target.Alive and target.Hp > 0 then
+		if ally ~= unit and not ally.Dummy and ally.Alive and ally.Hp > 0 and target.Alive and target.Hp > 0 then
 			act(state, ally)
 		end
 	end
@@ -2196,7 +2445,7 @@ local function actInner(state: State, unit: Unit)
 	for _, effect in effects(unit, "TeamShieldEvery") do
 		if unit.Attacks % (effect.Every or 1) == 0 then
 			for _, ally in state.sides[unit.Side] do
-				if ally.Alive then
+				if ally.Alive and not ally.Dummy then
 					local base = if effect.OwnMaxHp then ally.MaxHp else unit.MaxHp
 					ally.Shield += round((effect.Percent or 0) * base)
 					emit(state, { T = "Shield", U = ally.Key, Amount = ally.Shield, Passive = unit.PassiveName })
@@ -2211,6 +2460,7 @@ local function actInner(state: State, unit: Unit)
 			for _, ally in state.sides[unit.Side] do
 				if
 					ally.Alive
+					and not ally.Dummy
 					and ally.Hp < ally.MaxHp
 					and (not worst or ally.Hp / ally.MaxHp < worst.Hp / worst.MaxHp)
 				then
@@ -2672,6 +2922,30 @@ local function playTurn(state: State, unit: Unit)
 	state.clock = unit.Next; -- hora do turno que está passando (o Sem Sinal marca o próximo para esta hora)
 	(unit :: any).Rush = nil -- este turno já é o que o Sem Sinal pediu
 	emit(state, { T = "Turn", U = unit.Key, N = state.turns, At = roundTo(unit.Next, 2) })
+	local own = unit :: any
+	own.OwnTurns = (own.OwnTurns or 0) + 1 -- turnos dele (Assassino das sombras: OpeningDodge)
+	-- Fúria berserk: o turno roubado = os golpes seguidos (nem atordoamento segura) e depois cai. Se o outro time
+	-- acabou nesse meio tempo, ele venceu e fica de pé com 1 de Vida; se curou, fica de pé com o que curou
+	if own.LastStandHits then
+		local hits = own.LastStandHits
+		own.LastStandHits = nil
+		for _ = 1, hits do
+			local target = targetOf(state, unit)
+			if not target or not unit.Alive then
+				break
+			end
+			strike(state, unit, target, "Extra", 1, { Multiplier = 1, Passive = own.LastStandName })
+		end
+		own.Undying = nil
+		-- Depois dos golpes cai, mesmo curado (10/12/2026, pedido do usuário); só sobrevive se a luta acabou nesse meio
+		-- tempo (nenhum inimigo de pé)
+		if unit.Alive and front(state, other(unit.Side)) then
+			unit.Hp = 0
+			checkDown(state, unit, nil)
+		end
+		unit.Next += intervalOf(unit)
+		return
+	end
 	local seconds = timed(state)
 	local now = worldNow(state)
 	if seconds then
@@ -2720,6 +2994,42 @@ local function playTurn(state: State, unit: Unit)
 		if not unit.Alive then
 			return
 		end
+	end
+	-- Queimadura em acúmulos (Scorch): Stacks × o dano de um acúmulo. Igual ao veneno (11/12/2026, pedido do
+	-- usuário): bate em TODO queimado a cada turno que passa, de qualquer um, não só no turno dele
+	local scorched: { Unit } = {}
+	for _, fighter in state.units do
+		local scorch: any = (fighter :: any).Scorch
+		if fighter.Alive and scorch and scorch.Stacks > 0 then
+			table.insert(scorched, fighter)
+		end
+	end
+	for _, victim in scorched do
+		local scorch: any = (victim :: any).Scorch
+		if victim.Alive then
+			local damage = math.max(1, round(scorch.Stacks * scorch.PerStack))
+			hurt(victim, damage)
+			emit(state, {
+				T = "Scorch",
+				U = victim.Key,
+				By = scorch.By,
+				Dmg = damage,
+				Hp = victim.Hp,
+				Shield = victim.Shield,
+				Stacks = scorch.Stacks,
+			})
+			for _, burner in state.units do
+				if burner.Key == scorch.By then
+					stealLife(state, burner, damage)
+					break
+				end
+			end
+			onHurt(state, victim)
+			checkDown(state, victim)
+		end
+	end
+	if not unit.Alive then
+		return
 	end
 	-- Veneno: Stacks × Percent da Vida máxima em dano verdadeiro (atravessa escudo e redução), todo turno até o fim.
 	-- Luta por turnos (07/12/2026, pedido do usuário): bate em TODO envenenado a cada turno que passa, de qualquer um;
@@ -2786,7 +3096,18 @@ local function playTurn(state: State, unit: Unit)
 	end
 	for _ = 1, periodic do
 		for _, effect in effects(unit, "HealPerTurn") do
-			heal(state, unit, round((effect.Percent or 0) * unit.MaxHp))
+			-- Silent (Regeneração das cartas do Portal da Masmorra): sem o nome da habilidade do brainrot na tela
+			local silent = (effect :: any).Silent
+			heal(
+				state,
+				unit,
+				round((effect.Percent or 0) * unit.MaxHp),
+				nil,
+				nil,
+				nil,
+				silent,
+				if silent then "Regen" else nil
+			)
 		end
 		-- Começo do turno: cura o aliado com a menor fração de Vida, nunca ele mesmo, em Percent da Vida máxima DELE
 		-- (Giraffa Celeste, 17/11/2026, pedido do usuário)
@@ -2795,6 +3116,7 @@ local function playTurn(state: State, unit: Unit)
 			for _, ally in state.sides[unit.Side] do
 				if
 					ally ~= unit
+					and not ally.Dummy
 					and ally.Alive
 					and ally.Hp < ally.MaxHp
 					and (not worst or ally.Hp / ally.MaxHp < worst.Hp / worst.MaxHp)
@@ -2851,6 +3173,7 @@ local function playTurn(state: State, unit: Unit)
 		if popTrue > 0 then
 			if by and by.Alive and by.Hp > 0 then
 				stealLife(state, by, popTrue)
+				splashFrom(state, by, unit, popTrue)
 			end
 			onHurt(state, unit)
 			checkDown(state, unit, by)
@@ -3014,6 +3337,7 @@ castBubble = function(state: State, by: Unit, effect: any, spent: boolean?): boo
 		Trapped = trapped,
 	}
 	emit(state, bubbleEvent)
+	splashFrom(state, by, target, damage + popTrue)
 	if spent then
 		syncCharge(state, by, bubbleEvent, "AttackerCharge")
 	end
@@ -3080,7 +3404,7 @@ local function pickNext(state: State): Unit?
 	end
 	local minTime = math.huge
 	for _, unit in state.units do
-		if unit.Alive and unit.Next < minTime then
+		if unit.Alive and not unit.Dummy and unit.Next < minTime then
 			minTime = unit.Next
 		end
 	end
@@ -3093,7 +3417,7 @@ local function pickNext(state: State): Unit?
 		return a.SpdTalent > b.SpdTalent
 	end
 	for _, unit in state.units do
-		if unit.Alive and unit.Next - minTime < CombatConfig.TieEpsilon then
+		if unit.Alive and not unit.Dummy and unit.Next - minTime < CombatConfig.TieEpsilon then
 			if #top == 0 or better(unit, top[1]) then
 				top = { unit }
 			elseif not better(top[1], unit) then
@@ -3175,16 +3499,24 @@ local function makeUnit(spec: UnitSpec, side: string, pos: number): Unit
 	}
 end
 
+-- O boneco de treino (Dummy) não conta: só ele de pé = o lado caiu
 local function sideAlive(state: State, side: string): boolean
-	return front(state, side) ~= nil
+	for _, unit in state.sides[side] do
+		if unit.Alive and not unit.Dummy then
+			return true
+		end
+	end
+	return false
 end
 
 local function hpShare(state: State, side: string): number
 	local hp, max = 0, 0
 	for _, unit in state.sides[side] do
-		max += unit.MaxHp
-		if unit.Alive then
-			hp += unit.Hp
+		if not unit.Dummy then
+			max += unit.MaxHp
+			if unit.Alive then
+				hp += unit.Hp
+			end
 		end
 	end
 	return if max > 0 then hp / max else 0
@@ -3193,7 +3525,7 @@ end
 local function aliveCount(state: State, side: string): number
 	local count = 0
 	for _, unit in state.sides[side] do
-		if unit.Alive then
+		if unit.Alive and not unit.Dummy then
 			count += 1
 		end
 	end
@@ -3341,6 +3673,18 @@ local function startBattle(state: State)
 				Quiet = true,
 			})
 		end
+		-- Fúria berserk por usar (10/12/2026, pedido do usuário): machado na barra até ativar
+		if effects(unit, "LastStand")[1] then
+			emit(state, {
+				T = "Status",
+				U = unit.Key,
+				Target = unit.Key,
+				Status = "Berserk",
+				Pct = 0,
+				Turns = 0,
+				Quiet = true,
+			})
+		end
 		-- Escudo (Músculo de Frappé e árvore) e escudo do time (Câmara Fria): antes de todos agirem (16/11/2026, pedido
 		-- do usuário; de 14 a 16/11 saíam no 1º turno de cada um)
 		for _, effect in effects(unit, "Shield") do
@@ -3348,7 +3692,7 @@ local function startBattle(state: State)
 		end
 		for _, effect in effects(unit, "TeamShield") do
 			for _, ally in state.sides[unit.Side] do
-				if ally.Alive then
+				if ally.Alive and not ally.Dummy then
 					local base = if effect.OwnMaxHp then ally.MaxHp else unit.MaxHp
 					ally.Shield += round((effect.Percent or 0) * base)
 					emit(state, { T = "Shield", U = ally.Key, Amount = ally.Shield, Passive = unit.PassiveName })
@@ -3436,10 +3780,38 @@ function BattleEngine.run(sideA: { UnitSpec }, sideB: { UnitSpec }, options: Opt
 				Size = spec.Size, -- % de tamanho (balão de stats; 13/11/2026)
 				Artifacts = spec.Artifacts, -- ids dos artefatos (balão de stats; 16/11/2026)
 				BossName = spec.BossName,
+				Role = (spec :: any).Role, -- função na formação do Portal da Masmorra (09/12/2026)
 			}
 		end
 	end
-	-- Ordem fixa (A1, A2, A3, B1, B2, B3): o dicionário acima não garante ordem
+	-- Boneco de treino (options.Dummy): "A0", o primeiro da fila do lado A (o alvo de quem bate na frente)
+	local dummySpec = options.Dummy
+	local dummy: Unit? = nil
+	if dummySpec then
+		local made = makeUnit(dummySpec, "A", 0)
+		made.Dummy = true
+		made.Effects = {}
+		made.Shield = math.max(0, round(dummySpec.Shield or 0))
+		dummy = made
+		table.insert(state.sides.A, 1, made)
+		units[made.Key] = {
+			Side = "A",
+			Pos = 0,
+			Species = dummySpec.Species,
+			Passive = "",
+			PassiveName = "",
+			Level = dummySpec.Level,
+			Stars = 0,
+			MaxHp = made.MaxHp,
+			Hp = made.Hp,
+			Atk = 0,
+			Spd = 0,
+			Scale = dummySpec.Scale or 1,
+			BossName = dummySpec.BossName,
+			Dummy = true,
+		}
+	end
+	-- Ordem fixa (A0, A1, A2, A3, B1, B2, B3): o dicionário acima não garante ordem
 	for _, side in { "A", "B" } do
 		for _, unit in state.sides[side] do
 			table.insert(state.units, unit)
@@ -3467,7 +3839,9 @@ function BattleEngine.run(sideA: { UnitSpec }, sideB: { UnitSpec }, options: Opt
 					if stats and unit.Alive then
 						local grow = math.max(0, stats.Hp - unit.MaxHp)
 						unit.MaxHp = math.max(unit.MaxHp, stats.Hp)
-						unit.Hp = math.min(unit.MaxHp, unit.Hp + grow)
+						if not (unit :: any).Undying then
+							unit.Hp = math.min(unit.MaxHp, unit.Hp + grow)
+						end
 						unit.Atk = stats.Atk
 						unit.Spd = stats.Spd
 					end
@@ -3493,7 +3867,13 @@ function BattleEngine.run(sideA: { UnitSpec }, sideB: { UnitSpec }, options: Opt
 		return 1 + suddenLevel * sudden.Bonus
 	end
 
+	if dummy and dummy.Shield > 0 then
+		emit(state, { T = "Shield", U = dummy.Key, Amount = dummy.Shield })
+	end
 	startBattle(state)
+	if dummy then
+		dummy.Next = math.huge -- nunca é a vez dele
+	end
 	local winner, reason = "B", "KO"
 	while true do
 		if not sideAlive(state, "A") or not sideAlive(state, "B") then
@@ -5007,6 +5387,8 @@ local BattleDamage = {}
 BattleDamage.Groups = {
 	{ Id = "Basic", Label = "Ataque básico", Kind = "Ataque" },
 	{ Id = "Skill", Label = "Habilidade", Kind = "Habilidade" },
+	-- Cartas do Portal da Masmorra (10/12/2026, pedido do usuário: o raio aparecia como "Habilidade")
+	{ Id = "Cards", Label = "Vantagens", Kind = "Vantagem da masmorra" },
 	-- Dano verdadeiro (17/11/2026, pedido do usuário; True no evento): pedaço próprio, fora de "Habilidade". Com uma
 	-- fonte só, o pedaço leva o nome dela (só veneno = "Veneno")
 	{ Id = "True", Label = "Dano verdadeiro", Kind = "Ignora redução e escudo" },
@@ -5024,6 +5406,9 @@ BattleDamage.Sources = {
 	{ Id = "Burn", Label = "Queimadura", Group = "Skill" },
 	{ Id = "ShieldBreak", Label = "Escudo que explode", Group = "Skill" },
 	{ Id = "DeathBlast", Label = "Explosão ao cair", Group = "Skill" },
+	{ Id = "Splash", Label = "Raio em cadeia", Group = "Cards" }, -- cartas do Portal da Masmorra (era "Estilhaços" até 10/12/2026)
+	{ Id = "Martyr", Label = "Mártir explosivo", Group = "Cards" }, -- DeathBlast com Burst (carta; 10/12/2026)
+	{ Id = "Scorch", Label = "Brasa viva", Group = "Cards" }, -- queimadura em acúmulos (carta; 11/12/2026)
 	{ Id = "Poison", Label = "Veneno", Group = "True" }, -- Pa Pa Pim Pa Pa Pum (07/12/2026: fora de "Habilidade")
 	{ Id = "True", Label = "Dano verdadeiro", Group = "True" },
 	{ Id = "Goes", Label = "Chamas de Goes", Group = "Goes" },
@@ -5040,6 +5425,7 @@ BattleDamage.HealSources = {
 	{ Id = "Tree", Label = "Roubo de vida", Kind = "Árvore de skills" },
 	{ Id = "Apple", Label = "Maçã Dourada", Kind = "Item" },
 	{ Id = "Dante", Label = "Lâmina de Dante", Kind = "Item" },
+	{ Id = "Regen", Label = "Regeneração", Kind = "Vantagem" }, -- cartas do Portal da Masmorra (09/12/2026)
 }
 
 -- Tipo do evento → fonte do dano principal dele
@@ -5050,8 +5436,10 @@ local SOURCE_OF_KIND: { [string]: string } = {
 	Counter = "Counter",
 	Burn = "Burn",
 	Poison = "Poison", -- veneno (Pa Pa Pim Pa Pa Pum; 06/12/2026): vai para quem envenenou, By
+	Scorch = "Scorch", -- queimadura em acúmulos (carta da Masmorra; 11/12/2026): vai para quem queimou, By
 	ShieldBreak = "ShieldBreak",
 	DeathBlast = "DeathBlast", -- explosão ao cair (Bombombini; 15/11/2026)
+	Splash = "Splash", -- dano espalhado (cartas do Portal da Masmorra; 09/12/2026)
 	Reflect = "Thorns",
 }
 
@@ -5131,11 +5519,12 @@ function BattleDamage.tally(script: any): Tally
 					if event.T == "Poison"
 						then "Poison"
 						elseif event.True then "True"
+						elseif event.T == "DeathBlast" and event.Burst then "Martyr"
 						else SOURCE_OF_KIND[event.T] or "Skill",
 					amount,
 				},
 			}
-			if event.T == "Burn" or event.T == "Poison" then
+			if event.T == "Burn" or event.T == "Poison" or event.T == "Scorch" then
 				by, target = event.By, event.U
 			else
 				by, target = event.U, event.Target
@@ -5181,7 +5570,7 @@ function BattleDamage.tally(script: any): Tally
 			end
 		end
 		-- Depois do golpe: a Vida e o escudo de quem levou (na queimadura, U)
-		after(if event.T == "Burn" or event.T == "Poison" then event.U else event.Target, event)
+		after(if event.T == "Burn" or event.T == "Poison" or event.T == "Scorch" then event.U else event.Target, event)
 	end
 	return result
 end
@@ -5204,8 +5593,9 @@ local function rows(script: any, keep: (side: string) -> boolean): { any }
 	local tally = BattleDamage.tally(script)
 	local keys = {}
 	if typeof(script) == "table" and typeof(script.Units) == "table" then
-		for key in script.Units do
-			if keep(sideOf(script, key)) then
+		for key, unit in script.Units do
+			-- O boneco de treino (Espantalho da masmorra) não entra na tabela
+			if keep(sideOf(script, key)) and not unit.Dummy then
 				table.insert(keys, key)
 			end
 		end
@@ -6800,7 +7190,8 @@ local ArenaBattleConfig = {
 	-- em moedas (com o multiplicador). Os outros lugares ganham a fração PlaceShares disso. Robôs não ganham nada.
 	-- 12/11/2026 (pedido do usuário): 250–1.500 💎 e 300% do Cofre para o 1º; 2º 40%, 3º 25%, 4º 10% disso
 	-- 13/11/2026 (pedido do usuário): 250–700 💎 (era 250–1.500), Cofre igual
-	Reward = { DiamondsMin = 250, DiamondsMax = 700, VaultShare = 3 },
+	-- 11/12/2026 (pedido do usuário): diamantes dos eventos em dobro (eram 250–700; vale também no Caos)
+	Reward = { DiamondsMin = 500, DiamondsMax = 1400, VaultShare = 3 },
 	PlaceShares = { 1, 0.4, 0.25, 0.1 } :: { number },
 	-- 14/11/2026 (pedido do usuário): o Reward acima é o de 1 jogador contra 3 robôs; cada jogador de verdade a mais na
 	-- MESMA luta soma +40% no prêmio de todos (2 jogadores = 1,4x, 3 = 1,8x, 4 = 2,2x)
@@ -6924,9 +7315,9 @@ ArtifactConfig.MaxHpHitColor = Color3.fromRGB(196, 96, 255)
 -- Jakalopita contra o Chefão do rodízio (TowerBossConfig; 15/11/2026, pedido do usuário): só esta fração do dano extra
 -- (TowerService põe MaxHpHitShare no chefe). Os chefes da Torre levam o dano inteiro
 ArtifactConfig.MaxHpHitBossShare = 0.4 -- 20/11/2026 (pedido do usuário): 60% menos; era 0.5
--- Jakalopita na Piñata (16/11/2026, pedido do usuário): Percent × isto do dano de cada golpe, à parte (2% → +20%;
--- 10 desde 08/12/2026, era 5)
-ArtifactConfig.MaxHpHitPinataMultiplier = 10
+-- Jakalopita na Piñata (16/11/2026, pedido do usuário): Percent × isto do dano de cada golpe, à parte (1% → +7%;
+-- 08/12/2026: 10, era 5; 7 no mesmo dia, pedido do usuário: 7% de dano a cada 1% da Jakalopita)
+ArtifactConfig.MaxHpHitPinataMultiplier = 7
 -- Cor do número do dano extra do Julgamento de Eyros (FirstStrike; 14/11/2026, pedido do usuário: amarelo)
 ArtifactConfig.FirstStrikeColor = Color3.fromRGB(255, 225, 40)
 -- Cor do número do dano dos espinhos (Cacto e passivas Reflect; 15/11/2026, pedido do usuário): branco com 🌵 do lado,
@@ -6949,18 +7340,20 @@ ArtifactConfig.ScribbleColors = {
 }
 
 local APPLE_NAME = "Maçã Dourada"
-local APPLE_HITS = 4 -- 14/11/2026 (pedido do usuário): a cada 4 ataques (era 3)
+local APPLE_HITS = 5 -- 11/12/2026 (pedido do usuário): a cada 5 ataques (era 4; antes 3)
 -- Cura de cada raridade. 14/11/2026 (pedido do usuário): Prismático 7% (era 10%) e as outras na mesma proporção
 -- (× 0,7, de meio em meio; eram 2/3/4/5/6,5/8%)
 -- 15/11/2026 (pedido do usuário): passo de 0,75 de Comum a Mítico e o dobro (1,5) do Mítico para o Prismático
+-- 11/12/2026 (pedido do usuário): Prismático 11% (era 7%) e as outras subindo junto (× ~1,6): passo de 1,25 de
+-- Comum a Mítico e +2 do Mítico para o Prismático (eram 1,75/2,5/3,25/4/4,75/5,5/7%)
 local APPLE_HEAL = {
-	Common = 0.0175,
-	Uncommon = 0.025,
-	Rare = 0.0325,
-	Epic = 0.04,
-	Legendary = 0.0475,
-	Mythic = 0.055,
-	Secret = 0.07,
+	Common = 0.0275,
+	Uncommon = 0.04,
+	Rare = 0.0525,
+	Epic = 0.065,
+	Legendary = 0.0775,
+	Mythic = 0.09,
+	Secret = 0.11,
 }
 
 local list: { Artifact } = {}
@@ -7412,6 +7805,7 @@ local BattleFxConfig = {
 		Seconds = 2,
 		Fade = 0.5,
 		Aura = 0.6,
+		AuraSize = 0.6, -- tamanho do "+N Aura" (10/12/2026, pedido do usuário: 40% menor)
 		Stagger = 2.5,
 	},
 	-- Texto das habilidades (16/11/2026, pedido do usuário: "🌳 RAÍZES!" e outros estavam enormes): todos do tamanho do
@@ -7732,7 +8126,27 @@ local BattleFxConfig = {
 	-- Som de receber cura (27/11/2026, pedido do usuário): Maçã Dourada e habilidades de cura (Giraffa Celeste, cura do
 	-- mini chefe...), na altura do som de levar golpe; roubo de vida não toca. Cura de vários juntos = um som só
 	-- (UiSound.playOnce, OnceGap s). Torre, Chefão, Duelo e Arena
-	HealSound = { Id = "rbxassetid://132889570462667", Volume = 0.105, OnceGap = 0.1 },
+	-- Tom (10/12/2026, pedido do usuário): base 1,3 (+30%) e cada toque sorteia ±20% em volta dela
+	HealSound = {
+		Id = "rbxassetid://132889570462667",
+		Volume = 0.105,
+		OnceGap = 0.1,
+		PitchMin = 1.3 * 0.8,
+		PitchMax = 1.3 * 1.2,
+	},
+	-- Estilhaços (raio da Masmorra; 10/12/2026, pedido do usuário): um dos 3 sorteado, perto do volume da cura; o 3º é
+	-- bem mais baixo no arquivo, então toca × 2
+	SplashSounds = {
+		Ids = {
+			"rbxassetid://126094693086466",
+			"rbxassetid://88254490992405",
+			{ Id = "rbxassetid://90808623060870", VolumeScale = 2 },
+		},
+		Volume = 0.0546, -- 10/12/2026: 35% mais baixo de novo (era 0,084; antes 0,12; pedido do usuário)
+		Duration = 1, -- no máximo 1 s, com fade out de 0,25 s (10/12/2026, pedido do usuário)
+		FadeOutLast = 0.25,
+		OnceGap = 0.08,
+	},
 	-- Som de reviver (Sete Vidas do Trippi Troppi, evento Revive; 27/11/2026, pedido do usuário): 30% mais rápido e agudo
 	-- (Pitch 1,3), no volume das habilidades. Torre, Chefão, Duelo e Arena
 	ReviveSound = { Id = "rbxassetid://112485797063762", Volume = 0.45, Pitch = 1.3 },
@@ -7818,6 +8232,17 @@ local BattleFxConfig = {
 		-- Espécies de metal: só este som, sem o de levar golpe
 		MetalSpecies = { FrigoCamelo = true } :: { [string]: boolean },
 	},
+	-- Tung batendo em escudo (08/12/2026, pedido do usuário): um destes, sorteado, JUNTO com o som de metal acima, 25%
+	-- mais baixo que ele (golpe dele com escudo absorvendo ou quebrado pelo Quebra-escudo; Client/UI/HitSound)
+	TungShieldHitSounds = {
+		Ids = { "rbxassetid://89744679041745", "rbxassetid://128763165071133" },
+		Volume = 0.144375 * 0.75 * 0.75, -- 10/12/2026: −25% (pedido do usuário)
+		StartAt = 0.2, -- o arquivo começa mudo: pula o silêncio (10/12/2026, pedido do usuário)
+		PitchMin = 0.75,
+		PitchMax = 1.1,
+		FadeMaxShare = 0.5,
+		Species = { TungTungTungSahur = true } :: { [string]: boolean },
+	},
 	-- Som de bater no coco (02/12/2026, pedido do usuário; Client/UI/HitSound): golpe no Burbaloni DENTRO do coco (Casca
 	-- de Coco, Client/UI/CocoShell) toca um destes, sorteado, NO LUGAR do som de levar golpe. Mesmo volume e variação de
 	-- tom do soco. Torre, Chefão, Duelo e Arena
@@ -7867,15 +8292,17 @@ local BattleFxConfig = {
 BattleFxConfig.ShieldBreak = {
 	Side = 0.3, -- o número anda esta fração da largura dele para a direita (um pouco mais para o lado que os outros)
 	Shards = {
-		Count = { 12, 16 },
-		Lifetime = { 0.28, 0.38 }, -- segundos (somem em menos de 0,4 s)
-		Speed = { 520, 820 }, -- px/s na referência de 720 de altura
+		-- 08/12/2026 (pedido do usuário: "pouco visíveis"): maiores, mais cacos, mais devagar e somem mais tarde (eram
+		-- 12–16, Pixel 3, 520–820 px/s, vida 0,28–0,38 s, FadeFrom 0,55)
+		Count = { 18, 24 },
+		Lifetime = { 0.36, 0.46 }, -- segundos
+		Speed = { 380, 620 }, -- px/s na referência de 720 de altura
 		Gravity = 700, -- px/s² (só um pouco: a velocidade de saída é bem maior)
 		Drag = 2.2, -- freada por segundo
-		Pixel = 3, -- px de tela por pixel do desenho (7x7), na referência de 720
+		Pixel = 5, -- px de tela por pixel do desenho (7x7), na referência de 720
 		Spin = 900, -- graus/s no máximo
-		StartRadius = 6, -- px: nascem um pouco espalhados em volta do ponto
-		FadeFrom = 0.55, -- fração da vida em que começam a sumir
+		StartRadius = 8, -- px: nascem um pouco espalhados em volta do ponto
+		FadeFrom = 0.75, -- fração da vida em que começam a sumir
 	},
 }
 
@@ -8565,7 +8992,1016 @@ function CombatConfig.attackInterval(speed: number): number
 	return 1 / math.max(config.MinPerSecond, perSecond)
 end
 
+-- Golpes em área que passam por um alvo de cada vez (onda, pneu): para a Maçã Dourada (e o Trulimero) cada alvo
+-- conta um golpe de quem bateu; explosões e o resto da área contam um só (11/12/2026, pedido do usuário)
+CombatConfig.SequentialAreaFx = { Wave = true, TireRoll = true }
+
 return CombatConfig
+]=]
+SOURCES["src/shared/Config/DungeonConfig.luau"] = [=[
+--[[
+	DungeonConfig — o Portal da Masmorra (09/12/2026, pedido do usuário; nota notas/Portal da Masmorra.md). Portal ao
+	lado da Torre (Map/Portal); lutas 3x3 por turnos num palco de masmorra (Map/DungeonStage), sala depois de sala,
+	até o time cair. Contas em Shared/Dungeon/DungeonRules; servidor Server/Services/DungeonService; telas
+	Client/Controllers/DungeonController (dificuldade, formação, cartas) e o modo "Dungeon" do BattleController.
+
+	Regras do usuário:
+	  - 3 dificuldades (Fácil, Médio, Difícil), cada uma com o "Poder recomendado" = Poder médio de um time inteiro de
+	    Lendários 1★ nível 100 / Míticos 1★ nível 150 / Prismáticos 1★ nível 200 (Reference; DungeonRules.recommended).
+	  - Cada sala mais difícil (Rooms); a cada 5 salas os inimigos ganham uma bênção nova (Blessings, acumulam).
+	  - Quem sobrevive cura HealPerRoom (15%) da Vida máxima por sala vencida; quem cai fica caído até a masmorra acabar.
+	  - Sala 5, 10, 15... = chefe (Boss). Vencer o chefe = 3 cartas de vantagem ("Escolha sua vantagem"), que valem até
+	    o fim desta masmorra. Raridades Comum, Raro e Lendário (Card.Rarities); cartas que somam acumulam para sempre
+	    (Cap = teto, quando faz sentido). Sorte de vantagens (carta Luck) puxa para as raridades maiores.
+	  - Formação no começo: frente = Tanque, meio = Lutador, trás = Assassino (Roles). Cartas de posição valem só para o
+	    brainrot daquela posição e são mais fortes que as do time.
+	  - Lendária saiu: 80% de chance de ser a de reviver (ReviveChance), se alguém caiu.
+	  - Último golpe no chefe: diamantes e moedas explodem e 1 s de câmera lenta (BossFinish).
+	  - Sem Auto e sem Pular nesta tela; 2x pode.
+	  - Prêmios (10/12/2026): baú que enche a cada Guardião (Chest; abrir gasta chave, Keys), estilhaços (Shards) e a
+	    loja do portal (Shop).
+]]
+
+local DungeonConfig = {}
+
+DungeonConfig.Color = Color3.fromRGB(170, 90, 255) -- roxo do portal (botões, títulos)
+
+-- Dificuldades. Reference = o time do Poder recomendado (3 iguais, talento 0, sem tamanho, sem mutação). Enemies =
+-- inimigos sorteados entre TODAS as espécies da MinRarity para cima (09/12/2026, pedido do usuário: 100% aleatórios),
+-- com esse nível e estrelas; o chefe com BossStars
+-- MaxRarity (10/12/2026, pedido do usuário): teto da raridade dos inimigos (Guardiões também); da sala RarityRise.From
+-- em diante sobe uma raridade, e mais uma a cada RarityRise.Every salas (Fácil: Épico na 25, Lendário na 35...). Sem
+-- MaxRarity = sem teto
+DungeonConfig.RarityRise = { From = 25, Every = 10 }
+
+-- Teto do efeito somado num brainrot, todas as cartas juntas (10/12/2026, pedido do usuário: Raio em cadeia + Golpe
+-- largo no Lutador = no máximo 100%)
+DungeonConfig.EffectCaps = { Splash = 1 }
+
+-- Texto no peito de quem está na masmorra (10/12/2026, pedido do usuário; MenuLabelController)
+DungeonConfig.RoomLabel = { Title = "MASMORRA", Line = "Andar {room}", Color = Color3.fromRGB(170, 110, 255) }
+DungeonConfig.RoomLabelEvery = 0.25 -- s entre duas conferências do atributo DungeonRoom
+-- Junto com cada raridade nova sai a mais comum de baixo (a faixa anda inteira); para quando o teto chega aqui (Prismático)
+DungeonConfig.TopRarityOrder = 7
+-- Chegando no Prismático, sobram sempre as 4 raridades de cima (Épico a Prismático; 10/12/2026, pedido do usuário)
+DungeonConfig.KeepTopRarities = 4
+
+DungeonConfig.Difficulties = {
+	{
+		Id = "Easy",
+		Name = "Fácil",
+		Color = Color3.fromRGB(90, 210, 110),
+		Reference = { Rarity = "Legendary", Level = 100, Stars = 1 },
+		Enemies = { MinRarity = "Common", MaxRarity = "Rare", Level = 100, Stars = 1 }, -- Comum a Raro (10/12/2026)
+		BossStars = 2,
+		ArtifactRarity = "Rare", -- os dois artefatos na sala 1 (EnemyArtifacts)
+	},
+	{
+		Id = "Medium",
+		Name = "Médio",
+		Color = Color3.fromRGB(255, 170, 50),
+		Reference = { Rarity = "Mythic", Level = 150, Stars = 1 },
+		Enemies = { MinRarity = "Uncommon", MaxRarity = "Epic", Level = 150, Stars = 1 }, -- Incomum a Épico (10/12/2026)
+		BossStars = 2,
+		ArtifactRarity = "Legendary",
+	},
+	{
+		Id = "Hard",
+		Name = "Difícil",
+		Color = Color3.fromRGB(255, 70, 80),
+		Reference = { Rarity = "Secret", Level = 200, Stars = 1 },
+		Enemies = { MinRarity = "Epic", Level = 200, Stars = 1 }, -- só Épico para cima (pedido do usuário)
+		BossRarityFrom = { Secret = 15 }, -- Guardião Prismático só da sala 15 em diante (10/12/2026, pedido do usuário)
+		BossStars = 2,
+		ArtifactRarity = "Mythic", -- Míticos; sala 10 um Prismático, sala 20 os dois (pedido do usuário, 10/12/2026)
+	},
+}
+
+-- Poder dos inimigos (10/12/2026, pedido do usuário: "o poder não é para ser inventado"): os stats são os do próprio
+-- brainrot (espécie, nível, estrelas, talento, tamanho, mutação e artefatos, BrainrotStats.get) + as bênçãos. Nada de
+-- Poder-alvo. O recomendado (DungeonRules.recommended) só aparece na tela e conta com o talento e o tamanho da sala
+-- ReferenceRoom
+DungeonConfig.Rooms = {
+	EnemyCount = 3,
+	ReferenceRoom = 10,
+}
+
+-- Chefe a cada Every salas: um brainrot sozinho, Vida e Ataque × StatMultiplier e tamanho Size (10/12/2026, pedido do
+-- usuário). Depois da sala Late.After, cada Late.Every salas somam Late.Percent nos stats (Late.Stats) ANTES do × 3,
+-- somados e não multiplicados: sala 55 = +10%, 60 = +20%... (4000 de Ataque vira 4400, depois 4800, e então × 3)
+DungeonConfig.Boss = {
+	Every = 5,
+	-- Ataque × 1,5 no 1º Guardião (10/12/2026; era × 3); Velocidade +10% no 1º (10/12/2026, pedido do usuário)
+	StatMultiplier = { Hp = 3, Atk = 1.5, Spd = 1.1 },
+	-- Somado no multiplicador a cada Guardião depois do 1º: Ataque 1,5 → 1,6 → 1,7... (10/12/2026, pedido do usuário;
+	-- era +0,25), Velocidade 1,1 → 1,14 → 1,18...
+	StatPerGuardian = { Atk = 0.1, Spd = 0.04 },
+	Size = 500,
+	Late = { After = 40, Every = 5, Percent = 0.1, Stats = { "Hp", "Atk", "Spd" } }, -- 10/12/2026: depois da 40 (era 50)
+	Name = "Guardião do Portal",
+	-- Espécies que nunca são Guardião (o Cappuccino voltou em 10/12/2026, pedido do usuário)
+	Exclude = {},
+	-- Espécies que nunca são Guardião SOZINHO (10/12/2026, pedido do usuário); em dupla ou trio podem
+	SoloExclude = { "GiraffaCeleste" },
+	-- Espécies que vão sempre no FIM da fila dos inimigos, Guardiões ou não (10/12/2026, pedido do usuário: a Girafa só
+	-- cura os aliados e não pode ficar na frente)
+	BackLine = { "GiraffaCeleste" },
+	-- Quantos Guardiões juntos da sala From em diante (10/12/2026, pedido do usuário): dupla na 65, trio na 85; cada um
+	-- com os mesmos multiplicadores do Guardião sozinho
+	Groups = { { From = 65, Count = 2 }, { From = 85, Count = 3 } },
+}
+
+-- Quantos Guardiões na sala de chefe
+function DungeonConfig.bossCount(room: number): number
+	local count = 1
+	for _, group in DungeonConfig.Boss.Groups do
+		if room >= group.From then
+			count = group.Count
+		end
+	end
+	return count
+end
+
+-- Quanto a mais o chefe da sala ganha nos stats (0 até a Late.After)
+-- Inimigos comuns mais fortes lá para a frente (10/12/2026, pedido do usuário): da sala From em diante, +Percent em
+-- cada stat a cada Every salas, somando (sala 30 = +7%, 35 = +14%...). O Guardião não usa (tem o Boss.Late)
+DungeonConfig.EnemyLate = { From = 30, Every = 5, Percent = { Hp = 0.07, Atk = 0.07, Spd = 0.03 } }
+
+function DungeonConfig.enemyLateBonus(room: number, stat: string): number
+	local late = DungeonConfig.EnemyLate
+	if room < late.From then
+		return 0
+	end
+	return (math.floor((room - late.From) / late.Every) + 1) * ((late.Percent :: any)[stat] or 0)
+end
+
+function DungeonConfig.bossLateBonus(room: number): number
+	local late = DungeonConfig.Boss.Late
+	if room <= late.After then
+		return 0
+	end
+	return math.floor((room - late.After) / late.Every) * late.Percent
+end
+
+-- Talento e tamanho de TODOS os inimigos (09/12/2026, pedido do usuário): talento atual (e teto) Talent nos 3 stats;
+-- tamanho (%) From na sala 1 subindo em linha reta até To na sala ToRoom, e To dali em diante (o chefe tem o Boss.Size)
+DungeonConfig.EnemyTalent = 100
+-- Nível dos inimigos (09/12/2026, pedido do usuário): o Enemies.Level da dificuldade na sala 1 e + EnemyLevelPerRoom a
+-- cada sala, até o BrainrotConfig.MaxLevel (200)
+DungeonConfig.EnemyLevelPerRoom = 5
+DungeonConfig.EnemySize = { From = 250, To = 400, ToRoom = 20 }
+
+-- Artefatos dos inimigos (10/12/2026, pedido do usuário): dois em cada um, tipo pelo papel da espécie como na Torre,
+-- no Abismo e nos robôs do PvP (TowerRules.pickArtifacts). Raridade: a ArtifactRarity da dificuldade na sala 1; a cada
+-- UpgradeEvery salas um dos dois sobe uma raridade (o 1º, depois o 2º, alternando) até Prismático. Os dois
+-- Prismáticos = uma das melhores duplas da espécie (TowerConfig.BestArtifacts), como no Inferno e no Abismo
+DungeonConfig.EnemyArtifacts = { Count = 2, UpgradeEvery = 10 }
+
+-- Estrelas e mutações dos inimigos (10/12/2026, pedido do usuário: subir aos poucos). Cada inimigo sorteia (pela
+-- semente da sala): chance de 0 na sala From até 100% na sala To de ter o degrau. Estrelas: +1 (Plus2) e +2 (Plus3)
+-- em cima das da dificuldade (até 3★); mutação: Dourado, depois Arco-íris no lugar dele. O Guardião usa as salas
+-- Boss* (ele já começa com BossStars). Estrelas e mutação entram nos stats
+DungeonConfig.EnemyGrowth = {
+	Plus2 = { From = 11, To = 25 },
+	Plus3 = { From = 26, To = 40 },
+	Golden = { From = 31, To = 50 },
+	Rainbow = { From = 51, To = 70 },
+	BossPlus3 = { From = 15, To = 15 }, -- Guardião 3★ da sala 15 em diante
+	BossGolden = { From = 25, To = 25 },
+	BossRainbow = { From = 55, To = 55 }, -- 10/12/2026 (pedido do usuário): Guardião da 50 nunca Arco-íris
+}
+
+-- Chance (0 a 1) de um degrau de EnemyGrowth na sala
+function DungeonConfig.growthChance(range: { From: number, To: number }, room: number): number
+	if room < range.From then
+		return 0
+	end
+	if range.To <= range.From then
+		return 1
+	end
+	return math.clamp((room - range.From + 1) / (range.To - range.From + 1), 0, 1)
+end
+
+DungeonConfig.HealPerRoom = 0.15 -- fração da Vida máxima curada em quem sobreviveu, por sala vencida
+
+-- Bênçãos dos inimigos (09/12/2026, pedido do usuário: 100% aleatórias): uma nova a cada BlessingEvery salas (salas
+-- 6–10 têm 1, 11–15 têm 2...), sorteada da lista pela semente da masmorra; a mesma pode sair de novo e soma.
+-- Stat = % no stat; Effect = efeito do motor (Value no campo Field); Cap = teto da soma (chegou = não sai mais)
+-- Raridade (10/12/2026, pedido do usuário): Rarity = só sai nessa raridade; Once = só uma vez na masmorra; Flat = o
+-- valor não cresce com a raridade; Extra = campos a mais no efeito
+DungeonConfig.BlessingEvery = 5
+-- Raridade da bênção nova pela sala em que ela chega (a 1ª de cada degrau: 6, 11...): da From em diante valem os
+-- Weights (chances somando 1); antes da primeira linha, sempre Comum
+DungeonConfig.BlessingRarities = {
+	{ From = 30, Weights = { { Rarity = "Common", Chance = 0.3 }, { Rarity = "Rare", Chance = 0.7 } } },
+	{ From = 50, Weights = { { Rarity = "Rare", Chance = 0.3 }, { Rarity = "Legendary", Chance = 0.7 } } },
+}
+-- Quanto o valor da bênção vale em cada raridade (Rara +50%, Lendária +150%)
+DungeonConfig.BlessingRarityBonus = { Common = 1, Rare = 1.5, Legendary = 2.5 }
+DungeonConfig.Blessings = {
+	{ Id = "Atk", Name = "Fúria", Emoji = "⚔️", Text = "Ataque", Stat = "Atk", Value = 0.12 },
+	{
+		Id = "Shield",
+		Name = "Couraça",
+		Emoji = "🛡️",
+		Text = "Escudo inicial",
+		Effect = "Shield",
+		Field = "Percent",
+		Value = 0.12,
+	},
+	{
+		Id = "Lifesteal",
+		Name = "Sanguessuga",
+		Emoji = "🩸",
+		Text = "Roubo de vida",
+		Effect = "Lifesteal",
+		Field = "Percent",
+		Value = 0.1,
+	},
+	{
+		Id = "Thorns",
+		Name = "Espinhos",
+		Emoji = "🌵",
+		Text = "Espinhos",
+		Effect = "Reflect",
+		Field = "Percent",
+		Value = 0.12,
+	},
+	{
+		Id = "Crit",
+		Name = "Olhar afiado",
+		Emoji = "🎯",
+		Text = "Crítico",
+		Effect = "Crit",
+		Field = "Chance",
+		Value = 0.12,
+	},
+	{ Id = "Hp", Name = "Vigor", Emoji = "❤️", Text = "Vida", Stat = "Hp", Value = 0.15 },
+	{
+		Id = "Dodge",
+		Name = "Agilidade",
+		Emoji = "💨",
+		Text = "Esquiva",
+		Effect = "Dodge",
+		Field = "Chance",
+		Value = 0.06,
+		Cap = 0.12, -- 10/12/2026 (pedido do usuário): no máximo 12%; depois disso não sai mais
+	},
+	{ Id = "Spd", Name = "Pressa", Emoji = "⚡", Text = "Velocidade", Stat = "Spd", Value = 0.1 },
+	{
+		Id = "Armor",
+		Name = "Pele grossa",
+		Emoji = "🐢",
+		Text = "Redução de dano",
+		Effect = "DamageReduction",
+		Field = "Percent",
+		Value = 0.08,
+	},
+	{
+		Id = "Regen",
+		Name = "Regeneração",
+		Emoji = "🌿",
+		Text = "Cura por turno",
+		Effect = "HealPerTurn",
+		Field = "Percent",
+		Value = 0.03,
+		Cap = 0.4, -- 10/12/2026 (pedido do usuário): no máximo 40% somado; chegou, não sai mais
+	},
+	-- 10/12/2026 (pedido do usuário): a carta Mártir explosivo dos inimigos vale metade da do jogador (Comum 20% -> 10%),
+	-- mas soma igual quando sai de novo
+	{
+		Id = "DeathBurst",
+		Name = "Mártir explosivo",
+		Emoji = "💣",
+		Text = "Explosão ao cair",
+		Effect = "DeathBurst",
+		Field = "Percent",
+		Value = 0.07,
+		-- 11/12/2026 (pedido do usuário): valor próprio por raridade (era 10% × o bônus da raridade: 10/15/25%)
+		Values = { Common = 0.07, Rare = 0.15, Legendary = 0.25 },
+		Cap = 0.6, -- 10/12/2026 (pedido do usuário): no máximo 60% somado; chegou, não sai mais
+	},
+	-- 10/12/2026 (pedido do usuário): só Lendária e uma vez na masmorra; todo inimigo levanta uma vez por luta com
+	-- RevivePercent da Vida (o Trippi Troppi, duas: esta e a dele)
+	{
+		Id = "Revive",
+		Name = "Ressurreição",
+		Emoji = "✨",
+		Text = "Todos os inimigos revivem uma vez",
+		Effect = "Revive",
+		Field = "Percent",
+		Value = 0.5,
+		Rarity = "Legendary",
+		Once = true,
+		Flat = true,
+		Extra = { Uses = 1, Name = "Ressurreição" },
+	},
+}
+
+-- Posições da formação (1 = frente). Tags = etiquetas do BattleTagConfig que contam como essa função (Untagged = a
+-- espécie sem etiqueta também conta)
+DungeonConfig.Roles = {
+	{ Id = "Tank", Name = "Tanque", Emoji = "🛡️", Color = Color3.fromRGB(90, 170, 255), Tags = { "Tank" } },
+	{
+		Id = "Fighter",
+		Name = "Lutador",
+		Emoji = "⚔️",
+		Color = Color3.fromRGB(255, 160, 60),
+		Tags = { "AoE" },
+		Untagged = true,
+	},
+	{
+		Id = "Assassin",
+		Name = "Assassino",
+		Emoji = "🗡️",
+		Color = Color3.fromRGB(235, 80, 110),
+		Tags = { "SingleTarget", "MultiHit" },
+	},
+}
+
+-- Cartas de vantagem -----------------------------------------------------------------------------------------------
+
+DungeonConfig.CardCount = 3
+-- Cartas na escolha com as cartas "Mais opções" (ExtraCard) pegas
+function DungeonConfig.cardCount(cards: { [string]: number }?): number
+	local extra = if cards then cards.ExtraCard or 0 else 0
+	return DungeonConfig.CardCount + math.floor(extra + 0.5)
+end
+DungeonConfig.CardRarities = {
+	{ Id = "Common", Name = "Comum", Weight = 75, LuckFactor = 0, Color = Color3.fromRGB(190, 195, 205) },
+	{ Id = "Rare", Name = "Raro", Weight = 20, LuckFactor = 1, Color = Color3.fromRGB(70, 150, 255) },
+	-- Exact (10/12/2026, pedido do usuário): a chance é a do peso × (1 + sorte) DE VERDADE (+200% = o triplo); o resto
+	-- divide pelos pesos das outras
+	{
+		Id = "Legendary",
+		Name = "Lendário",
+		Weight = 5,
+		LuckFactor = 1,
+		Exact = true,
+		Color = Color3.fromRGB(255, 190, 40),
+	},
+}
+DungeonConfig.ReviveChance = 0.8 -- lendária sorteada com alguém caído: chance de ser o Renascer (sem ninguém caído não vale)
+DungeonConfig.RevivePercent = 0.5 -- Vida de quem volta (Renascer e Segunda chance)
+
+--[[
+	Card:
+	  Id, Name, Emoji
+	  Target = "Team" (todos) | "Tank" | "Fighter" | "Assassin" (só o da posição) | "Run" (a masmorra)
+	  Text = o que a carta melhora, curto e sem dizer quem (09/12/2026, pedido do usuário: quem recebe vai na linha
+	         "Só para o Assassino"; com números, o Text fica numa caixinha logo em cima do "+0% >>> +8%")
+	  Kind   = "Stat" (Stat = Hp/Atk/Spd, % no stat) | "Effect" (Effect + Field do motor; Extra = campos fixos) |
+	           "Heal" (cura por sala) | "Luck" (sorte de vantagens) | "Revive" | "FullHeal" (cura agora)
+	  Values = valor por raridade (só as raridades em que a carta existe)
+	  Text   = o que a carta mexe (linha do meio da carta); Base = valor de antes de qualquer carta (só a cura)
+	  Cap    = teto da soma (sem Cap = acumula para sempre); Extra = campos fixos do efeito
+]]
+-- Sons das cartas (10/12/2026, pedido do usuário): passar o mouse = o clique dos menus (Client/UI/ClickSound); pegar = Pick
+DungeonConfig.CardSounds = {
+	Pick = { Id = "rbxassetid://9126073001", Volume = 0.5 },
+}
+
+DungeonConfig.Cards = {
+	-- Do time (mais fracas, valem nos três)
+	{
+		Id = "Heal",
+		Name = "Fôlego",
+		Emoji = "💚",
+		Target = "Run",
+		Kind = "Heal",
+		Text = "Cura por sala",
+		Values = { Common = 0.14, Rare = 0.28, Legendary = 0.5 }, -- 10/12/2026 (pedido do usuário: × 2; era 7/14/25%)
+		Cap = 1,
+		HideFrom = 0.9, -- cura por sala (com a base) já em 90% ou mais = não aparece mais (10/12/2026, pedido do usuário)
+	},
+	{
+		Id = "TeamAtk",
+		Name = "Força do grupo",
+		Emoji = "⚔️",
+		Target = "Team",
+		Kind = "Stat",
+		Stat = "Atk",
+		Text = "Ataque",
+		Values = { Common = 0.1, Rare = 0.2, Legendary = 0.4 }, -- 10/12/2026 (pedido do usuário: × 2; era 5/10/20%)
+	},
+	{
+		Id = "TeamHp",
+		Name = "Pele de pedra",
+		Emoji = "❤️",
+		Target = "Team",
+		Kind = "Stat",
+		Stat = "Hp",
+		Text = "Vida máxima",
+		Values = { Common = 0.1, Rare = 0.2, Legendary = 0.4 }, -- 10/12/2026 (pedido do usuário: × 2; era 5/10/20%)
+	},
+	{
+		Id = "TeamSpd",
+		Name = "Pés ligeiros",
+		Emoji = "💨",
+		Target = "Team",
+		Kind = "Stat",
+		Stat = "Spd",
+		Text = "Velocidade",
+		Values = { Common = 0.1, Rare = 0.2, Legendary = 0.4 }, -- 10/12/2026 (pedido do usuário: × 2; era 5/10/20%)
+	},
+	{
+		Id = "TeamLifesteal",
+		Name = "Vampirismo",
+		Emoji = "🩸",
+		Target = "Team",
+		Kind = "Effect",
+		Effect = "Lifesteal",
+		Field = "Percent",
+		Text = "Roubo de vida",
+		Values = { Common = 0.06, Rare = 0.12, Legendary = 0.24 }, -- 10/12/2026 (pedido do usuário: × 2; era 3/6/12%)
+	},
+	{
+		Id = "TeamCrit",
+		Name = "Olho de águia",
+		Emoji = "🎯",
+		Target = "Team",
+		Kind = "Effect",
+		Effect = "Crit",
+		Field = "Chance",
+		Text = "Crítico",
+		Values = { Common = 0.1, Rare = 0.2, Legendary = 0.4 }, -- 10/12/2026 (pedido do usuário: × 2; era 5/10/20%)
+		-- sem teto desde 10/12/2026 (pedido do usuário; era 60%)
+	},
+	-- 11/12/2026 (pedido do usuário): dano do crítico a mais (CritDamage no BattleEngine.rollCrit: soma no 1,5x)
+	{
+		Id = "TeamCritDamage",
+		Name = "Golpe certeiro",
+		Emoji = "💥",
+		Target = "Team",
+		Kind = "Effect",
+		Effect = "CritDamage",
+		Field = "Bonus",
+		Text = "Dano crítico",
+		Values = { Rare = 0.4, Legendary = 0.8 },
+	},
+	{
+		Id = "TeamThorns",
+		Name = "Espinheiro",
+		Emoji = "🌵",
+		Target = "Team",
+		Kind = "Effect",
+		Effect = "Reflect",
+		Field = "Percent",
+		Text = "Espinhos",
+		Values = { Common = 0.1, Rare = 0.2, Legendary = 0.4 }, -- 10/12/2026 (pedido do usuário: × 2; era 5/10/20%)
+	},
+	{
+		Id = "TeamShield",
+		Name = "Escudo inicial",
+		Emoji = "🛡️",
+		Target = "Team",
+		Kind = "Effect",
+		Effect = "Shield",
+		Field = "Percent",
+		Text = "Escudo no começo da luta",
+		Values = { Common = 0.1, Rare = 0.2, Legendary = 0.4 }, -- 10/12/2026 (pedido do usuário: × 2; era 5/10/20%)
+	},
+	{
+		Id = "Splash",
+		Name = "Raio em cadeia", -- era "Estilhaços" (10/12/2026, pedido do usuário: agora sai um raio)
+		Emoji = "⚡",
+		Target = "Team",
+		Kind = "Effect",
+		Effect = "Splash",
+		Field = "Percent",
+		Text = "Dano que espalha nos outros inimigos",
+		Values = { Common = 0.12, Rare = 0.25, Legendary = 0.4 }, -- 10/12/2026 (pedido do usuário; era 12/24/50%)
+		Cap = 1, -- teto 100%
+	},
+	{
+		Id = "DeathBurst",
+		Name = "Mártir explosivo",
+		Emoji = "💣",
+		Target = "Team",
+		Kind = "Effect",
+		Effect = "DeathBurst",
+		Field = "Percent",
+		Text = "Explode em todos os inimigos ao cair",
+		-- 10/12/2026 (pedido do usuário): −30% e arredondado de 5 em 5 (era 30/60/120%); o dos inimigos é a bênção
+		-- "Mártir explosivo" (DungeonConfig.Blessings), sempre metade do Comum
+		Values = { Common = 0.2, Rare = 0.4, Legendary = 0.85 },
+	},
+	{
+		Id = "Regen",
+		Name = "Regeneração",
+		Emoji = "🌿",
+		Target = "Team",
+		Kind = "Effect",
+		Effect = "HealPerTurn",
+		Field = "Percent",
+		Text = "Cura no início do seu turno",
+		Values = { Common = 0.04, Rare = 0.08, Legendary = 0.16 }, -- 10/12/2026 (pedido do usuário: × 2; era 2/4/8%)
+		Cap = 0.35, -- 10/12/2026 (pedido do usuário): teto 35% (era 20%); chegou, não aparece mais
+	},
+	{
+		Id = "Luck",
+		Name = "Sorte de vantagens",
+		Emoji = "🍀",
+		Target = "Run",
+		Kind = "Luck",
+		Text = "Chance de cartas melhores",
+		Values = { Common = 0.5, Rare = 1, Legendary = 2 }, -- 10/12/2026 (pedido do usuário: × 2; era 25/50/100%)
+	},
+	{
+		Id = "FullHeal",
+		Name = "Fonte sagrada",
+		Emoji = "⛲",
+		Target = "Run",
+		Kind = "FullHeal",
+		Text = "Cura agora quem está de pé",
+		Values = { Common = 0.6 }, -- 10/12/2026 (pedido do usuário): só Comum, 60% (era Comum 30% e Rara 75%)
+	},
+	-- Só rara (10/12/2026, pedido do usuário): +1 carta na escolha das vantagens; no máximo 2 (Cap, o texto não diz)
+	{
+		Id = "ExtraCard",
+		Name = "Mais opções",
+		Emoji = "🃏",
+		Target = "Run",
+		Kind = "Cards",
+		Text = "Cartas para escolher",
+		Values = { Rare = 1 },
+		Cap = 2,
+	},
+
+	-- Tanque (frente)
+	{
+		Id = "TankHp",
+		Name = "Muralha",
+		Emoji = "🧱",
+		Target = "Tank",
+		Kind = "Stat",
+		Stat = "Hp",
+		Text = "Vida máxima",
+		Values = { Common = 0.24, Rare = 0.5, Legendary = 1 }, -- 10/12/2026 (pedido do usuário: × 2; era 12/25/50%)
+	},
+	{
+		Id = "TankArmor",
+		Name = "Casco duro",
+		Emoji = "🐢",
+		Target = "Tank",
+		Kind = "Effect",
+		Effect = "DamageReduction",
+		Field = "Percent",
+		Extra = { Chance = 1 },
+		Text = "Redução de dano",
+		Values = { Common = 0.12, Rare = 0.24, Legendary = 0.44 }, -- 10/12/2026 (pedido do usuário: × 2; era 6/12/22%); sem teto próprio, vale o do jogo
+	},
+	{
+		Id = "TankThorns",
+		Name = "Ouriço",
+		Emoji = "🦔",
+		Target = "Tank",
+		Kind = "Effect",
+		Effect = "Reflect",
+		Field = "Percent",
+		Text = "Espinhos",
+		Values = { Common = 0.24, Rare = 0.5, Legendary = 1 }, -- 10/12/2026 (pedido do usuário: × 2; era 12/25/50%)
+	},
+	{
+		Id = "TankShield",
+		Name = "Bastião",
+		Emoji = "🏰",
+		Target = "Tank",
+		Kind = "Effect",
+		Effect = "Shield",
+		Field = "Percent",
+		Text = "Escudo no começo da luta",
+		Values = { Common = 0.12, Rare = 0.24, Legendary = 0.48 }, -- 10/12/2026 (pedido do usuário: × 2; era 6/12/24%)
+	},
+	-- Só lendária (10/12/2026, pedido do usuário): o Tanque não pode ser envenenado (efeito PoisonImmune no
+	-- BattleEngine); sem número, sai uma vez só (Cap)
+	{
+		Id = "TankPoisonImmune",
+		Name = "Antídoto",
+		Emoji = "🧪",
+		Target = "Tank",
+		Kind = "Effect",
+		Effect = "PoisonImmune",
+		Field = "Chance",
+		Flag = true,
+		Text = "Imune a veneno",
+		Values = { Legendary = 1 },
+		Cap = 1,
+	},
+	-- Só lendária (10/12/2026, pedido do usuário): nenhum golpe tira mais que 25% da Vida máxima do Tanque (HitCap no
+	-- BattleEngine.rollDamage, vale até para crítico e dano verdadeiro); sai uma vez só (Cap)
+	{
+		Id = "TankHitCap",
+		Name = "Inabalável",
+		Emoji = "🗿",
+		Target = "Tank",
+		Kind = "Effect",
+		Effect = "HitCap",
+		Field = "Percent",
+		Flag = true,
+		Text = "Não sofre mais que 25% da Vida máxima por golpe",
+		Values = { Legendary = 0.25 },
+		Cap = 0.25,
+	},
+	-- 11/12/2026 (pedido do usuário): quem bate no Tanque com ataque básico tem Chance de ficar congelado Turns turnos
+	-- (efeito Trap do BattleEngine, atordoado; Ice = bloco de gelo com vapor na tela, Client/UI/IceBlock)
+	{
+		Id = "TankFreeze",
+		Name = "Congelamento",
+		Emoji = "🧊",
+		Target = "Tank",
+		Kind = "Effect",
+		Effect = "Trap",
+		Field = "Chance",
+		Extra = { Turns = 3, Ice = true, Name = "Congelamento" },
+		Text = "Chance de congelar por 3 turnos quem te ataca com ataque básico",
+		Values = { Legendary = 0.25 },
+		Cap = 0.25,
+	},
+	-- 10/12/2026 (pedido do usuário): o ataque básico do Tanque tira mais Percent da Vida MÁXIMA dele (OwnHpHit no
+	-- BattleEngine.rollDamage; passa pela redução de dano como o resto do golpe, sem crítico). Soma sem teto
+	{
+		Id = "TankHeavyHands",
+		Name = "Mãos pesadas",
+		Emoji = "👊",
+		Target = "Tank",
+		Kind = "Effect",
+		Effect = "OwnHpHit",
+		Field = "Percent",
+		Text = "Ataque básico causa dano extra da sua Vida máxima",
+		Values = { Common = 0.04, Rare = 0.08, Legendary = 0.16 },
+	},
+	-- Só lendária (10/12/2026, pedido do usuário): o Lutador que ia cair fica de pé, rouba o próximo turno e dá Hits
+	-- golpes seguidos; depois cai (LastStand no BattleEngine). Venceu nesse meio tempo = fica de pé com 1 de Vida
+	{
+		Id = "FighterBerserk",
+		Name = "Fúria berserk",
+		Emoji = "😡",
+		Target = "Fighter",
+		Kind = "Effect",
+		Effect = "LastStand",
+		Field = "Hits",
+		Extra = { Name = "Fúria berserk" },
+		Flag = true,
+		Text = "Ao ser abatido, se recusará a morrer e atacará 4x seguidas; se a luta terminar nesse período, sobrevive",
+		Values = { Legendary = 4 }, -- 10/12/2026 (pedido do usuário; eram 3 golpes)
+		Cap = 4,
+	},
+	-- Só rara (10/12/2026, pedido do usuário): o Assassino esquiva de tudo até acabar o 3º turno dele (OpeningDodge)
+	{
+		Id = "AssassinShadow",
+		Name = "Assassino das sombras",
+		Emoji = "🌑",
+		Target = "Assassin",
+		Kind = "Effect",
+		Effect = "OpeningDodge",
+		Field = "Turns",
+		Extra = { Name = "Assassino das sombras" },
+		Flag = true,
+		Text = "100% de esquiva nos 3 primeiros turnos",
+		Values = { Rare = 3 },
+		Cap = 3,
+	},
+
+	-- Lutador (meio)
+	{
+		Id = "FighterAtk",
+		Name = "Fúria",
+		Emoji = "🔥",
+		Target = "Fighter",
+		Kind = "Stat",
+		Stat = "Atk",
+		Text = "Ataque",
+		Values = { Common = 0.2, Rare = 0.4, Legendary = 0.8 }, -- 10/12/2026 (pedido do usuário: × 2; era 10/20/40%)
+	},
+	{
+		Id = "FighterSplash",
+		Name = "Golpe largo",
+		Emoji = "🌊",
+		Target = "Fighter",
+		Kind = "Effect",
+		Effect = "Splash",
+		Field = "Percent",
+		Text = "Dano que espalha nos outros inimigos",
+		Values = { Common = 0.25, Rare = 0.5, Legendary = 1 }, -- 10/12/2026 (pedido do usuário; era 30/60/120%)
+		Cap = 1,
+		-- Soma com o Raio em cadeia no Lutador: os dois juntos chegando em 100% = esta não sai mais (o Raio continua
+		-- saindo, para os outros); o Lutador nunca passa de 100% (EffectCaps)
+		CombinedWith = "Splash",
+	},
+	-- 11/12/2026 (pedido do usuário): todo golpe do Lutador (ataque e habilidade) põe Stacks acúmulos de queimadura;
+	-- cada acúmulo tira 8% do Ataque dele a cada turno de QUALQUER um do queimado, até o fim da luta (Scorch no BattleEngine). Só rara;
+	-- cada carta pega soma +1 acúmulo por golpe
+	{
+		Id = "FighterScorch",
+		Name = "Brasa viva",
+		Emoji = "🔥",
+		Target = "Fighter",
+		Kind = "Effect",
+		Effect = "Scorch",
+		Field = "Stacks",
+		Extra = { Percent = 0.08 }, -- 11/12/2026: volta a 8%, mas bate a cada turno de qualquer um
+		Count = true, -- número inteiro na carta ("0 >> 1")
+		Text = "Acúmulos de queimadura por dano (8% do Ataque por acúmulo, a cada turno)",
+		Values = { Rare = 1 },
+	},
+	{
+		Id = "FighterLifesteal",
+		Name = "Sede de sangue",
+		Emoji = "🍷",
+		Target = "Fighter",
+		Kind = "Effect",
+		Effect = "Lifesteal",
+		Field = "Percent",
+		Text = "Roubo de vida",
+		Values = { Common = 0.16, Rare = 0.32, Legendary = 0.6 }, -- 10/12/2026 (pedido do usuário: × 2; era 8/16/30%)
+	},
+	{
+		Id = "FighterHp",
+		Name = "Couro de batalha",
+		Emoji = "💪",
+		Target = "Fighter",
+		Kind = "Stat",
+		Stat = "Hp",
+		Text = "Vida máxima",
+		Values = { Common = 0.2, Rare = 0.4, Legendary = 0.8 }, -- 10/12/2026 (pedido do usuário: × 2; era 10/20/40%)
+	},
+
+	-- Assassino (trás)
+	{
+		Id = "AssassinAtk",
+		Name = "Lâmina afiada",
+		Emoji = "🗡️",
+		Target = "Assassin",
+		Kind = "Stat",
+		Stat = "Atk",
+		Text = "Ataque",
+		Values = { Common = 0.24, Rare = 0.5, Legendary = 1 }, -- 10/12/2026 (pedido do usuário: × 2; era 12/25/50%)
+	},
+	{
+		Id = "AssassinCrit",
+		Name = "Golpe mortal",
+		Emoji = "🎯",
+		Target = "Assassin",
+		Kind = "Effect",
+		Effect = "Crit",
+		Field = "Chance",
+		Text = "Crítico",
+		Values = { Common = 0.2, Rare = 0.4, Legendary = 0.7 }, -- 10/12/2026 (pedido do usuário: × 2; era 10/20/35%)
+		-- sem teto desde 10/12/2026 (pedido do usuário; era 90%)
+	},
+	{
+		Id = "AssassinSpd",
+		Name = "Sombra veloz",
+		Emoji = "🌑",
+		Target = "Assassin",
+		Kind = "Stat",
+		Stat = "Spd",
+		Text = "Velocidade",
+		Values = { Common = 0.2, Rare = 0.4, Legendary = 0.8 }, -- 10/12/2026 (pedido do usuário: × 2; era 10/20/40%)
+	},
+	{
+		Id = "AssassinDodge",
+		Name = "Passo fantasma",
+		Emoji = "👻",
+		Target = "Assassin",
+		Kind = "Effect",
+		Effect = "Dodge",
+		Field = "Chance",
+		Text = "Esquiva",
+		Values = { Common = 0.11, Rare = 0.23, Legendary = 0.38 }, -- 10/12/2026 (pedido do usuário: × 1,5; era 7/15/25%)
+		Cap = 0.6, -- chegou nos 60%, a carta não sai mais (DungeonRules `available`)
+	},
+	{
+		Id = "AssassinExecute",
+		Name = "Execução",
+		Emoji = "💀",
+		Target = "Assassin",
+		Kind = "Effect",
+		Effect = "Execute",
+		Field = "Bonus",
+		Text = "Dano em quem tem menos de 35% de Vida",
+		Values = { Common = 0.4, Rare = 0.8, Legendary = 1.6 }, -- 10/12/2026 (pedido do usuário)
+	},
+	-- 11/12/2026 (pedido do usuário): penetração do Assassino (efeito Pierce, o mesmo das Chamas de Goes; soma com elas,
+	-- até 100%). Só rara: tira 50% da redução de dano do alvo. Só lendária: todo o dano dele passa direto pelo escudo
+	{
+		Id = "AssassinPierce",
+		Name = "Lâmina perfurante",
+		Emoji = "🔪",
+		Target = "Assassin",
+		Kind = "Effect",
+		Effect = "Pierce",
+		Field = "ReductionPierce",
+		Flag = true,
+		Text = "Ignora 50% da redução de dano do inimigo",
+		Values = { Rare = 0.5 },
+		Cap = 0.5,
+	},
+	{
+		Id = "AssassinShieldPierce",
+		Name = "Golpe fantasma",
+		Emoji = "👻",
+		Target = "Assassin",
+		Kind = "Effect",
+		Effect = "Pierce",
+		Field = "ShieldPierce",
+		Flag = true,
+		Text = "Seus danos atravessam todo o escudo",
+		Values = { Legendary = 1 },
+		Cap = 1,
+	},
+
+	-- Só lendária: com alguém caído, ReviveChance das lendárias = Renascer (levanta o caído); sem ninguém caído é uma
+	-- lendária qualquer, a "Segunda chance": o próximo que cair nesta masmorra levanta com RevivePercent da Vida
+	{
+		Id = "Revive",
+		Name = "Renascer",
+		Emoji = "👼",
+		Target = "Run",
+		Kind = "Revive",
+		Text = "Revive um aliado caído",
+		Values = { Legendary = 1 },
+	},
+	-- Só lendária (11/12/2026, pedido do usuário): o Espantalho (DungeonConfig.Scarecrow) fica na frente do Tanque em
+	-- todas as lutas seguintes desta masmorra. Nasce novo a cada luta, nunca joga e não ganha nada das outras cartas
+	{
+		Id = "Scarecrow",
+		Name = "Espantalho",
+		Emoji = "🎃",
+		Target = "Run",
+		Kind = "Dummy",
+		Flag = true,
+		Text = "Um boneco de treino com muita Vida e escudo fica na frente do seu Tanque em todas as lutas",
+		Values = { Legendary = 1 },
+		Cap = 1,
+	},
+}
+
+-- Boneco de treino da carta Espantalho (11/12/2026, pedido do usuário): BattleEngine options.Dummy ("A0", na frente da
+-- fila). Speed 0 = nunca é a vez dele; nada das cartas, da árvore de skills nem dos aliados vale nele. Modelo do usuário
+-- (Config/BlockModels/Scarecrow); Yaw = graus a mais virando ele para a câmera na luta (BattleController layoutSide)
+DungeonConfig.Scarecrow = {
+	Species = "Scarecrow",
+	Name = "Espantalho",
+	-- Vida e escudo por dificuldade (Fácil, Médio, Difícil; 11/12/2026, pedido do usuário)
+	Stats = {
+		{ Hp = 2500, Shield = 1000 },
+		{ Hp = 5000, Shield = 2500 },
+		{ Hp = 10000, Shield = 5000 },
+	},
+	Scale = 2, -- dobro do modelo (11/12/2026, pedido do usuário)
+	Yaw = -35, -- 20° para o inimigo (a fila vira 55°): os braços abertos aparecem
+	-- Lugar na tela (BattleController layoutSide): Spacing = studs entre ele e o Tanque (a fila normal usa 5,5 + 1,5);
+	-- a folga que ele ocupa vai EnemyShare para os inimigos recuarem para a direita e o resto para o seu time recuar
+	-- para a esquerda (11/12/2026, pedido do usuário: só os inimigos andando ficava muito para a direita)
+	Spacing = 4.5,
+	EnemyShare = 0.5, -- 0,7 encostava os inimigos na parede da direita (11/12/2026)
+}
+
+DungeonConfig.ExecuteThreshold = 0.35 -- carta Execução: abaixo disto da Vida máxima (10/12/2026; era 25%)
+
+-- Último golpe no chefe (Client/UI/DungeonBattle.bossFinish): câmera lenta de Seconds, o corpo tomba devagar e a câmera
+-- chega perto (Zoom = fração do caminho até ele). Acabou a câmera lenta: o prêmio sai do corpo voando para o baú
+-- (Client/UI/DungeonChest; 10/12/2026, no lugar das moedas que explodiam e caíam no chão)
+DungeonConfig.BossFinish = {
+	Seconds = 1.1,
+	Zoom = 0.3,
+	FlashColor = Color3.fromRGB(255, 240, 200),
+	-- Som do golpe final (10/12/2026, pedido do usuário; no lugar da explosão)
+	Sound = { Id = "rbxassetid://118315466257318", Volume = 0.6 },
+}
+
+-- Luz na tela enquanto a luta é na masmorra (como a mina; o resto volta ao sair)
+DungeonConfig.Lighting = {
+	Ambient = Color3.fromRGB(150, 130, 170),
+	OutdoorAmbient = Color3.fromRGB(120, 105, 140),
+	Brightness = 0.6,
+	ExposureCompensation = 0.3,
+}
+
+DungeonConfig.MaxDistance = 24 -- do portal (studs) para começar
+DungeonConfig.PromptDistance = 12
+
+-- Prêmios (10/12/2026, pedido do usuário) --------------------------------------------------------------------------
+
+-- Baú da masmorra (o "saque que você leva para casa"): cada Guardião vencido enche o baú da masmorra com diamantes e
+-- moedas (voam do corpo dele para o baú). Depois de cada Guardião: ABRIR (gasta 1 chave, leva tudo e a masmorra acaba)
+-- ou CONTINUAR (o baú segue enchendo). Caiu ou saiu no meio: o baú não aberto fica para trás (10/12/2026; era metade).
+-- Prêmio do N-ésimo Guardião = Base da dificuldade × Growth^(N − 1): quanto mais fundo, mais (exponencial), e FIXO: não
+-- olha o Cofre nem o multiplicador de moedas (pedido do usuário)
+DungeonConfig.Chest = {
+	Image = "rbxassetid://97563688782997", -- baú do usuário (assets/ui/dungeon/Bau.png)
+	Growth = 1.25, -- 10/12/2026 (pedido do usuário; era 1,5)
+	-- Moedas: o Guardião põe base × crescimento × o multiplicador de moedas do jogador (11/12/2026, pedido do usuário:
+	-- base −45%, eram 100K/300K/1M, e o multiplicador passou a valer); o baú mostra e o teto (Cap) conta já multiplicado
+	Base = {
+		Easy = { Diamonds = 30, Coins = 55000 },
+		Medium = { Diamonds = 60, Coins = 165000 },
+		Hard = { Diamonds = 150, Coins = 1100000 }, -- 11/12/2026 (pedido do usuário): moedas o dobro (eram 550K) -- 11/12/2026 (pedido do usuário): 💎 era 120
+	},
+	-- Teto do baú por dificuldade (10/12/2026, pedido do usuário): time forte demais no Fácil não pode render mais que o
+	-- Difícil. Chegou no teto = aquele prêmio para de crescer ("MÁX" no baú). Difícil desde 10/12/2026 (pedido do
+	-- usuário: nenhum baú dá mais que 20K 💎 e 2B 💰)
+	Cap = {
+		Easy = { Diamonds = 2500, Coins = 25000000 },
+		Medium = { Diamonds = 5000, Coins = 50000000 },
+		Hard = { Diamonds = 20000, Coins = 2000000000 }, -- 10/12/2026: 20K 💎 (era 50K)
+	},
+}
+
+-- Chaves do baú: +PerRefill a cada RefillSeconds (conta fora do jogo), até Max guardadas. Conta nova começa cheia
+DungeonConfig.Keys = {
+	Image = "rbxassetid://72219295331840", -- chave do usuário (assets/ui/dungeon/Chave.png)
+	Max = 6,
+	PerRefill = 2,
+	RefillSeconds = 3 * 60 * 60,
+}
+
+-- Estilhaços verdes (moeda da masmorra): todo Guardião vencido dá na hora, sem chave. N-ésimo Guardião = Base da
+-- dificuldade × Growth^(N − 1), arredondado. Gastos na loja do portal (Shop)
+DungeonConfig.Shards = {
+	Image = "rbxassetid://101418582242779", -- estilhaço do usuário (assets/ui/dungeon/Estilhaco.png)
+	Name = "Estilhaços",
+	Color = Color3.fromRGB(90, 235, 80),
+	Growth = 1.25,
+	Base = { Easy = 2, Medium = 5, Hard = 10 }, -- 10/12/2026 (era 4/8/16)
+	-- Teto por descida (10/12/2026, pedido do usuário, como o do baú): passou = os Guardiões seguintes não dão mais.
+	-- 10/12/2026: o Difícil também tem (era Fácil 70, Médio 140, Difícil sem)
+	Cap = { Easy = 150, Medium = 300, Hard = 1000 },
+}
+
+-- Loja da masmorra (painel à direita da janela do portal, tudo à mostra, sem rolar): item da ShopConfig → preço em
+-- estilhaços. Sem estoque e sem limite. Vai para a mochila (aba Itens)
+DungeonConfig.Shop = {
+	{ Item = "BaitBox", Price = 150 }, -- 10/12/2026 (pedido do usuário): era 90
+	{ Item = "RareCandy", Price = 400 },
+	{ Item = "GiantMushroom", Price = 900 },
+	{ Item = "MutationDust", Price = 1200 },
+	{ Item = "GoldenSpray", Price = 3000 }, -- 11/12/2026 (pedido do usuário): era 2000
+	{ Item = "RainbowSpray", Price = 7000 }, -- 11/12/2026 (pedido do usuário): era 5000
+}
+
+-- Animação do prêmio na tela (Client/UI/DungeonChest). Px na referência 1280x720 (crescem com a tela)
+DungeonConfig.ChestFx = {
+	IconSize = 96, -- o baú no alto da tela enquanto enche
+	PromptSize = 230, -- o baú no meio da tela na pergunta
+	Diamonds = 10, -- 💎 voando para o baú
+	Coins = 10, -- moedas 3D voando para o baú
+	Shards = 8, -- estilhaços voando para o contador deles
+	Burst = { 260, 520 }, -- px/s da saída (para os lados e para cima)
+	BurstTime = { 0.25, 0.4 }, -- s soltas antes de ir para o alvo
+	FlyTime = { 0.45, 0.65 }, -- s até chegar
+	Spread = 0.5, -- s entre a 1ª e a última peça sair
+	ShardHold = 1, -- s que o contador de estilhaços fica depois da última chegar
+	HitSound = { Id = "rbxassetid://71333979410024", Volume = 0.12 }, -- cada peça que entra (o das moedas do Cofre)
+	OpenSound = { Id = "rbxassetid://119804136935260", Volume = 0.5 }, -- abriu o baú (o da vitória)
+}
+
+-- Atalhos ------------------------------------------------------------------------------------------------------------
+
+-- Tamanho (%) dos inimigos de uma sala (EnemySize)
+function DungeonConfig.enemySize(room: number): number
+	local size = DungeonConfig.EnemySize
+	local t = math.clamp((room - 1) / math.max(size.ToRoom - 1, 1), 0, 1)
+	return math.floor(size.From + (size.To - size.From) * t + 0.5)
+end
+
+local cardById: { [string]: any } = {}
+for _, card in DungeonConfig.Cards do
+	cardById[card.Id] = card
+end
+local rarityById: { [string]: any } = {}
+for _, rarity in DungeonConfig.CardRarities do
+	rarityById[rarity.Id] = rarity
+end
+local roleIndex: { [string]: number } = {}
+for index, role in DungeonConfig.Roles do
+	roleIndex[role.Id] = index
+end
+
+function DungeonConfig.card(id: string): any
+	return cardById[id]
+end
+
+function DungeonConfig.cardRarity(id: string): any
+	return rarityById[id]
+end
+
+-- Posição (1 = frente) da função ("Tank", "Fighter", "Assassin")
+function DungeonConfig.roleIndex(id: string): number?
+	return roleIndex[id]
+end
+
+function DungeonConfig.isBossRoom(room: number): boolean
+	return room > 0 and room % DungeonConfig.Boss.Every == 0
+end
+
+-- Mochilas da tela da luta (10/12/2026, pedido do usuário; Client/UI/DungeonBags): a sua (borda preta) e a dos inimigos
+-- (borda vermelha). Vazio = mochila em emoji num quadrado com a borda da cor do lado
+DungeonConfig.Bags = { MineImage = "rbxassetid://71257761658982", EnemyImage = "rbxassetid://78132471802292" }
+
+return DungeonConfig
 ]=]
 SOURCES["src/shared/Config/EventConfig.luau"] = [=[
 --[[
@@ -8784,8 +10220,9 @@ local EventConfig = {
 			-- usuário; passa pelo multiplicador, como a Piñata)
 			-- 21/11/2026 (pedido do usuário): 200% do Cofre e 200 💎 no nível 200, metade no nível 1 (era 150% fixo, sem 💎)
 			VaultShare = 2,
-			DiamondsMin = 100,
-			DiamondsMax = 200,
+			-- 11/12/2026 (pedido do usuário): diamantes dos eventos em dobro (eram 100–200)
+			DiamondsMin = 200,
+			DiamondsMax = 400,
 			-- segundos de espera depois de um ataque terminar (05/11/2026: -1 s; 07/11/2026: -0,75 s, pedidos do usuário)
 			-- 07/12/2026: ele anda nesse tempo (era 0,25 a 1,75; com 1,5 a 3 dá para andar até alguém)
 			-- 07/12/2026 (pedido do usuário): máximo pela metade (era 1,5 a 3)
@@ -8937,8 +10374,9 @@ local EventConfig = {
 			-- 12/11/2026 (pedido do usuário): 100–500 💎 e 150% do Cofre (eram 50–200 e 50%)
 			-- 13/11/2026 (pedido do usuário): máximo 400 💎 e 200% do Cofre
 			-- 14/11/2026 (pedido do usuário): o dobro (eram 100–400 💎 e 200% do Cofre)
-			DiamondsMin = 200,
-			DiamondsMax = 800,
+			-- 11/12/2026 (pedido do usuário): diamantes dos eventos em dobro (eram 200–800)
+			DiamondsMin = 400,
+			DiamondsMax = 1600,
 			-- 21/11/2026 (pedido do usuário): 400% do Cofre no nível 200, metade no nível 1 (era 400% fixo)
 			VaultShare = 4,
 			SecondShare = 0.5,
@@ -8969,8 +10407,9 @@ local EventConfig = {
 			-- Prêmio de quem encostar (12/11/2026, no molde do Bombardiro e do Rei da Colina): diamantes de DiamondsMin a
 			-- DiamondsMax pelo nível do brainrot mais alto + VaultShare do limite do Cofre em moedas (é dourado: moedas)
 			-- 13/11/2026 (pedido do usuário): 250–700 💎 (era 150–1.500)
-			DiamondsMin = 250,
-			DiamondsMax = 700,
+			-- 11/12/2026 (pedido do usuário): diamantes dos eventos em dobro (eram 250–700)
+			DiamondsMin = 500,
+			DiamondsMax = 1400,
 			-- 21/11/2026 (pedido do usuário): 500% do Cofre no nível 200, metade no nível 1 (era 100% fixo)
 			VaultShare = 5,
 			-- Perseguição (12/11/2026, pedido do usuário): cada segundo a até ChaseRange studs do Frigo vale ChasePerSecond
@@ -9036,8 +10475,9 @@ local EventConfig = {
 			Count = 10,
 			Egg = "EasterEgg", -- EggConfig.Extra
 			-- 14/11/2026 (pedido do usuário): 50–175 💎 e 75–225 s de renda (eram 50–125 💎 e 50–175 s)
-			DiamondsMin = 50,
-			DiamondsMax = 175,
+			-- 11/12/2026 (pedido do usuário): diamantes dos eventos em dobro (eram 50–175)
+			DiamondsMin = 100,
+			DiamondsMax = 350,
 			-- 21/11/2026 (pedido do usuário): 60% do Cofre por ovo no nível 200, metade no nível 1 (era 75–225 s de renda)
 			VaultShare = 0.6,
 			HoldDuration = 0.5, -- segurar E
@@ -9101,8 +10541,9 @@ local EventConfig = {
 			SpectateCamera = { Offset = Vector3.new(0, 55, 70), LookAt = Vector3.new(0, 0, 0) },
 			-- Prêmio de quem sobrevive até o fim (pelo nível do brainrot mais alto, com o bônus de eventos): diamantes e
 			-- VaultShare × limite do Cofre em moedas (4 = 400%). Quem foi e não chegou ao fim: participação
-			DiamondsMin = 100,
-			DiamondsMax = 800,
+			-- 11/12/2026 (pedido do usuário): diamantes dos eventos em dobro (eram 100–800)
+			DiamondsMin = 200,
+			DiamondsMax = 1600,
 			-- 21/11/2026 (pedido do usuário): 600% no nível 200, metade no nível 1 (era 240%–840%; 17/11/2026: 400%–1.400%)
 			VaultShare = 6,
 			-- Participação: de ParticipationMin a ParticipationMax do prêmio, pelo tempo que ficou vivo na ilha
@@ -9185,8 +10626,9 @@ local EventConfig = {
 			BatDownSeconds = 0.6,
 			-- Prêmio (como o Vulcão): vencedor leva diamantes pelo maior nível e VaultShare do Cofre (Reward.vaultByLevel);
 			-- quem caiu leva de ParticipationMin a ParticipationMax disso pela colocação
-			DiamondsMin = 100,
-			DiamondsMax = 800,
+			-- 11/12/2026 (pedido do usuário): diamantes dos eventos em dobro (eram 100–800)
+			DiamondsMin = 200,
+			DiamondsMax = 1600,
 			VaultShare = 6,
 			ParticipationMin = 0.1,
 			ParticipationMax = 0.5,
@@ -9237,7 +10679,7 @@ local EventConfig = {
 			-- LavaLevels = chance de cada nível (Levels; sem Low desde 06/12/2026, pedido do usuário)
 			Chaos = {
 				Every = 7, -- 06/12/2026, pedido do usuário (era 5)
-				FirstAt = 5, -- s depois do VAI! do 1º perigo (07/12/2026, pedido do usuário; era o Every)
+				FirstAt = 3, -- s depois do VAI! do 1º perigo (09/12/2026, pedido do usuário; era 5, antes o Every)
 				LastBefore = 7,
 				MaxRepeat = 2, -- 07/12/2026, pedido do usuário: nunca 3 iguais seguidos, nem se só ele puder sair (pula a vez)
 				LavaRepeatDelay = 4, -- lava logo depois de outra lava vem tanto mais tarde (06/12/2026, pedido do usuário)
@@ -9413,7 +10855,10 @@ local EventConfig = {
 				ArriveDistance = 6,
 				MinSpawnDistance = 50,
 				Rise = 2, -- s saindo do chão
+				-- Começar o tapa: alguém a até AttackRange no plano e até AttackHeight acima do pé (09/12/2026, pedido do usuário:
+				-- +6 para cima; era a altura da Hitbox, 30)
 				AttackRange = 14,
+				AttackHeight = 36,
 				HitDelay = 0.6, -- s da animação "attack" em que a mão passa
 				AttackSeconds = 1.35, -- tamanho da animação "attack"
 				Damage = 60, -- 07/12/2026, pedido do usuário (era 30)
@@ -9799,7 +11244,8 @@ local EventConfig = {
 				-- 17/11/2026 (pedido do usuário): -30% de ouro, era VaultShare 0.6
 				-- 21/11/2026 (pedido do usuário): 30% do Cofre por moeda no nível 200, metade no nível 1 (era 42% fixo)
 				Gold = { Weight = 37, VaultShare = 0.3, Symbol = "💰", Color = Color3.fromRGB(255, 200, 40) },
-				Diamond = { Weight = 33, Diamonds = 60, Symbol = "💎", Color = Color3.fromRGB(90, 220, 255) },
+				-- 11/12/2026 (pedido do usuário): moeda de 💎 o triplo (era 60)
+				Diamond = { Weight = 33, Diamonds = 180, Symbol = "💎", Color = Color3.fromRGB(90, 220, 255) },
 				Talent = {
 					Weight = 16,
 					Talent = 8, -- +8 por moeda (21/11/2026, pedido do usuário; era 16, antes 7, 5 e 3)
@@ -9863,7 +11309,7 @@ local EventConfig = {
 				Thickness = 4.5,
 				Width = 27.3, -- o vão tem 27
 				Height = 21, -- até o topo do arco
-				OneWay = true, -- quem está fora atravessa e entra; quem está dentro não sai (false = fecha para todos)
+				OneWay = true, -- só quem está com o ovo bate nos portões; o resto entra e sai (09/12/2026; false = fecha para todos)
 				StripDistance = 72.45, -- LED no chão, logo antes do bloqueio
 				StripLength = 26.7,
 				StripY = 0.525, -- o piso do portão fica em 0,45: o LED fica um pouco acima, sem faces no mesmo plano
@@ -9937,7 +11383,7 @@ local EventConfig = {
 			HoldPrize = {
 				MinSeconds = 1,
 				MaxSeconds = 25,
-				Diamonds = { Min = 10, Max = 200 },
+				Diamonds = { Min = 20, Max = 400 }, -- 11/12/2026 (pedido do usuário): diamantes dos eventos em dobro (eram 10–200)
 				-- 21/11/2026 (pedido do usuário): máximo 350% no nível 200 (era 600%); 1 s continua 20%–40%
 				VaultShare = { Min = 0.4, Max = 3.5 },
 				TopLevelBonus = 1,
@@ -10805,16 +12251,6 @@ local SkillConfig = {
 						{ 9500, 2.55 },
 						{ 15000, 2.7 },
 					},
-				},
-				{
-					-- 07/12/2026 (pedido do usuário): libera o botão 🚚 ao lado do "i" da mochila, que manda um brainrot
-					-- buscar tralhas no Coliseu (Config/JunkCourierConfig, Server/Services/JunkCourierService)
-					Id = "HomeDelivery",
-					Name = "Entrega à domicílio",
-					Icon = "🚚",
-					Description = "Mande um brainrot buscar tralhas no Coliseu para você.",
-					Effect = { Type = "HomeDelivery" },
-					Ranks = { { 50000, 1 } },
 				},
 			},
 		},
@@ -11979,9 +13415,9 @@ local LIST: { Species } = {
 			Name = "Golpe Ninja",
 			-- 06/11/2026 (pedido do usuário): saiu a execução
 			-- 16/11/2026 (texto do usuário, exato): esquiva recarrega sem limite; só o revide é até 3 vezes
-			Description = "+{1.Chance} de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de {3.Multiplier} do seu ataque como dano verdadeiro\n\nEm Super chefes, o revide causa metade do dano.\n\nDano verdadeiro atravessa toda redução de dano e escudo.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+			Description = "+{1.Chance} de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de {3.Multiplier} do seu ataque\n\nEm Super chefes, o revide causa metade do dano.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
 			-- Arena (17/11/2026): o atordoamento em segundos
-			ArenaDescription = "+{1.Chance} de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de {3.Multiplier} do seu ataque como dano verdadeiro e congela o inimigo enquanto revida\n\nDano verdadeiro atravessa toda redução de dano e escudo.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+			ArenaDescription = "+{1.Chance} de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de {3.Multiplier} do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
 			Fx = "Ninja",
 			Effects = {
 				{ Type = "Crit", Chance = 0.1 },
@@ -11997,7 +13433,8 @@ local LIST: { Species } = {
 				-- congelado (o relógio do próximo ataque dele para; BattleEngine riposte)
 				{
 					Type = "DodgeRiposte",
-					Multiplier = 0.5, -- 18/11/2026 (pedido do usuário): era 1.25 (sem estrelas; cada estrela soma +50%)
+					-- 11/12/2026 (pedido do usuário): +50% (era 0.5) e dano normal (era dano verdadeiro)
+					Multiplier = 0.75, -- 18/11/2026 (pedido do usuário): era 1.25 (sem estrelas; cada estrela soma +50%)
 					Limit = 3,
 					-- 18/11/2026 (pedido do usuário): sem StunTurns, nunca atordoa (normal = só congela no visual; Arena = ArenaFreeze)
 					SuperBossShare = 0.5,
@@ -12927,6 +14364,975 @@ end
 
 return TowerConfig
 ]=]
+SOURCES["src/shared/Dungeon/DungeonRules.luau"] = [=[
+--[[
+	DungeonRules — contas do Portal da Masmorra (09/12/2026, pedido do usuário; números em Config/DungeonConfig, nota
+	notas/Portal da Masmorra.md). Iguais no servidor (DungeonService) e na tela (DungeonController, BattleController).
+
+	  DungeonRules.recommended(dificuldade)        → Poder recomendado (3 × o Poder médio da Reference)
+	  DungeonRules.roleOf(espécie)                 → { [funçãoId] = true } (Tanque, Lutador, Assassino)
+	  DungeonRules.enemies(dificuldade, sala, semente) → inimigos da sala (formato de TowerRules.Enemy)
+	  DungeonRules.blessings(sala, semente)        → { { Blessing, Count } } bênçãos sorteadas que os inimigos têm
+	  DungeonRules.unitBonuses(cartas, função)     → multiplicadores de stat e efeitos das cartas para a posição
+	  DungeonRules.rollOffer(rng, estado)          → 3 cartas { { Id, Rarity, Revive? } }
+	  DungeonRules.describe(oferta, cartas, nomes?) → textos da carta (título, linha, antes >> depois)
+	  DungeonRules.chestLoot(dificuldade, sala)    → { Diamonds, Coins } que o Guardião da sala põe no baú (10/12/2026)
+	  DungeonRules.chestCap(dificuldade)           → teto do baú { Diamonds, Coins } ou nil (sem limite)
+	  DungeonRules.chestAdd(dificuldade, baú, prêmio) → baú novo com o teto e o que entrou de verdade
+	  DungeonRules.shardsFor(dificuldade, sala)    → estilhaços que o Guardião da sala dá
+	  DungeonRules.shardsAdd(dificuldade, já ganhos, estilhaços) → quantos entram com o teto por descida
+	  DungeonRules.keys(estado, agora)             → chaves do baú agora e a hora das próximas (data.DungeonKeys)
+	  DungeonRules.spendKey(estado, agora)         → estado novo depois de gastar uma (nil = sem chave)
+
+	cartas = id da carta → soma dos valores pegos nesta masmorra (+ "Guardian" = cargas da Segunda chance).
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local ArtifactConfig = require(Shared.Config.ArtifactConfig)
+local BattleTagConfig = require(Shared.Config.BattleTagConfig)
+local BrainrotConfig = require(Shared.Config.BrainrotConfig)
+local DungeonConfig = require(Shared.Config.DungeonConfig)
+local RarityConfig = require(Shared.Config.RarityConfig)
+local SizeConfig = require(Shared.Config.SizeConfig)
+local SpeciesConfig = require(Shared.Config.SpeciesConfig)
+local BrainrotStats = require(Shared.Brainrot.BrainrotStats)
+local TowerRules = require(Shared.Brainrot.TowerRules)
+local Types = require(Shared.Types)
+
+local DungeonRules = {}
+
+local STATS = { "Hp", "Atk", "Spd" }
+
+-- Brainrot "de mentira" (inimigo ou time de referência): sem mutação; talento e tamanho só se pedir (inimigos)
+local function fakeBrainrot(
+	id: string,
+	speciesId: string,
+	level: number,
+	stars: number,
+	talent: number?,
+	size: number?
+): Types.BrainrotData
+	local t = talent or 0
+	return {
+		Id = id,
+		Species = speciesId,
+		Level = math.clamp(level, 1, BrainrotConfig.MaxLevel),
+		Aura = 0,
+		Talents = { Hp = t, Atk = t, Spd = t },
+		TalentMax = { Hp = t, Atk = t, Spd = t },
+		Size = size,
+		Stars = stars,
+		Passive = speciesId,
+		Locked = false,
+		Slot = 0,
+		HatchedAt = 0,
+		Diamonds = 0,
+		DiamondMax = 0,
+		Gold = 0,
+	} :: any
+end
+
+local pools: { [string]: { string } } = {}
+-- Espécies de uma raridade; upward = dela para cima (inimigos: todas as espécies, NeverInEggs também)
+local function poolOf(rarity: string, upward: boolean?): { string }
+	local key = if upward then `{rarity}+` else rarity
+	local pool = pools[key]
+	if not pool then
+		pool = {}
+		local floor = RarityConfig.get(rarity).Order
+		for _, species in SpeciesConfig.List do
+			local order = RarityConfig.get(species.Rarity).Order
+			local fits = if upward then order >= floor else species.Rarity == rarity
+			if fits then
+				table.insert(pool, species.Id)
+			end
+		end
+		table.sort(pool)
+		pools[key] = pool
+	end
+	return pool
+end
+
+local recommendedCache: { [number]: number } = {}
+function DungeonRules.recommended(difficulty: number): number
+	local cached = recommendedCache[difficulty]
+	if cached then
+		return cached
+	end
+	local entry = DungeonConfig.Difficulties[difficulty]
+	if not entry then
+		return 0
+	end
+	-- Com o talento e o tamanho que os inimigos têm na sala de referência (ReferenceRoom): eles deixam os
+	-- inimigos mais fortes e o recomendado sobe junto (09/12/2026, pedido do usuário)
+	local reference = entry.Reference
+	local pool = poolOf(reference.Rarity)
+	local size = DungeonConfig.enemySize(DungeonConfig.Rooms.ReferenceRoom)
+	local total = 0
+	for _, speciesId in pool do
+		local brainrot =
+			fakeBrainrot("ref", speciesId, reference.Level, reference.Stars, DungeonConfig.EnemyTalent, size)
+		total += BrainrotStats.power(brainrot)
+	end
+	local average = if #pool > 0 then total / #pool else 0
+	local value = math.floor(average * DungeonConfig.Rooms.EnemyCount + 0.5)
+	recommendedCache[difficulty] = value
+	return value
+end
+
+-- Funções que a espécie cumpre (pelas etiquetas do BattleTagConfig; sem etiqueta = Lutador)
+function DungeonRules.roleOf(speciesId: string?): { [string]: boolean }
+	local tags = BattleTagConfig.of(speciesId)
+	local result = {}
+	for _, role in DungeonConfig.Roles do
+		if role.Untagged and #tags == 0 then
+			result[role.Id] = true
+		end
+		for _, tag in role.Tags do
+			if table.find(tags, tag) then
+				result[role.Id] = true
+			end
+		end
+	end
+	return result
+end
+
+-- Bônus somados de uma lista de entradas { Stat?, Effect?, Field?, Value, Extra? }: multiplicadores de stat e efeitos
+-- do motor (Silent: sem nome de habilidade na tela)
+local function accumulate(entries: { any }): ({ [string]: number }, { any })
+	local mult = { Hp = 1, Atk = 1, Spd = 1 }
+	local byType: { [string]: any } = {}
+	local order: { string } = {}
+	for _, entry in entries do
+		if entry.Stat then
+			mult[entry.Stat] += entry.Value
+		elseif entry.Effect then
+			local effect = byType[entry.Effect]
+			if not effect then
+				effect = { Type = entry.Effect, Silent = true }
+				for key, value in entry.Extra or {} do
+					effect[key] = value
+				end
+				byType[entry.Effect] = effect
+				table.insert(order, entry.Effect)
+			end
+			effect[entry.Field] = (effect[entry.Field] or 0) + entry.Value
+		end
+	end
+	local effects = {}
+	for _, kind in order do
+		local effect = byType[kind]
+		local cap = DungeonConfig.EffectCaps[kind]
+		if cap then
+			for field, value in effect do
+				if typeof(value) == "number" then
+					effect[field] = math.min(cap, value)
+				end
+			end
+		end
+		if kind == "Execute" then
+			-- Execução: Bonus somado vira o multiplicador do golpe em quem está abaixo do limite
+			effect.Multiplier = 1 + (effect.Bonus or 0)
+			effect.Threshold = DungeonConfig.ExecuteThreshold
+			effect.Bonus = nil
+		end
+		table.insert(effects, effect)
+	end
+	return mult, effects
+end
+
+-- Raridade da bênção do degrau `tier` (10/12/2026, pedido do usuário): pela sala em que ela chega (6, 11, 16...) e
+-- DungeonConfig.BlessingRarities; antes da primeira linha, Comum
+local function blessingRarity(tier: number, seed: number): string
+	local room = tier * DungeonConfig.BlessingEvery + 1
+	local chosen = nil
+	for _, step in DungeonConfig.BlessingRarities do
+		if room >= step.From then
+			chosen = step
+		end
+	end
+	if not chosen then
+		return "Common"
+	end
+	local roll = Random.new(seed + tier * 7919):NextNumber()
+	for _, weight in chosen.Weights do
+		roll -= weight.Chance
+		if roll < 0 then
+			return weight.Rarity
+		end
+	end
+	return chosen.Weights[#chosen.Weights].Rarity
+end
+
+-- Valor de uma bênção na raridade (Flat = não cresce; Values = valor próprio por raridade, 11/12/2026)
+function DungeonRules.blessingValue(blessing: any, rarity: string): number
+	if blessing.Values and blessing.Values[rarity] then
+		return blessing.Values[rarity]
+	end
+	if blessing.Flat then
+		return blessing.Value
+	end
+	return blessing.Value * (DungeonConfig.BlessingRarityBonus[rarity] or 1)
+end
+
+-- Todas as bênçãos sorteadas até o degrau `tiers`, na ordem: { Blessing, Rarity, Value }. Sai do sorteio: a com Cap
+-- que já chegou no teto (esquiva até 12%), a Once que já saiu e a com Rarity diferente da raridade do degrau
+local function rollTiers(tiers: number, seed: number): { { Blessing: any, Rarity: string, Value: number } }
+	local sums: { [string]: number } = {}
+	local result = {}
+	for step = 1, tiers do
+		local rarity = blessingRarity(step, seed)
+		local available = {}
+		for _, blessing in DungeonConfig.Blessings do
+			local cap = blessing.Cap
+			local ok = (not blessing.Rarity or blessing.Rarity == rarity)
+				and not (blessing.Once and sums[blessing.Id])
+				and (not cap or (sums[blessing.Id] or 0) < cap - 1e-9)
+			if ok then
+				table.insert(available, blessing)
+			end
+		end
+		local picked = available[Random.new(seed + step * 31337):NextInteger(1, #available)]
+		local value = DungeonRules.blessingValue(picked, rarity)
+		sums[picked.Id] = (sums[picked.Id] or 0) + value
+		table.insert(result, { Blessing = picked, Rarity = rarity, Value = value })
+	end
+	return result
+end
+
+-- A bênção sorteada no degrau `tier` (1 = a das salas 6–10), a raridade e o valor dela
+function DungeonRules.blessingOfTier(tier: number, seed: number): (any, string, number)
+	local last = rollTiers(tier, seed)[tier]
+	return last.Blessing, last.Rarity, last.Value
+end
+
+-- A bênção que os inimigos GANHAM ao chegar na sala (1ª sala de um degrau: 6, 11, 16...), com o total dela somado;
+-- nil se a sala não traz bênção nova (10/12/2026: janela "Inimigos agora receberam" depois da carta)
+function DungeonRules.newBlessing(room: number, seed: number): any?
+	local every = DungeonConfig.BlessingEvery
+	if room <= 1 or (room - 1) % every ~= 0 then
+		return nil
+	end
+	local blessing, rarity, value = DungeonRules.blessingOfTier((room - 1) // every, seed)
+	local count, total = 1, value
+	for _, item in DungeonRules.blessings(room, seed) do
+		if item.Blessing.Id == blessing.Id then
+			count = item.Count
+			total = item.Value
+		end
+	end
+	-- Bateu no teto (Cap): a janela mostra só o que entrou de verdade (38% + 20% com teto 40% = +2%)
+	local before = 0
+	for _, item in DungeonRules.blessings(room - 1, seed) do
+		if item.Blessing.Id == blessing.Id then
+			before = item.Value
+		end
+	end
+	value = math.min(value, math.max(0, total - before))
+	return {
+		Name = blessing.Name,
+		Emoji = blessing.Emoji,
+		Text = blessing.Text,
+		Value = value,
+		Total = total,
+		Count = count,
+		Rarity = rarity,
+		Flat = blessing.Flat,
+	}
+end
+
+-- Bênçãos dos inimigos numa sala: uma sorteada a cada BlessingEvery salas (pela semente da masmorra: a mesma masmorra
+-- tem sempre as mesmas); a mesma pode sair de novo e soma. Volta { Blessing, Count, Value (soma, até o Cap) } na
+-- ordem da 1ª vez que saiu
+function DungeonRules.blessings(room: number, seed: number): { { Blessing: any, Count: number, Value: number } }
+	local tiers = math.max(0, math.floor((room - 1) / DungeonConfig.BlessingEvery))
+	local result = {}
+	local byId: { [string]: any } = {}
+	for _, rolled in rollTiers(tiers, seed) do
+		local blessing = rolled.Blessing
+		local item = byId[blessing.Id]
+		if item then
+			item.Count += 1
+			item.Value += rolled.Value
+		else
+			item = { Blessing = blessing, Count = 1, Value = rolled.Value }
+			byId[blessing.Id] = item
+			table.insert(result, item)
+		end
+		if blessing.Cap then
+			item.Value = math.min(item.Value, blessing.Cap)
+		end
+	end
+	return result
+end
+
+local function blessingBonuses(room: number, seed: number): ({ [string]: number }, { any })
+	local entries = {}
+	for _, item in DungeonRules.blessings(room, seed) do
+		local blessing = item.Blessing
+		table.insert(entries, {
+			Stat = blessing.Stat,
+			Effect = blessing.Effect,
+			Field = blessing.Field,
+			Value = item.Value,
+			Extra = blessing.Extra,
+		})
+	end
+	return accumulate(entries)
+end
+
+-- Raridades dos artefatos de um inimigo na sala (DungeonConfig.EnemyArtifacts): a da dificuldade e, a cada
+-- UpgradeEvery salas, um dos lugares sobe uma (1º, 2º, 1º...) até Prismático
+function DungeonRules.artifactRarities(difficulty: number, room: number): { string }
+	local entry = DungeonConfig.Difficulties[difficulty] or DungeonConfig.Difficulties[1]
+	local setting = DungeonConfig.EnemyArtifacts
+	local base = RarityConfig.get(entry.ArtifactRarity).Order
+	local top = #RarityConfig.List
+	local steps = math.floor(room / setting.UpgradeEvery)
+	local result = {}
+	for slot = 1, setting.Count do
+		-- lugar 1 sobe nos degraus 1, 3, 5...; lugar 2 nos 2, 4, 6...
+		local ups = math.floor((steps + (setting.Count - slot)) / setting.Count)
+		result[slot] = RarityConfig.List[math.min(top, base + ups)].Id
+	end
+	return result
+end
+
+local function artifactsFor(difficulty: number, room: number, speciesId: string, rng: Random): { string }
+	local rarities = DungeonRules.artifactRarities(difficulty, room)
+	local topId = RarityConfig.List[#RarityConfig.List].Id
+	local allTop = true
+	for _, rarity in rarities do
+		allTop = allTop and rarity == topId
+	end
+	if allTop and #rarities == 2 then
+		local pair = TowerRules.bestArtifacts(speciesId, topId, rng)
+		if pair then
+			return pair
+		end
+	end
+	local slot = 0
+	return TowerRules.pickArtifacts(#rarities, function()
+		slot += 1
+		return rarities[slot]
+	end, speciesId, rng)
+end
+
+-- Estrelas e mutação de um inimigo pela sala (DungeonConfig.EnemyGrowth), sorteio pelo rng da sala
+local function growthOf(baseStars: number, boss: boolean, room: number, rng: Random): (number, string?)
+	local growth = DungeonConfig.EnemyGrowth
+	local chance = DungeonConfig.growthChance
+	local stars = baseStars
+	local mutation = nil
+	if boss then
+		if rng:NextNumber() < chance(growth.BossPlus3, room) then
+			stars = 3
+		end
+		if rng:NextNumber() < chance(growth.BossRainbow, room) then
+			mutation = "Rainbow"
+		elseif rng:NextNumber() < chance(growth.BossGolden, room) then
+			mutation = "Golden"
+		end
+	else
+		if rng:NextNumber() < chance(growth.Plus3, room) then
+			stars += 2
+		elseif rng:NextNumber() < chance(growth.Plus2, room) then
+			stars += 1
+		end
+		if rng:NextNumber() < chance(growth.Rainbow, room) then
+			mutation = "Rainbow"
+		elseif rng:NextNumber() < chance(growth.Golden, room) then
+			mutation = "Golden"
+		end
+	end
+	return math.min(stars, BrainrotConfig.MaxStars), mutation
+end
+
+-- Inimigos de uma sala (sorteio pela semente da masmorra + sala: a mesma masmorra dá sempre os mesmos). Stats = os do
+-- próprio brainrot (BrainrotStats.get: nível, estrelas, talento, tamanho, mutação, artefatos) × as bênçãos; o chefe
+-- com o bônus de depois da sala 50 e Vida e Ataque × 3 (DungeonConfig.Boss; 10/12/2026, pedido do usuário)
+function DungeonRules.enemies(difficulty: number, room: number, seed: number): { any }
+	local entry = DungeonConfig.Difficulties[difficulty] or DungeonConfig.Difficulties[1]
+	local rng = Random.new(seed + room * 7919)
+	local boss = DungeonConfig.isBossRoom(room)
+	local count = if boss then DungeonConfig.bossCount(room) else DungeonConfig.Rooms.EnemyCount
+	local function freshPool(): { string }
+		local list = table.clone(poolOf(entry.Enemies.MinRarity, true))
+		-- Teto de raridade que sobe com as salas (DungeonConfig.RarityRise; 10/12/2026)
+		local maxRarity = (entry.Enemies :: any).MaxRarity
+		if maxRarity then
+			local rise = DungeonConfig.RarityRise
+			local maxOrder = RarityConfig.get(maxRarity).Order
+			-- Cada raridade nova de cima tira a mais comum de baixo (10/12/2026, pedido do usuário); no Prismático para
+			local steps = if room >= rise.From then 1 + math.floor((room - rise.From) / rise.Every) else 0
+			steps = math.min(steps, DungeonConfig.TopRarityOrder - maxOrder)
+			local top = maxOrder + steps
+			-- O chão nunca passa das KeepTop raridades de cima (Épico a Prismático: sempre sobram 4)
+			local bottom = math.min(
+				RarityConfig.get(entry.Enemies.MinRarity).Order + steps,
+				DungeonConfig.TopRarityOrder - DungeonConfig.KeepTopRarities + 1
+			)
+			for index = #list, 1, -1 do
+				local order = RarityConfig.get((SpeciesConfig.get(list[index]) :: any).Rarity).Order
+				if order > top or order < bottom then
+					table.remove(list, index)
+				end
+			end
+		end
+		if boss then
+			for index = #list, 1, -1 do
+				local id = list[index]
+				local from = ((entry :: any).BossRarityFrom or {})[(SpeciesConfig.get(id) :: any).Rarity]
+				if
+					table.find(DungeonConfig.Boss.Exclude, id)
+					or (count == 1 and table.find(DungeonConfig.Boss.SoloExclude, id))
+					or (from and room < from)
+				then
+					table.remove(list, index)
+				end
+			end
+		end
+		return list
+	end
+	local pool = freshPool()
+	local mult, effects = blessingBonuses(room, seed)
+	local size = if boss then DungeonConfig.Boss.Size else DungeonConfig.enemySize(room)
+	local level = entry.Enemies.Level + DungeonConfig.EnemyLevelPerRoom * (room - 1) -- fakeBrainrot corta no máximo
+	local bossMult = { Hp = 1, Atk = 1, Spd = 1 }
+	if boss then
+		local late = DungeonConfig.bossLateBonus(room)
+		for _, stat in STATS do
+			local grow = if table.find(DungeonConfig.Boss.Late.Stats, stat) then late else 0
+			local per = (DungeonConfig.Boss.StatPerGuardian :: any)[stat] or 0
+			local guardians = math.max(1, math.floor(room / DungeonConfig.Boss.Every))
+			bossMult[stat] = (1 + grow) * (DungeonConfig.Boss.StatMultiplier[stat] + per * (guardians - 1))
+		end
+	else
+		for _, stat in STATS do
+			bossMult[stat] = 1 + DungeonConfig.enemyLateBonus(room, stat)
+		end
+	end
+	local list = {}
+	for index = 1, count do
+		if #pool == 0 then
+			pool = freshPool()
+		end
+		local speciesId = table.remove(pool, rng:NextInteger(1, #pool))
+		local baseStars = if boss then entry.BossStars else entry.Enemies.Stars
+		local stars, mutation = growthOf(baseStars, boss, room, rng)
+		local brainrot = fakeBrainrot(`d{room}e{index}`, speciesId, level, stars, DungeonConfig.EnemyTalent, size)
+		if mutation then
+			(brainrot :: any).Mutation = mutation
+		end
+		for slot, id in artifactsFor(difficulty, room, speciesId, rng) do
+			local field = ArtifactConfig.SlotFields[slot]
+			if field then
+				(brainrot :: any)[field] = id
+			end
+		end
+		local natural = BrainrotStats.get(brainrot)
+		local stats = {}
+		for _, stat in STATS do
+			stats[stat] = math.max(1, math.floor(natural[stat] * bossMult[stat] * mult[stat] + 0.5))
+		end
+		local extra = {}
+		for _, effect in effects do
+			table.insert(extra, table.clone(effect))
+		end
+		table.insert(list, {
+			Brainrot = brainrot,
+			Stats = stats,
+			BossName = if boss then DungeonConfig.Boss.Name else nil,
+			Kind = if boss then "Boss" else nil,
+			Scale = SizeConfig.battleModelScale(size),
+			Size = size,
+			ExtraEffects = extra,
+		})
+	end
+	-- Fila igual à do jogador (10/12/2026, pedido do usuário): Tanque na frente, Lutador no meio, Assassino atrás
+	-- (DungeonConfig.Roles pelas etiquetas; quem cumpre mais de uma fica na mais da frente); empate = mais Vida na frente
+	local function rank(enemy: any): number
+		if table.find(DungeonConfig.Boss.BackLine, enemy.Brainrot.Species) then
+			return #DungeonConfig.Roles + 2
+		end
+		local roles = DungeonRules.roleOf(enemy.Brainrot.Species)
+		for index, role in DungeonConfig.Roles do
+			if roles[role.Id] then
+				return index
+			end
+		end
+		return #DungeonConfig.Roles + 1
+	end
+	table.sort(list, function(a, b)
+		local ra, rb = rank(a), rank(b)
+		if ra ~= rb then
+			return ra < rb
+		end
+		return a.Stats.Hp > b.Stats.Hp
+	end)
+	return list
+end
+
+-- Poder dos inimigos de uma sala (tela: "Poder da próxima sala")
+function DungeonRules.roomPower(difficulty: number, room: number, seed: number): number
+	local total = 0
+	for _, enemy in DungeonRules.enemies(difficulty, room, seed) do
+		total += BrainrotStats.powerOf(enemy.Stats)
+	end
+	return total
+end
+
+-- Bônus das cartas para o brainrot de uma posição (função "Tank" | "Fighter" | "Assassin")
+function DungeonRules.unitBonuses(cards: { [string]: number }, roleId: string): ({ [string]: number }, { any })
+	local entries = {}
+	for _, card in DungeonConfig.Cards do
+		local total = cards[card.Id]
+		if total and total > 0 and (card.Target == "Team" or card.Target == roleId) then
+			if card.Kind == "Stat" or card.Kind == "Effect" then
+				table.insert(entries, {
+					Stat = if card.Kind == "Stat" then card.Stat else nil,
+					Effect = if card.Kind == "Effect" then card.Effect else nil,
+					Field = card.Field,
+					Value = total,
+					Extra = card.Extra,
+				})
+			end
+		end
+	end
+	return accumulate(entries)
+end
+
+-- Cura por sala com as cartas
+function DungeonRules.healPerRoom(cards: { [string]: number }): number
+	return math.min(1, DungeonConfig.HealPerRoom + (cards.Heal or 0))
+end
+
+-- Raridade de uma carta com a sorte de vantagens (peso × (1 + sorte × LuckFactor))
+local function rollRarity(rng: Random, luck: number): string
+	-- Raridades "Exact" primeiro: chance = peso / soma dos pesos × (1 + sorte × LuckFactor)
+	local base = 0
+	for _, rarity in DungeonConfig.CardRarities do
+		base += rarity.Weight
+	end
+	local exactRoll = rng:NextNumber()
+	for _, rarity in DungeonConfig.CardRarities do
+		if rarity.Exact then
+			local chance = rarity.Weight / base * (1 + luck * rarity.LuckFactor)
+			if exactRoll < chance then
+				return rarity.Id
+			end
+			exactRoll -= chance
+		end
+	end
+	local total = 0
+	local weights = {}
+	for _, rarity in DungeonConfig.CardRarities do
+		local weight = if rarity.Exact then 0 else rarity.Weight * (1 + luck * rarity.LuckFactor)
+		weights[rarity.Id] = weight
+		total += weight
+	end
+	local roll = rng:NextNumber() * total
+	for _, rarity in DungeonConfig.CardRarities do
+		roll -= weights[rarity.Id]
+		if roll <= 0 then
+			return rarity.Id
+		end
+	end
+	return DungeonConfig.CardRarities[1].Id
+end
+
+export type OfferState = {
+	Cards: { [string]: number },
+	RoleAlive: { [string]: boolean }, -- função → o brainrot dessa posição está de pé
+	Fallen: string?, -- id do brainrot caído que o Renascer traz de volta (o mais forte); nil = ninguém caído
+}
+
+local function available(card: any, rarity: string, state: OfferState): boolean
+	if not card.Values[rarity] then
+		return false
+	end
+	if card.Kind == "Revive" then
+		-- com alguém caído o Renascer vem pelo ReviveChance; sem ninguém, a Segunda chance é uma lendária qualquer
+		return state.Fallen == nil
+	end
+	if card.Target ~= "Team" and card.Target ~= "Run" and not state.RoleAlive[card.Target] then
+		return false -- carta da posição de quem caiu (ou da posição vazia)
+	end
+	if card.Cap and (state.Cards[card.Id] or 0) >= card.Cap - 1e-6 then
+		return false
+	end
+	-- Somada com outra carta (Golpe largo + Raio em cadeia): os duas juntas no teto = esta não sai mais
+	if card.CombinedWith then
+		local cap = DungeonConfig.EffectCaps[card.Effect] or card.Cap or math.huge
+		if (state.Cards[card.Id] or 0) + (state.Cards[card.CombinedWith] or 0) >= cap - 1e-6 then
+			return false
+		end
+	end
+	if card.HideFrom and DungeonConfig.HealPerRoom + (state.Cards[card.Id] or 0) >= card.HideFrom - 1e-6 then
+		return false
+	end
+	return true
+end
+
+-- As 3 cartas depois de um chefe: raridade de cada uma pela sorte, sem carta repetida; com alguém caído, a lendária
+-- tem ReviveChance de ser o Renascer (10/12/2026, pedido do usuário: sem ninguém caído não há esse peso)
+function DungeonRules.rollOffer(rng: Random, state: OfferState): { any }
+	local luck = state.Cards.Luck or 0
+	local offer = {}
+	local used: { [string]: boolean } = {}
+	for _ = 1, DungeonConfig.cardCount(state.Cards) do
+		for _ = 1, 25 do
+			local rarity = rollRarity(rng, luck)
+			if
+				rarity == "Legendary"
+				and state.Fallen
+				and not used.Revive
+				and rng:NextNumber() < DungeonConfig.ReviveChance
+			then
+				used.Revive = true
+				table.insert(offer, { Id = "Revive", Rarity = rarity, Revive = state.Fallen })
+				break
+			end
+			local options = {}
+			for _, card in DungeonConfig.Cards do
+				if not used[card.Id] and available(card, rarity, state) then
+					table.insert(options, card)
+				end
+			end
+			if #options > 0 then
+				local card = options[rng:NextInteger(1, #options)]
+				used[card.Id] = true
+				table.insert(offer, { Id = card.Id, Rarity = rarity })
+				break
+			end
+		end
+	end
+	return offer
+end
+
+local function percent(value: number): string
+	local scaled = value * 100
+	local rounded = math.floor(scaled + 0.5)
+	if math.abs(scaled - rounded) > 0.05 then
+		return string.format("%.1f%%", scaled)
+	end
+	return `{rounded}%`
+end
+
+-- Textos de uma carta oferecida. names = id do brainrot → nome (Renascer mostra quem volta)
+function DungeonRules.describe(
+	entry: { Id: string, Rarity: string, Revive: string? },
+	cards: { [string]: number },
+	names: { [string]: string }?
+): {
+	Name: string,
+	Emoji: string,
+	Text: string,
+	Note: string?,
+	From: string?,
+	To: string?,
+	Target: string,
+}
+	local card = DungeonConfig.card(entry.Id)
+	if not card then
+		return { Name = entry.Id, Emoji = "❔", Text = "", Target = "Run" }
+	end
+	local value = card.Values[entry.Rarity] or 0
+	local current = cards[card.Id] or 0
+	local result = { Name = card.Name, Emoji = card.Emoji, Text = card.Text, Target = card.Target }
+	if card.Kind == "Revive" then
+		if entry.Revive then
+			local name = names and names[entry.Revive] or "um aliado"
+			result.Text = `{name} volta com {percent(DungeonConfig.RevivePercent)} da Vida`
+		else
+			result.Name = "Segunda chance"
+			result.Text = "Segundas chances"
+			result.Note = `O próximo que cair levanta com {percent(DungeonConfig.RevivePercent)} da Vida`
+			local charges = cards.Guardian or 0
+			result.From, result.To = tostring(charges), tostring(charges + 1)
+		end
+		return result
+	end
+	if card.Flag then
+		return result -- carta sem número (Antídoto): só o texto
+	end
+	if card.Kind == "FullHeal" then
+		result.Text = `Cura {percent(value)} da Vida de quem está de pé`
+		return result
+	end
+	if card.Kind == "Cards" then
+		local now = DungeonConfig.cardCount(cards)
+		result.From, result.To = tostring(now), tostring(now + value)
+		return result
+	end
+	if card.Kind == "Heal" then
+		result.From = percent(DungeonConfig.HealPerRoom + current)
+		result.To = percent(math.min(card.Cap or math.huge, DungeonConfig.HealPerRoom + current + value))
+		return result
+	end
+	local after = current + value
+	if card.Cap then
+		after = math.min(card.Cap, after)
+	end
+	-- Count (Brasa viva; 11/12/2026): número inteiro, não porcentagem ("0 >> 1")
+	if card.Count then
+		result.From, result.To = tostring(current), tostring(after)
+		return result
+	end
+	result.From, result.To = `+{percent(current)}`, `+{percent(after)}`
+	return result
+end
+
+-- Linhas das bênçãos dos inimigos ("⚔️ Fúria +24% de Ataque")
+function DungeonRules.blessingLines(room: number, seed: number): { string }
+	local lines = {}
+	for _, item in DungeonRules.blessings(room, seed) do
+		local blessing = item.Blessing
+		if blessing.Flat then
+			table.insert(lines, `{blessing.Emoji} {blessing.Name}: {blessing.Text}`)
+		else
+			table.insert(lines, `{blessing.Emoji} {blessing.Name}: +{percent(item.Value)} {blessing.Text}`)
+		end
+	end
+	return lines
+end
+
+---------------------------------------------------------------- prêmios (10/12/2026, pedido do usuário)
+
+-- Qual Guardião é o da sala (sala 5 = 1º, 10 = 2º...)
+function DungeonRules.guardianNumber(room: number): number
+	return math.max(1, math.floor(room / DungeonConfig.Boss.Every))
+end
+
+-- O que o Guardião da sala põe no baú: { Diamonds, Coins }, fixo pela dificuldade e pela profundidade
+function DungeonRules.chestLoot(difficulty: number, room: number): { Diamonds: number, Coins: number }
+	local entry = DungeonConfig.Difficulties[difficulty] or DungeonConfig.Difficulties[1]
+	local base = DungeonConfig.Chest.Base[entry.Id] or { Diamonds = 0, Coins = 0 }
+	local scale = DungeonConfig.Chest.Growth ^ (DungeonRules.guardianNumber(room) - 1)
+	return {
+		Diamonds = math.floor(base.Diamonds * scale + 0.5),
+		Coins = math.floor(base.Coins * scale + 0.5),
+	}
+end
+
+-- Teto do baú na dificuldade ({ Diamonds, Coins }), ou nil = sem limite (10/12/2026)
+function DungeonRules.chestCap(difficulty: number?): { Diamonds: number, Coins: number }?
+	local entry = DungeonConfig.Difficulties[difficulty or 1] or DungeonConfig.Difficulties[1]
+	return DungeonConfig.Chest.Cap[entry.Id]
+end
+
+-- Põe o prêmio do Guardião no baú respeitando o teto: devolve o baú novo e o que entrou de verdade
+function DungeonRules.chestAdd(
+	difficulty: number,
+	chest: { Diamonds: number, Coins: number },
+	loot: { Diamonds: number, Coins: number }
+): ({ Diamonds: number, Coins: number }, { Diamonds: number, Coins: number })
+	local cap = DungeonRules.chestCap(difficulty)
+	local diamonds = chest.Diamonds + loot.Diamonds
+	local coins = chest.Coins + loot.Coins
+	if cap then
+		diamonds = math.max(chest.Diamonds, math.min(diamonds, cap.Diamonds))
+		coins = math.max(chest.Coins, math.min(coins, cap.Coins))
+	end
+	return { Diamonds = diamonds, Coins = coins }, { Diamonds = diamonds - chest.Diamonds, Coins = coins - chest.Coins }
+end
+
+-- Estilhaços que o Guardião da sala dá na hora
+function DungeonRules.shardsFor(difficulty: number, room: number): number
+	local entry = DungeonConfig.Difficulties[difficulty] or DungeonConfig.Difficulties[1]
+	local base = DungeonConfig.Shards.Base[entry.Id] or 0
+	return math.max(1, math.floor(base * DungeonConfig.Shards.Growth ^ (DungeonRules.guardianNumber(room) - 1) + 0.5))
+end
+
+-- Estilhaços que entram de verdade com o teto por descida da dificuldade (Shards.Cap; sem linha = sem limite)
+function DungeonRules.shardsAdd(difficulty: number, earned: number, shards: number): number
+	local entry = DungeonConfig.Difficulties[difficulty] or DungeonConfig.Difficulties[1]
+	local cap = DungeonConfig.Shards.Cap[entry.Id]
+	if not cap then
+		return shards
+	end
+	return math.clamp(cap - earned, 0, shards)
+end
+
+-- Chaves agora. state = data.DungeonKeys { Count, At }: Count guardadas na hora At (s, hora do servidor); a cada
+-- RefillSeconds desde At ganha PerRefill, até Max. Cheio = o relógio fica parado (At é empurrado para agora quando
+-- gasta). Devolve (chaves, hora das próximas ou nil se está cheio)
+function DungeonRules.keys(state: any, now: number): (number, number?)
+	local config = DungeonConfig.Keys
+	local count = if typeof(state) == "table" then tonumber(state.Count) or config.Max else config.Max
+	local at = if typeof(state) == "table" then tonumber(state.At) or 0 else 0
+	if count >= config.Max then
+		return config.Max, nil
+	end
+	local refills = math.max(0, math.floor((now - at) / config.RefillSeconds))
+	count = math.min(config.Max, count + refills * config.PerRefill)
+	if count >= config.Max then
+		return config.Max, nil
+	end
+	return count, at + (refills + 1) * config.RefillSeconds
+end
+
+-- Gasta uma chave: o estado novo, ou nil sem chave
+function DungeonRules.spendKey(state: any, now: number): { Count: number, At: number }?
+	local config = DungeonConfig.Keys
+	local count, nextAt = DungeonRules.keys(state, now)
+	if count < 1 then
+		return nil
+	end
+	-- Estava cheio: o relógio começa agora; senão continua de onde estava (a próxima leva conta o tempo já passado)
+	local at = if nextAt then nextAt - config.RefillSeconds else now
+	return { Count = count - 1, At = at }
+end
+
+DungeonRules.percent = percent
+DungeonRules.Stats = STATS
+
+---------------------------------------------------------------- mochilas da luta (10/12/2026, pedido do usuário)
+
+-- Linha da mochila: { Emoji, Name, Value ("+20%" ou ""), Text, Count? }; grupo do total: { Title, Lines = { texto } }
+export type BagLine = { Emoji: string, Name: string, Value: string, Text: string, Count: number? }
+export type BagGroup = { Title: string, Lines: { string } }
+export type Bag = { List: { BagLine }, Totals: { BagGroup } }
+
+local function targetTitle(target: string): string
+	if target == "Team" then
+		return "Time todo"
+	elseif target == "Run" then
+		return "Masmorra"
+	end
+	local index = DungeonConfig.roleIndex(target)
+	local role = index and DungeonConfig.Roles[index]
+	return if role then `{role.Emoji} {role.Name}` else target
+end
+
+-- Soma das entradas com o mesmo stat/efeito numa lista de textos ("+30% Ataque"), na ordem em que aparecem
+local function sumLines(entries: { any }): { string }
+	local order: { string } = {}
+	local byKey: { [string]: any } = {}
+	for _, entry in entries do
+		local key = entry.Stat or `{entry.Effect}.{entry.Field}`
+		local item = byKey[key]
+		if not item then
+			item = { Value = 0, Text = entry.Text, Flag = entry.Flag, Count = entry.Count }
+			byKey[key] = item
+			table.insert(order, key)
+		end
+		item.Value += entry.Value
+	end
+	local lines = {}
+	for _, key in order do
+		local item = byKey[key]
+		table.insert(
+			lines,
+			if item.Flag
+				then item.Text
+				elseif item.Count then `{item.Value} {item.Text}`
+				else `+{percent(item.Value)} {item.Text}`
+		)
+	end
+	return lines
+end
+
+-- Mochila do jogador: as cartas pegas (soma de cada uma) e o total por posição (Time todo + a da posição)
+function DungeonRules.cardBag(cards: { [string]: number }): Bag
+	local list: { BagLine } = {}
+	local run: { string } = {}
+	for _, card in DungeonConfig.Cards do
+		local total = cards[card.Id] or 0
+		if card.Kind == "Revive" then
+			local charges = cards.Guardian or 0
+			if charges > 0 then
+				table.insert(
+					list,
+					{ Emoji = card.Emoji, Name = "Segunda chance", Value = `x{charges}`, Text = "Masmorra" }
+				)
+				table.insert(run, `{charges}x Segunda chance`)
+			end
+		elseif total > 0 and card.Kind ~= "FullHeal" then
+			local value = if card.Flag then "" elseif card.Count then `+{total}` else `+{percent(total)}`
+			if card.Kind == "Heal" then
+				value = percent(DungeonRules.healPerRoom(cards))
+				table.insert(run, `{value} Cura por sala`)
+			elseif card.Kind == "Luck" then
+				table.insert(run, `{value} {card.Text}`)
+			elseif card.Kind == "Cards" then
+				value = `+{math.floor(total + 0.5)}`
+				table.insert(run, `{DungeonConfig.cardCount(cards)} {card.Text}`)
+			end
+			table.insert(list, {
+				Emoji = card.Emoji,
+				Name = card.Name,
+				Value = value,
+				Text = `{card.Text} · {targetTitle(card.Target)}`,
+			})
+		end
+	end
+	-- 10/12/2026 (pedido do usuário): o que vale para o time todo fica só em "Geral"; cada posição mostra só as dela
+	local totals: { BagGroup } = {}
+	local groups = { { Id = "Team", Title = "🌐 Geral" } }
+	for _, role in DungeonConfig.Roles do
+		table.insert(groups, { Id = role.Id, Title = targetTitle(role.Id) })
+	end
+	for _, role in groups do
+		local entries = {}
+		for _, card in DungeonConfig.Cards do
+			local total = cards[card.Id] or 0
+			local mine = card.Target == role.Id
+			if total > 0 and mine and (card.Kind == "Stat" or card.Kind == "Effect") then
+				table.insert(entries, {
+					Stat = if card.Kind == "Stat" then card.Stat else nil,
+					Effect = card.Effect,
+					Field = card.Field,
+					Value = total,
+					Text = card.Text,
+					Flag = card.Flag,
+					Count = card.Count,
+				})
+			end
+		end
+		if #entries > 0 then
+			table.insert(totals, { Title = role.Title, Lines = sumLines(entries) })
+		end
+	end
+	if #run > 0 then
+		table.insert(totals, { Title = targetTitle("Run"), Lines = run })
+	end
+	return { List = list, Totals = totals }
+end
+
+-- Mochila dos inimigos: as bênçãos da sala (soma de cada uma) e o total que cada inimigo recebe
+function DungeonRules.blessingBag(room: number, seed: number): Bag
+	local list: { BagLine } = {}
+	local entries = {}
+	for _, item in DungeonRules.blessings(room, seed) do
+		local blessing = item.Blessing
+		table.insert(list, {
+			Emoji = blessing.Emoji,
+			Name = blessing.Name,
+			Value = if blessing.Flat then "" else `+{percent(item.Value)}`,
+			Text = blessing.Text,
+			Count = item.Count,
+		})
+		table.insert(entries, {
+			Stat = blessing.Stat,
+			Effect = blessing.Effect or blessing.Id,
+			Field = blessing.Field,
+			Value = item.Value,
+			Text = blessing.Text,
+			Flag = blessing.Flat,
+		})
+	end
+	local totals: { BagGroup } = {}
+	if #entries > 0 then
+		table.insert(totals, { Title = "Cada inimigo", Lines = sumLines(entries) })
+	end
+	return { List = list, Totals = totals }
+end
+
+return DungeonRules
+]=]
 SOURCES["src/shared/Events/ArenaBattleLayout.luau"] = [=[
 --[[
 	ArenaBattleLayout — os lugares do evento Arena no piso do Coliseu (iguais no servidor e no cliente; números em
@@ -13343,6 +15749,9 @@ export type PlayerData = {
 		Pending: { [string]: number },
 		TitleUntil: number,
 	},
+	Dungeon: { Formation: { string }, Difficulty: number, Best: { [string]: number } }, -- Portal da Masmorra (09/12/2026)
+	DungeonKeys: { Count: number, At: number }, -- chaves do baú da masmorra (10/12/2026)
+	DungeonShards: number, -- estilhaços verdes, moeda da loja do portal (10/12/2026)
 	VaultBonus: number, -- limite do Cofre a mais, para sempre (Chefão da Torre)
 	Settings: { [string]: number }, -- Configurações do jogador (SettingsConfig.Options: id → valor de 0 a 1)
 	ShopPurchases: { Rotation: number, Bought: { [string]: number } }, -- Máquina de Vendas: compras da rodada atual
@@ -13374,7 +15783,10 @@ export type PlayerData = {
 	FishBest: { [string]: number }, -- maior tamanho já pescado de cada peixe (Index; o rebirth não zera)
 	ChestLog: { [string]: number }, -- baús abertos na vida (id → quantos; aba Baús do Index, 02/12/2026)
 	NextEggStacks: { [string]: number }, -- itens do próximo ovo usados (id → quantos; Server/Data/ItemStacks)
-	FishingBaits: { [string]: number }, -- iscas da pesca usadas (id → quantas) -- quantos de cada peixe já pescou na vida (o "NOVO!" do cartão da pesca)
+	FishingBaits: { [string]: number }, -- iscas usadas do jeito antigo (voltam para os Items ao entrar; BaitService)
+	FishWheel: { Spins: number, CycleAt: number, Online: number }, -- Roleta da Lapa (09/12/2026)
+	FishShopMet: boolean, -- já falou com o Anafaldo (09/12/2026)
+	ActiveBaits: { [string]: boolean }, -- iscas da pesca ativas (09/12/2026; BaitService) -- quantos de cada peixe já pescou na vida (o "NOVO!" do cartão da pesca)
 	NextEggTalentBoosts: { [string]: number }, -- id do item (Tônico/Elixir) → fração; somam, um de cada (14/11/2026)
 	NextEggTalentBoost: number, -- Tônico/Elixir do Talento: fração do teto somada ao talento do próximo ovo (13/11/2026)
 	Vault: number, -- moedas esperando no Cofre do terreno
@@ -14193,6 +16605,25 @@ return function(requireGame: (string) -> any, clock: any?)
 			MaxLevel = BrainrotConfig.MaxLevel,
 			MaxStars = BrainrotConfig.MaxStars,
 			MaxTalent = BrainrotConfig.MaxTalent,
+			-- Portal da Masmorra (11/12/2026): dificuldades e posições da formação
+			Dungeon = (function()
+				local DungeonConfig = requireGame("shared/Config/DungeonConfig")
+				local DungeonRules = requireGame("shared/Dungeon/DungeonRules")
+				local difficulties, roles = {}, {}
+				for index, entry in DungeonConfig.Difficulties do
+					table.insert(difficulties, {
+						Index = index,
+						Id = entry.Id,
+						Name = entry.Name,
+						Color = hex(entry.Color),
+						Recommended = DungeonRules.recommended(index),
+					})
+				end
+				for _, role in DungeonConfig.Roles do
+					table.insert(roles, { Id = role.Id, Name = role.Name, Emoji = role.Emoji, Color = hex(role.Color) })
+				end
+				return { Difficulties = difficulties, Roles = roles, Fights = 2500, BossEvery = DungeonConfig.Boss.Every }
+			end)(),
 			Pinata = (function()
 				local config = requireGame("shared/Config/EventConfig").Events.Pinata
 				return { Duration = config.Duration, Reduction = config.DamageReduction or 0, Goal = config.GoalDamage }
@@ -14801,11 +17232,489 @@ return function(requireGame: (string) -> any, clock: any?)
 		}
 	end
 
+	---------------------------------------------------------------- Portal da Masmorra
+
+	-- Descidas da masmorra como o DungeonService (11/12/2026, pedido do usuário): sempre Fights lutas no total (2500),
+	-- descida atrás de descida; formação 1 = Tanque, 2 = Lutador, 3 = Assassino; Vida passa de sala em sala, quem cai
+	-- fica caído, vitória cura a cura por sala; depois de cada Guardião as cartas do jogo (DungeonRules.rollOffer) e o
+	-- simulador escolhe UMA AO ACASO (para medir todas). Sem subir de nível no meio.
+	-- Win rate da carta = lutas vencidas tendo ela / lutas tendo ela; "vs sem ela" compara com as lutas SEM ela na
+	-- MESMA sala (sala funda é mais difícil: sem isso carta pega tarde pareceria pior).
+	-- Session (site): cada chamada luta até Step lutas e guarda o resto aqui; a última devolve o relatório
+	local dungeonSessions: { [string]: any } = {}
+	local DUNGEON_MIN_COMPARED = 40 -- lutas comparáveis para a carta entrar no ranking
+
+	local function dungeonCardInfo(key: string)
+		local DungeonConfig = requireGame("shared/Config/DungeonConfig")
+		if key == "SecondChance" then
+			return { Id = key, Name = "Segunda chance", Emoji = "👼", Target = "Run", Text = "O próximo que cair levanta" }
+		end
+		local card = DungeonConfig.card(key)
+		if not card then
+			return { Id = key, Name = key, Emoji = "❔", Target = "Run", Text = "" }
+		end
+		return { Id = key, Name = card.Name, Emoji = card.Emoji, Target = card.Target, Text = card.Text }
+	end
+
+	local function newDungeon(input: any)
+		local DungeonConfig = requireGame("shared/Config/DungeonConfig")
+		local difficulty =
+			math.clamp(math.floor(tonumber(input.Difficulty) or 1), 1, #DungeonConfig.Difficulties)
+		local bonuses = ownerBonuses(input.Skills ~= false)
+		local members = {}
+		for key, entry in (input.Teams and input.Teams.A) or {} do
+			local slot = tonumber(key)
+			if slot and slot >= 1 and slot <= #DungeonConfig.Roles and entry and entry.Species then
+				if SpeciesConfig.get(entry.Species) then
+					local spec = specOf(entry)
+					spec.Size = (brainrotOf(entry) :: any).Size
+					spec.Stats = {
+						Hp = math.floor(spec.Stats.Hp * (1 + bonuses.Hp) + 0.5),
+						Atk = math.floor(spec.Stats.Atk * (1 + bonuses.Atk) + 0.5),
+						Spd = math.floor(spec.Stats.Spd * (1 + bonuses.Spd) + 0.5),
+					}
+					table.insert(members, {
+						Slot = slot,
+						Role = DungeonConfig.Roles[slot].Id,
+						Spec = spec,
+						Power = BrainrotStats.powerOf(spec.Stats),
+						Row = {
+							Slot = slot,
+							Role = DungeonConfig.Roles[slot].Id,
+							Species = spec.Species,
+							Stars = spec.Stars,
+							Mutation = spec.Mutation,
+							MaxHp = spec.Stats.Hp,
+							Atk = spec.Stats.Atk,
+							Spd = spec.Stats.Spd,
+							Fights = 0,
+							Dealt = 0,
+							Taken = 0,
+							Healed = 0,
+							Falls = 0,
+						},
+					})
+				end
+			end
+		end
+		table.sort(members, function(a, b)
+			return a.Slot < b.Slot
+		end)
+		if #members == 0 then
+			return nil, "Ponha pelo menos um brainrot na formação."
+		end
+		return {
+			Difficulty = difficulty,
+			Bonuses = bonuses,
+			Members = members,
+			Total = math.clamp(math.floor(tonumber(input.Fights) or 2500), 1, 5000),
+			Seed = math.floor(tonumber(input.Seed) or 0),
+			Rng = clock.Random.new(math.floor(tonumber(input.Seed) or 0) + 4242),
+			Done = 0,
+			Wins = 0,
+			Descent = nil,
+			Descents = 0,
+			Deaths = {}, -- sala onde caiu → quantas descidas
+			DepthSum = 0,
+			Best = 0,
+			Guardians = 0,
+			RoomStats = {}, -- sala → { N, W }
+			Cards = {}, -- chave → { Picks, N, W, Rarities = {}, Rooms = { sala → { N, W } } }
+			Enemies = {}, -- espécie(+G) → linha
+		}
+	end
+
+	local function dungeonStep(state: any, budget: number)
+		local DungeonConfig = requireGame("shared/Config/DungeonConfig")
+		local DungeonRules = requireGame("shared/Dungeon/DungeonRules")
+		local BattleEngine = requireGame("server/Combat/BattleEngine")
+		local difficulty = state.Difficulty
+		local fought = 0
+		while fought < budget and state.Done < state.Total do
+			local descent = state.Descent
+			if not descent then
+				state.Descents += 1
+				descent = {
+					Room = 1,
+					Hp = {}, -- índice do membro → fração (nil = cheia; 0 = caiu)
+					Cards = {},
+					Held = {}, -- chaves das cartas pegas nesta descida
+					Seed = state.Seed + state.Descents * 104729 + 17,
+				}
+				state.Descent = descent
+			end
+			local room = descent.Room
+
+			-- Seu time: quem está de pé, com as cartas (como o DungeonService.fightRoom)
+			local specs, index = {}, {}
+			for i, member in state.Members do
+				if descent.Hp[i] ~= 0 then
+					local spec = table.clone(member.Spec)
+					local mult, effects = DungeonRules.unitBonuses(descent.Cards, member.Role)
+					spec.Stats = {
+						Hp = math.max(1, math.floor(member.Spec.Stats.Hp * mult.Hp + 0.5)),
+						Atk = math.max(1, math.floor(member.Spec.Stats.Atk * mult.Atk + 0.5)),
+						Spd = math.max(1, math.floor(member.Spec.Stats.Spd * mult.Spd + 0.5)),
+					}
+					local extras = {}
+					for _, effect in state.Bonuses.Extras do
+						table.insert(extras, table.clone(effect))
+					end
+					for _, effect in effects do
+						table.insert(extras, effect)
+					end
+					local guardian = descent.Cards.Guardian or 0
+					if guardian > 0 then
+						table.insert(extras, {
+							Type = "Revive",
+							Percent = DungeonConfig.RevivePercent,
+							Pool = "Guardian",
+							PoolUses = guardian,
+							Name = "Segunda chance",
+							Silent = true,
+						})
+					end
+					spec.ExtraEffects = extras
+					local share = descent.Hp[i]
+					if share then
+						spec.StartHp = math.max(1, math.floor(share * spec.Stats.Hp + 0.5))
+					end
+					spec.Role = member.Role
+					table.insert(specs, spec)
+					table.insert(index, i)
+				end
+			end
+
+			local enemies = DungeonRules.enemies(difficulty, room, descent.Seed)
+			local foes = {}
+			for _, enemy in enemies do
+				local b = enemy.Brainrot
+				table.insert(foes, {
+					Species = b.Species,
+					Passive = b.Passive,
+					Level = b.Level,
+					Stars = b.Stars,
+					Mutation = b.Mutation,
+					Stats = enemy.Stats,
+					SpdTalent = b.Talents.Spd,
+					ArtifactEffects = ArtifactConfig.effectsOf(b),
+					Artifacts = ArtifactConfig.equipped(b),
+					ExtraEffects = enemy.ExtraEffects,
+					BossName = enemy.BossName,
+					Scale = enemy.Scale,
+					Size = enemy.Size,
+				})
+			end
+			local options: { [string]: any } =
+				{ Mode = "Dungeon", Floor = room, Seed = descent.Seed + room * 7 + state.Done }
+			if (descent.Cards.Scarecrow or 0) > 0 then
+				local dummy = DungeonConfig.Scarecrow
+				local stats = dummy.Stats[difficulty] or dummy.Stats[#dummy.Stats]
+				options.Dummy = {
+					Species = dummy.Species,
+					Passive = "",
+					Level = 1,
+					Stars = 0,
+					Stats = { Hp = stats.Hp, Atk = 0, Spd = 0 },
+					SpdTalent = 0,
+					Scale = dummy.Scale,
+					Shield = stats.Shield,
+				}
+			end
+			local script = BattleEngine.run(specs, foes, options)
+			local won = script.Result.Winner == "A"
+			if won then
+				-- Morreram juntos = derrota (igual ao jogo)
+				local anyAlive = false
+				for slot = 1, #specs do
+					anyAlive = anyAlive or (script.Result.FinalHp[`A{slot}`] or 0) > 0
+				end
+				won = anyAlive
+			end
+			fought += 1
+			state.Done += 1
+			if won then
+				state.Wins += 1
+			end
+
+			-- Contas: sala, cartas que tinha, dano de cada um
+			local roomRow = state.RoomStats[room]
+			if not roomRow then
+				roomRow = { N = 0, W = 0 }
+				state.RoomStats[room] = roomRow
+			end
+			roomRow.N += 1
+			roomRow.W += if won then 1 else 0
+			for key in descent.Held do
+				local cardRow = state.Cards[key]
+				cardRow.N += 1
+				cardRow.W += if won then 1 else 0
+				local at = cardRow.Rooms[room]
+				if not at then
+					at = { N = 0, W = 0 }
+					cardRow.Rooms[room] = at
+				end
+				at.N += 1
+				at.W += if won then 1 else 0
+			end
+			local tally = BattleDamage.tally(script)
+			for slot, i in index do
+				local row = state.Members[i].Row
+				local key = `A{slot}`
+				row.Fights += 1
+				row.Dealt += tally.Dealt[key] or 0
+				row.Taken += tally.Taken[key] or 0
+				row.Healed += tally.Healed[key] or 0
+			end
+			local boss = DungeonConfig.isBossRoom(room)
+			for slot, foe in foes do
+				local key = if boss then `{foe.Species}#G` else foe.Species
+				local row = state.Enemies[key]
+				if not row then
+					local species = SpeciesConfig.get(foe.Species)
+					row = {
+						Species = foe.Species,
+						Name = species and species.Name or foe.Species,
+						Rarity = species and species.Rarity or "",
+						Guardian = boss,
+						Fights = 0,
+						Dealt = 0,
+						Best = 0,
+					}
+					state.Enemies[key] = row
+				end
+				local dealt = tally.Dealt[`B{slot}`] or 0
+				row.Fights += 1
+				row.Dealt += dealt
+				row.Best = math.max(row.Best, dealt)
+			end
+
+			-- Segunda chance gasta nesta luta
+			local used = 0
+			for _, event in script.Events do
+				if event.T == "Revive" and event.Pool == "Guardian" and string.sub(event.U, 1, 1) == "A" then
+					used += 1
+				end
+			end
+			if used > 0 then
+				descent.Cards.Guardian = math.max(0, (descent.Cards.Guardian or 0) - used)
+			end
+
+			-- Vida depois da luta
+			local heal = DungeonRules.healPerRoom(descent.Cards)
+			for slot, i in index do
+				local hp = script.Result.FinalHp[`A{slot}`] or 0
+				local share = if hp > 0 then math.clamp(hp / math.max(1, specs[slot].Stats.Hp), 0, 1) else 0
+				if won and share > 0 then
+					share = math.min(1, share + heal)
+				end
+				if share <= 0 then
+					share = 0
+					state.Members[i].Row.Falls += 1
+				end
+				descent.Hp[i] = share
+			end
+
+			if not won then
+				state.Deaths[room] = (state.Deaths[room] or 0) + 1
+				state.DepthSum += room
+				state.Best = math.max(state.Best, room)
+				state.Descent = nil
+			else
+				descent.Room = room + 1
+				state.Best = math.max(state.Best, room + 1)
+				if boss then
+					state.Guardians += 1
+					-- Cartas do jogo e uma escolhida ao acaso
+					local alive, fallen, fallenPower = {}, nil, -1
+					for i, member in state.Members do
+						if descent.Hp[i] == 0 then
+							if member.Power > fallenPower then
+								fallen, fallenPower = i, member.Power
+							end
+						else
+							alive[member.Role] = true
+						end
+					end
+					local rng = state.Rng
+					local offer = DungeonRules.rollOffer(
+						clock.Random.new(descent.Seed + room * 104729),
+						{ Cards = descent.Cards, RoleAlive = alive, Fallen = fallen and tostring(fallen) or nil }
+					)
+					if #offer > 0 then
+						local entry = offer[rng:NextInteger(1, #offer)]
+						local card = DungeonConfig.card(entry.Id)
+						local key = entry.Id
+						if card then
+							local value = card.Values[entry.Rarity] or 0
+							if card.Kind == "Revive" then
+								local target = entry.Revive and tonumber(entry.Revive)
+								if target and descent.Hp[target] == 0 then
+									descent.Hp[target] = DungeonConfig.RevivePercent
+								else
+									key = "SecondChance"
+									descent.Cards.Guardian = (descent.Cards.Guardian or 0) + 1
+								end
+							elseif card.Kind == "FullHeal" then
+								for i in state.Members do
+									if descent.Hp[i] ~= 0 then
+										descent.Hp[i] = math.min(1, (descent.Hp[i] or 1) + value)
+									end
+								end
+							else
+								local total = (descent.Cards[card.Id] or 0) + value
+								descent.Cards[card.Id] = if card.Cap then math.min(card.Cap, total) else total
+							end
+							local cardRow = state.Cards[key]
+							if not cardRow then
+								cardRow = { Picks = 0, N = 0, W = 0, Rarities = {}, Rooms = {} }
+								state.Cards[key] = cardRow
+							end
+							cardRow.Picks += 1
+							cardRow.Rarities[entry.Rarity] = (cardRow.Rarities[entry.Rarity] or 0) + 1
+							descent.Held[key] = true
+						end
+					end
+				end
+			end
+		end
+	end
+
+	local function dungeonReport(state: any)
+		local DungeonConfig = requireGame("shared/Config/DungeonConfig")
+		local done = math.max(1, state.Done)
+		local finished = state.Descents - (if state.Descent then 1 else 0)
+		local cards = {}
+		for key, row in state.Cards do
+			-- Comparação na mesma sala: win rate dela − win rate de quem NÃO tinha ela naquela sala
+			local weight, delta, withoutSum, withSum = 0, 0, 0, 0
+			for room, at in row.Rooms do
+				local all = state.RoomStats[room]
+				local without = all.N - at.N
+				if without > 0 then
+					local rateWithout = (all.W - at.W) / without
+					delta += at.N * (at.W / at.N - rateWithout)
+					withoutSum += at.N * rateWithout
+					withSum += at.W
+					weight += at.N
+				end
+			end
+			local info = dungeonCardInfo(key)
+			info.Picks = row.Picks
+			info.Fights = row.N
+			info.Wins = row.W
+			info.WinRate = if row.N > 0 then row.W / row.N else 0
+			info.Delta = if weight > 0 then delta / weight else nil
+			-- Nas salas que deu para comparar: win rate com ela e o de quem não tinha
+			info.With = if weight > 0 then withSum / weight else nil
+			info.Without = if weight > 0 then withoutSum / weight else nil
+			info.Compared = weight
+			info.Rarities = row.Rarities
+			info.Enough = weight >= DUNGEON_MIN_COMPARED
+			table.insert(cards, info)
+		end
+		-- Ranking: as com lutas o bastante para comparar, pela diferença na mesma sala; depois as com poucas lutas
+		table.sort(cards, function(a, b)
+			if a.Enough ~= b.Enough then
+				return a.Enough
+			end
+			if a.Enough then
+				return (a.Delta or 0) > (b.Delta or 0)
+			end
+			return a.Fights > b.Fights
+		end)
+		local enemies = {}
+		for _, row in state.Enemies do
+			row.Avg = math.floor(row.Dealt / math.max(1, row.Fights) + 0.5)
+			row.Dealt = math.floor(row.Dealt + 0.5)
+			row.Best = math.floor(row.Best + 0.5)
+			table.insert(enemies, row)
+		end
+		table.sort(enemies, function(a, b)
+			return a.Dealt > b.Dealt
+		end)
+		local team = {}
+		for _, member in state.Members do
+			local row = table.clone(member.Row)
+			row.Dealt = math.floor(row.Dealt + 0.5)
+			row.Taken = math.floor(row.Taken + 0.5)
+			row.Healed = math.floor(row.Healed + 0.5)
+			table.insert(team, row)
+		end
+		local deaths = {}
+		for room, count in state.Deaths do
+			table.insert(deaths, { Room = room, Count = count })
+		end
+		table.sort(deaths, function(a, b)
+			return a.Room < b.Room
+		end)
+		local rooms = {}
+		for room, row in state.RoomStats do
+			table.insert(rooms, { Room = room, Fights = row.N, Wins = row.W })
+		end
+		table.sort(rooms, function(a, b)
+			return a.Room < b.Room
+		end)
+		local entry = DungeonConfig.Difficulties[state.Difficulty]
+		return {
+			Mode = "Dungeon",
+			Done = true,
+			Difficulty = state.Difficulty,
+			DifficultyName = entry.Name,
+			Fights = state.Done,
+			Wins = state.Wins,
+			WinRate = state.Wins / done,
+			Descents = finished,
+			Unfinished = state.Descent and state.Descent.Room or nil, -- a última descida ainda de pé quando as lutas acabaram
+			AvgDepth = if finished > 0 then state.DepthSum / finished else nil,
+			Best = state.Best,
+			Guardians = state.Guardians,
+			Deaths = deaths,
+			Rooms = rooms,
+			Cards = cards,
+			Enemies = enemies,
+			Team = team,
+		}
+	end
+
+	local function runDungeon(input: any)
+		assert(clock, "relógio de mentira faltando (runtime.clock)")
+		local session = if type(input.Session) == "string" then input.Session else nil
+		local state = session and dungeonSessions[session]
+		if not state then
+			local made, problem = newDungeon(input)
+			if not made then
+				return { Error = problem }
+			end
+			state = made
+			if session then
+				dungeonSessions[session] = state
+			end
+		end
+		local step = if session then math.clamp(math.floor(tonumber(input.Step) or 100), 1, 5000) else state.Total
+		local ok, err = pcall(dungeonStep, state, step)
+		if not ok then
+			if session then
+				dungeonSessions[session] = nil
+			end
+			return { Error = tostring(err) }
+		end
+		if state.Done < state.Total then
+			return { Mode = "Dungeon", Done = false, Fights = state.Done, Total = state.Total }
+		end
+		if session then
+			dungeonSessions[session] = nil
+		end
+		return dungeonReport(state)
+	end
+
 	local function run(input: any)
 		if input.Mode == "Pinata" then
 			return runPinata(input)
 		elseif input.Mode == "Tower" then
 			return runTower(input)
+		elseif input.Mode == "Dungeon" then
+			return runDungeon(input)
 		end
 		return runFights(input)
 	end
