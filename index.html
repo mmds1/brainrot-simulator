@@ -215,7 +215,7 @@ tr.few td { color: var(--muted); }
   <section class="result" id="result"></section>
   <p class="note" id="pinataNote" style="display:none">Piñata: a briga do Coliseu em tempo real (as habilidades do jogo, BrawlSkills), contra o burro parado. Os brainrots já começam colados nele; no jogo eles andam um pouco antes do 1º golpe. Sem árvore de skills.</p>
   <p class="note" id="towerNote" style="display:none">Torre: a subida inteira do Inferno (andares 181–210) com o motor de verdade da Torre. A Vida passa de um andar para o outro, quem cai fica fora, cada vitória cura 15% (50% depois do mini chefe). Inimigos iguais aos do jogo para esse número de rebirths. Sem subir de nível no meio. Com mais de 1 subida, o andar a andar e os gráficos são da 1ª.</p>
-  <p class="note" id="dungeonNote" style="display:none">Masmorra: sempre 5.000 lutas, descida atrás de descida, com o motor de verdade da masmorra (inimigos, Guardiões, bênçãos e cartas do jogo). Formação: 1 = Tanque, 2 = Lutador, 3 = Assassino. A Vida passa de sala em sala, quem cai fica caído e cada vitória cura 15% + as cartas de cura. Depois de cada Guardião o simulador pega UMA das cartas oferecidas ao acaso, para medir todas. Sem subir de nível no meio.</p>
+  <p class="note" id="dungeonNote" style="display:none">Masmorra: sempre 5.000 lutas, descida atrás de descida, com o motor de verdade da masmorra (inimigos, Guardiões, bênçãos e cartas do jogo). Formação: 1 = Tanque, 2 = Lutador, 3 = Assassino. A Vida passa de sala em sala, quem cai fica caído e cada vitória cura 15% + as cartas de cura. Depois de cada Guardião o simulador escolhe como um jogador: maior raridade primeiro; Fonte sagrada só com a Vida média do time em 80% ou menos; Mãos pesadas junto com Vida do time/Tanque; Golpe certeiro só com crítico já pego; aumento de stat antes do Mártir explosivo e, na mesma raridade, Ataque > Velocidade > Vida. Sem subir de nível no meio.</p>
   <p class="note" id="fightNote">Sem árvore de skills dos donos. Cada luta usa uma semente diferente; o sorteio não é o mesmo do Roblox, então a mesma semente não repete a luta do jogo.</p>
 </main>
 <script type="module">
@@ -821,7 +821,7 @@ function showPinata(box, res) {
 document.getElementById("go").onclick = run;
 document.getElementById("swap").onclick = () => { const a = state.A; state.A = state.B; state.B = a; renderTeam("A"); renderTeam("B"); save(); };
 
-const ENGINE_VERSION = "1797006669"; // build_site troca pela hora do build
+const ENGINE_VERSION = "1797011123"; // build_site troca pela hora do build
 const USE_API = false; // server.py troca para true (lá a luta roda no Lune)
 let engine = null;
 async function boot() {

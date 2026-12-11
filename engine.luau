@@ -9108,8 +9108,12 @@ DungeonConfig.Boss = {
 	-- cura os aliados e não pode ficar na frente)
 	BackLine = { "GiraffaCeleste" },
 	-- Quantos Guardiões juntos da sala From em diante (10/12/2026, pedido do usuário): dupla na 75, trio na 95 (desde
-	-- 11/12/2026, pedido do usuário; era 65 e 85); cada um com os mesmos multiplicadores do Guardião sozinho
-	Groups = { { From = 75, Count = 2 }, { From = 95, Count = 3 } },
+	-- 11/12/2026, pedido do usuário; era 65 e 85); cada um com os mesmos multiplicadores do Guardião sozinho e, no fim
+	-- de tudo, cada stat × StatScale (11/12/2026, pedido do usuário: Vida e Ataque 30% menores, Velocidade só 10%)
+	Groups = {
+		{ From = 75, Count = 2, StatScale = { Hp = 0.7, Atk = 0.7, Spd = 0.9 } },
+		{ From = 95, Count = 3, StatScale = { Hp = 0.7, Atk = 0.7, Spd = 0.9 } },
+	},
 }
 
 -- Quantos Guardiões na sala de chefe
@@ -9123,16 +9127,28 @@ function DungeonConfig.bossCount(room: number): number
 	return count
 end
 
+-- Multiplicador final de um stat de cada Guardião da sala (1 = sozinho; dupla/trio = o StatScale do grupo)
+function DungeonConfig.bossGroupScale(room: number, stat: string): number
+	local scale = 1
+	for _, group in DungeonConfig.Boss.Groups do
+		if room >= group.From then
+			local scales = (group :: any).StatScale
+			scale = if scales then scales[stat] or 1 else 1
+		end
+	end
+	return scale
+end
+
 -- Inimigos comuns mais fortes lá para a frente (10/12/2026, pedido do usuário): da sala From de cada stat em diante,
--- +Percent nele a cada Every salas, somando. Desde 11/12/2026 (pedido do usuário): Vida e Ataque +4% da sala 35
--- (35 = +4%, 40 = +8%...; era +7% da 30) e Velocidade +1,5% da sala 65 (era +3% da 30). O Guardião não usa (tem o
--- Boss.Late)
+-- +Percent nele a cada Every salas, somando. Desde 11/12/2026 (pedido do usuário): Vida e Ataque +2% da sala 35
+-- (35 = +2%, 40 = +4%...; era +7% da 30, depois +4%) e Velocidade +1,25% da sala 65 (era +3% da 30, depois +1,5%).
+-- O Guardião não usa (tem o Boss.Late)
 DungeonConfig.EnemyLate = {
 	Every = 5,
 	Stats = {
-		Hp = { From = 35, Percent = 0.04 },
-		Atk = { From = 35, Percent = 0.04 },
-		Spd = { From = 65, Percent = 0.015 },
+		Hp = { From = 35, Percent = 0.02 },
+		Atk = { From = 35, Percent = 0.02 },
+		Spd = { From = 65, Percent = 0.0125 },
 	},
 }
 
@@ -9845,8 +9861,9 @@ DungeonConfig.Cards = {
 	},
 
 	-- Com alguém caído, ReviveChance das cartas Raras (ReviveRarity) = Renascer (levanta o caído); sem ninguém caído é
-	-- uma lendária qualquer, a "Segunda chance": o próximo que cair nesta masmorra levanta com RevivePercent da Vida
-	-- (até SecondChanceMax guardadas)
+	-- uma Rara qualquer, a "Segunda chance": o próximo que cair nesta masmorra levanta com RevivePercent da Vida
+	-- (até SecondChanceMax guardadas). Carta toda Rara desde 11/12/2026 (pedido do usuário; só a Ressurreição dos
+	-- inimigos é Lendária)
 	{
 		Id = "Revive",
 		Name = "Renascer",
@@ -9854,7 +9871,7 @@ DungeonConfig.Cards = {
 		Target = "Run",
 		Kind = "Revive",
 		Text = "Revive um aliado caído",
-		Values = { Legendary = 1 },
+		Values = { Rare = 1 },
 	},
 	-- Só lendária (11/12/2026, pedido do usuário): o Espantalho (DungeonConfig.Scarecrow) fica na frente do Tanque em
 	-- todas as lutas seguintes desta masmorra. Nasce novo a cada luta, nunca joga e não ganha nada das outras cartas
@@ -14839,11 +14856,13 @@ function DungeonRules.enemies(difficulty: number, room: number, seed: number): {
 	local bossMult = { Hp = 1, Atk = 1, Spd = 1 }
 	if boss then
 		local late = DungeonConfig.bossLateBonus(room)
+		-- Dupla/trio: no fim, cada stat × o StatScale do grupo (11/12/2026, pedido do usuário)
 		for _, stat in STATS do
 			local grow = if table.find(DungeonConfig.Boss.Late.Stats, stat) then late else 0
 			local per = (DungeonConfig.Boss.StatPerGuardian :: any)[stat] or 0
 			local guardians = math.max(1, math.floor(room / DungeonConfig.Boss.Every))
 			bossMult[stat] = (1 + grow) * (DungeonConfig.Boss.StatMultiplier[stat] + per * (guardians - 1))
+				* DungeonConfig.bossGroupScale(room, stat)
 		end
 	else
 		for _, stat in STATS do
@@ -14990,7 +15009,7 @@ local function available(card: any, rarity: string, state: OfferState): boolean
 		return false
 	end
 	if card.Kind == "Revive" then
-		-- com alguém caído o Renascer vem pelo ReviveChance; sem ninguém, a Segunda chance é uma lendária qualquer, até
+		-- com alguém caído o Renascer vem pelo ReviveChance; sem ninguém, a Segunda chance é uma Rara qualquer, até
 		-- SecondChanceMax guardadas (11/12/2026)
 		return state.Fallen == nil and (state.Cards.Guardian or 0) < DungeonConfig.SecondChanceMax
 	end
@@ -17362,6 +17381,59 @@ return function(requireGame: (string) -> any, clock: any?)
 		}
 	end
 
+	-- Escolha da carta como um jogador faria (11/12/2026, pedido do usuário), em vez de ao acaso:
+	-- 1) maior raridade primeiro (a raridade pesa mais que tudo abaixo);
+	-- 2) Fonte sagrada nunca com a Vida média do time acima de 80% (caído conta 0);
+	-- 3) Mãos pesadas combina com Vida (do time ou do Tanque) e vice-versa; Golpe certeiro só vale com crítico já pego;
+	-- 4) aumento de stat antes do Mártir explosivo; entre stats da mesma raridade, Ataque > Velocidade > Vida.
+	local RARITY_SCORE = { Common = 100, Rare = 200, Legendary = 300 }
+	local STAT_SCORE = { Atk = 30, Spd = 20, Hp = 10 }
+	local function chooseCard(offer: { any }, descent: any, state: any, rng: any): any
+		local DungeonConfig = requireGame("shared/Config/DungeonConfig")
+		local cards = descent.Cards
+		local hpSum = 0
+		for i in state.Members do
+			hpSum += descent.Hp[i] or 1
+		end
+		local hpAverage = hpSum / math.max(1, #state.Members)
+		local hasCrit = (cards.TeamCrit or 0) > 0 or (cards.AssassinCrit or 0) > 0
+		local hasHeavy = (cards.TankHeavyHands or 0) > 0
+		local hasHp = (cards.TeamHp or 0) > 0 or (cards.TankHp or 0) > 0
+		local best, bestScore = nil, -math.huge
+		for _, entry in offer do
+			local card = DungeonConfig.card(entry.Id)
+			local score = RARITY_SCORE[entry.Rarity] or 0
+			if card then
+				if card.Kind == "FullHeal" and hpAverage > 0.8 then
+					score -= 1000
+				end
+				if card.Kind == "Stat" then
+					score += 20 + (STAT_SCORE[card.Stat] or 0)
+				end
+				if card.Id == "DeathBurst" then
+					score -= 40
+				end
+				if card.Kind == "Revive" and entry.Revive then
+					score += 60 -- levantar um caído vale mais que um bônus da mesma raridade
+				end
+				if card.Id == "TankHeavyHands" and hasHp then
+					score += 50
+				end
+				if (card.Id == "TeamHp" or card.Id == "TankHp") and hasHeavy then
+					score += 50
+				end
+				if card.Id == "TeamCritDamage" then
+					score += if hasCrit then 50 else -60
+				end
+			end
+			score += rng:NextNumber() -- empate = ao acaso
+			if score > bestScore then
+				best, bestScore = entry, score
+			end
+		end
+		return best
+	end
+
 	local function dungeonStep(state: any, budget: number)
 		local DungeonConfig = requireGame("shared/Config/DungeonConfig")
 		local DungeonRules = requireGame("shared/Dungeon/DungeonRules")
@@ -17552,7 +17624,7 @@ return function(requireGame: (string) -> any, clock: any?)
 				state.Best = math.max(state.Best, room + 1)
 				if boss then
 					state.Guardians += 1
-					-- Cartas do jogo e uma escolhida ao acaso
+					-- Cartas do jogo e a escolhida pelo chooseCard (como um jogador)
 					local alive, fallen, fallenPower = {}, nil, -1
 					for i, member in state.Members do
 						if descent.Hp[i] == 0 then
@@ -17569,7 +17641,7 @@ return function(requireGame: (string) -> any, clock: any?)
 						{ Cards = descent.Cards, RoleAlive = alive, Fallen = fallen and tostring(fallen) or nil }
 					)
 					if #offer > 0 then
-						local entry = offer[rng:NextInteger(1, #offer)]
+						local entry = chooseCard(offer, descent, state, rng)
 						local card = DungeonConfig.card(entry.Id)
 						local key = entry.Id
 						if card then
