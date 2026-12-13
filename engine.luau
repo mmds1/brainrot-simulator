@@ -854,16 +854,29 @@ local function intervalOf(unit: Unit): number
 	return unit.ActionTime / speedOf(unit)
 end
 
+-- Teto de dano de uma vez (HitCap, carta Inabalável da Masmorra): nenhum dano, de QUALQUER fonte (golpe, explosão,
+-- espalhado, bolha, espinhos, queimadura, veneno), tira mais que Percent da Vida máxima de quem leva (12/12/2026,
+-- pedido do usuário: "tudo tem que limitar"; antes só o golpe do rollDamage). O menor teto vale. Quem mostra o número
+-- passa o dano por aqui antes do hurt
+local function capHit(unit: Unit, amount: number): number
+	for _, effect in effects(unit, "HitCap") do
+		amount = math.min(amount, math.max(1, round((effect.Percent or 1) * unit.MaxHp)))
+	end
+	return amount
+end
+
 -- Dano direto (queimadura, espinhos, golpe). Escudo (07/11/2026, pedido do usuário): com qualquer escudo, o golpe
 -- inteiro bate só no escudo (tira até o escudo todo e o que sobra se perde); a Vida só cai no golpe seguinte.
 -- Retorna quanto do golpe o escudo segurou.
 -- pierce = penetração de escudo de quem bateu (Chamas de Goes, 15/11/2026): do que passa do escudo, esta fração chega
 -- na Vida (1001 de dano em 1 de escudo com 50% = 500 na Vida)
-local function hurt(unit: Unit, amount: number, pierce: number?): number
-	-- Bolha na Arena (26/11/2026, pedido do usuário): soma TODO o dano que ele leva dentro dela (estoura no fim do tempo)
+-- pure = o mesmo golpe sem a redução de dano de quem leva (só para a bolha da Arena; nil = amount)
+local function hurt(unit: Unit, amount: number, pierce: number?, pure: number?): number
+	-- Bolha na Arena (26/11/2026, pedido do usuário): soma TODO o dano que ele leva dentro dela (estoura no fim do tempo).
+	-- 11/12/2026 (pedido do usuário): golpe conta SEM a redução de dano dele (pure), como o estouro por turnos
 	local bubble = (unit :: any).Bubble
 	if bubble and bubble.Until and amount > 0 then
-		bubble.Taken += amount
+		bubble.Taken += math.max(amount, pure or 0)
 	end
 	if unit.Shield > 0 then
 		-- Maior escudo que já teve (Quebra-escudo do Tung, ShieldBreak): o escudo só cai aqui, então o pico é o valor antes
@@ -1004,6 +1017,9 @@ local function onHurt(state: State, unit: Unit)
 	end
 end
 
+-- Casca de Coco: sai do coco (definida perto do playTurn; aqui antes porque quem revive dentro dele sai)
+local shellLeave: (State, Unit, Unit?) -> ()
+
 -- Quem chegou a 0 de Vida: volta (Sete Vidas) ou cai
 local function checkDown(state: State, unit: Unit, killer: Unit?)
 	if not unit.Alive or unit.Hp > 0 then
@@ -1030,6 +1046,39 @@ local function checkDown(state: State, unit: Unit, killer: Unit?)
 	-- não por brainrot; o evento leva o Pool para o servidor descontar as cargas usadas.
 	-- Vários efeitos de reviver (10/12/2026, pedido do usuário: Trippi Troppi + bênção Ressurreição = levanta duas
 	-- vezes): cada um tem os próprios usos; vale o primeiro que ainda tem
+	-- Mártir explosivo (DeathBurst): explode em TODA queda, também nas que ele levanta de novo (12/12/2026,
+	-- pedido do usuário; antes só na queda final). Devolve se acertou alguém
+	local burstHit: { Unit } = {}
+	local function burstNow(): boolean
+		local burstShare = 0
+		for _, effect in effects(unit, "DeathBurst") do
+			burstShare += effect.Percent or 0
+		end
+		local hit = false
+		if burstShare > 0 then
+			local full = math.max(1, round(burstShare * unit.MaxHp))
+			for _, foe in areaOf(state, unit) do
+				if foe.Alive and foe.Hp > 0 then
+					local amount = capHit(foe, full)
+					hurt(foe, amount, 1)
+					emit(state, {
+						T = "DeathBlast",
+						U = unit.Key,
+						Target = foe.Key,
+						Dmg = amount,
+						True = true,
+						Hp = foe.Hp,
+						Shield = foe.Shield,
+						Burst = true,
+						First = if not hit then true else nil,
+					})
+					table.insert(burstHit, foe)
+					hit = true
+				end
+			end
+		end
+		return hit
+	end
 	local revive: Effect? = nil
 	local pool, poolKey = nil, nil
 	local used: { [any]: number } = (unit :: any).ReviveUses or {}
@@ -1045,6 +1094,7 @@ local function checkDown(state: State, unit: Unit, killer: Unit?)
 		end
 	end
 	if revive then
+		burstNow()
 		if poolKey then
 			state.pools = state.pools or {}
 			state.pools[poolKey] = (state.pools[poolKey] or 0) + 1
@@ -1053,6 +1103,11 @@ local function checkDown(state: State, unit: Unit, killer: Unit?)
 			(unit :: any).ReviveUses = used
 		end
 		unit.Revives += 1
+		-- Caiu dentro do coco (Burbaloni, 13/12/2026, bug do usuário): sai do coco antes de levantar, com o escudo dele
+		if (unit :: any).Shell then
+			shellLeave(state, unit)
+			unit.Shield = 0
+		end
 		unit.Hp = math.max(1, round((revive.Percent or 0) * unit.MaxHp))
 		unit.Burn = nil
 		if unit.Poison then
@@ -1070,6 +1125,9 @@ local function checkDown(state: State, unit: Unit, killer: Unit?)
 			Passive = (revive :: any).Name or unit.PassiveName,
 			Pool = pool,
 		})
+		for _, foe in burstHit do
+			checkDown(state, foe)
+		end
 		return
 	end
 	unit.Alive = false
@@ -1082,7 +1140,7 @@ local function checkDown(state: State, unit: Unit, killer: Unit?)
 	local blasted = false
 	for _, effect in blasts do
 		if killer and killer.Alive and killer.Hp > 0 then
-			local blast = math.max(1, round((effect.Multiplier or 1) * attackOf(unit)))
+			local blast = capHit(killer, math.max(1, round((effect.Multiplier or 1) * attackOf(unit))))
 			hurt(killer, blast)
 			emit(state, {
 				T = "DeathBlast",
@@ -1098,31 +1156,10 @@ local function checkDown(state: State, unit: Unit, killer: Unit?)
 	end
 	-- Mártir explosivo (DeathBurst, cartas do Portal da Masmorra; 09/12/2026, pedido do usuário): ao cair, explode
 	-- Percent × a Vida máxima dele em TODOS os inimigos de pé, direto (sem esquiva). Um evento "DeathBlast" por alvo
-	-- (Burst = true; First no primeiro: a tela explode nele uma vez só)
-	local burstShare = 0
-	for _, effect in effects(unit, "DeathBurst") do
-		burstShare += effect.Percent or 0
-	end
-	local burstHit: { Unit } = {}
-	if burstShare > 0 then
-		local amount = math.max(1, round(burstShare * unit.MaxHp))
-		for _, foe in areaOf(state, unit) do
-			if foe.Alive and foe.Hp > 0 then
-				hurt(foe, amount)
-				emit(state, {
-					T = "DeathBlast",
-					U = unit.Key,
-					Target = foe.Key,
-					Dmg = amount,
-					Hp = foe.Hp,
-					Shield = foe.Shield,
-					Burst = true,
-					First = if #burstHit == 0 then true else nil,
-				})
-				table.insert(burstHit, foe)
-				blasted = true
-			end
-		end
+	-- (Burst = true; First no primeiro: a tela explode nele uma vez só). 12/12/2026 (pedido do usuário): dano
+	-- verdadeiro, atravessa o escudo também (True no evento: número rosa)
+	if burstNow() then
+		blasted = true
 	end
 	emit(state, { T = "Death", U = unit.Key })
 	if blasted and not state.emptiedFirst then
@@ -1707,9 +1744,7 @@ local function rollDamage(
 	local damage = math.max(1, round(raw))
 	-- Teto de dano por golpe (HitCap, carta Inabalável da Masmorra; 10/12/2026, pedido do usuário): nenhum golpe tira
 	-- mais que Percent da Vida máxima de quem leva, nem crítico nem dano verdadeiro (o menor teto vale)
-	for _, effect in effects(target, "HitCap") do
-		damage = math.min(damage, math.max(1, round((effect.Percent or 1) * target.MaxHp)))
-	end
+	damage = capHit(target, damage)
 	-- Dano a mais só pela penetração de redução (tabela de dano: pedaço "Chamas de Goes"; 15/11/2026, pedido do usuário)
 	local pierced = if guarded > unpierced
 		then math.max(0, math.min(damage, round(raw)) - math.max(1, round(raw * unpierced / guarded)))
@@ -1725,7 +1760,6 @@ end
 -- Casca de Coco: conta um golpe dado ou levado (definida perto do playTurn)
 local shellCount: (State, Unit, boolean?, Unit?) -> ()
 local shellFlush: (State, Unit) -> ()
-local shellLeave: (State, Unit, Unit?) -> ()
 -- Bolha: lança uma bolha agora (definida perto do bubbleFoe); devolve se prendeu/acertou alguém. spent = saiu pelas
 -- cargas cheias (ChargeSpent no evento: as bolinhas de quem lança apagam)
 local castBubble: (State, Unit, any, boolean?) -> boolean
@@ -1745,7 +1779,7 @@ local function splashFrom(state: State, source: Unit, target: Unit, damage: numb
 	if share <= 0 then
 		return
 	end
-	local amount = math.max(1, round(share * damage))
+	local full = math.max(1, round(share * damage))
 	-- Artefatos de quem espalha valem no raio (10/12/2026, pedido do usuário): Chamas de Goes passam a parte delas pelo
 	-- escudo (ShieldPierce) e a Jakalopita tira o Percent da Vida máxima de cada um que o raio pega. Redução de dano já
 	-- não segura o raio (vai direto)
@@ -1758,12 +1792,17 @@ local function splashFrom(state: State, source: Unit, target: Unit, damage: numb
 	local stolen = 0
 	for _, foe in areaOf(state, source) do
 		if foe ~= target and foe.Side ~= source.Side and foe.Alive and foe.Hp > 0 then
+			-- Inabalável: o raio e a Jakalopita juntos não passam do teto
+			local amount = capHit(foe, full)
 			hurt(foe, amount, shieldPierce)
 			local extra = 0
 			local share2 = hpShare * ((foe :: any).MaxHpHitShare or 1)
 			if share2 > 0 and foe.Hp > 0 then
 				extra = math.max(1, round(share2 * foe.MaxHp))
-				hurt(foe, extra, shieldPierce)
+				extra = capHit(foe, amount + extra) - amount
+				if extra > 0 then
+					hurt(foe, extra, shieldPierce)
+				end
 			end
 			stolen += amount
 			emit(state, {
@@ -1914,15 +1953,15 @@ local function strike(
 	-- Penetração de escudo: o que passou do escudo e foi na Vida (sem ela o escudo seguraria o golpe inteiro) também é
 	-- dano a mais das Chamas de Goes (Pierced no evento, só para a tabela de dano). 16/11/2026 (pedido do usuário): conta
 	-- no máximo o escudo que sobrava (e a Vida): 1 de escudo e 1000 de golpe com 40% = só 1 das Chamas
-	local function pierceHurt(amount: number): number
+	local function pierceHurt(amount: number, pure: number?): number
 		local shieldBefore, hpNow = target.Shield, target.Hp
-		local blocked = hurt(target, amount, shieldPierce)
+		local blocked = hurt(target, amount, shieldPierce, pure)
 		if shieldBefore > 0 and not options.True then
 			pierced += math.min(amount - blocked, shieldBefore, hpNow)
 		end
 		return blocked
 	end
-	local absorbed = pierceHurt(damage)
+	local absorbed = pierceHurt(damage, unreduced)
 	-- Jakalopita (artefato, 13/11/2026, pedido do usuário; efeito MaxHpHit): todo golpe que acerta tira mais Percent da
 	-- Vida MÁXIMA do alvo, separado (a tela mostra um número roxo à parte; MaxHpHit no evento). Não conta para roubo de
 	-- vida nem espinhos
@@ -1957,11 +1996,13 @@ local function strike(
 		end
 	end
 	-- Bolha (Bubble, 26/11/2026, pedido do usuário): o golpe que estourou a bolha tira mais Bonus × o dano dele em DANO
-	-- VERDADEIRO (sem redução nem escudo), à parte (número rosa; PopTrue no evento)
+	-- VERDADEIRO (sem redução nem escudo), à parte (número rosa; PopTrue no evento). 11/12/2026 (pedido do usuário): o
+	-- dano do golpe contado SEM a redução de dano do alvo (unreduced): com 100% de Bonus, contra quem tem redução, o
+	-- estouro tira mais que o golpe que estourou
 	local popTrue = 0
 	local mark = #state.events -- o evento deste golpe (cargas do Glorbo: Charge nele)
 	if bubble and not timedBubble and target.Hp > 0 and (bubble.Bonus or 0) > 0 then
-		popTrue = math.max(1, round(bubble.Bonus * damage))
+		popTrue = capHit(target, math.max(1, round(bubble.Bonus * unreduced)))
 		hurt(target, popTrue, 1)
 	end
 	emit(state, {
@@ -1974,6 +2015,7 @@ local function strike(
 		FirstStrike = if firstStrike > 0 then firstStrike else nil,
 		Pierced = if pierced > 0 then pierced else nil, -- dano a mais das Chamas de Goes (já dentro de Dmg e dos extras)
 		Crit = crit > 1,
+		Basic = options.Basic or nil, -- ataque básico (a tela põe o número dele acima dos de habilidade/item; 12/12/2026)
 		True = options.True or nil, -- dano verdadeiro: número rosa choque na tela
 		-- Arena (17/11/2026, pedido do usuário): ataques por segundo agora; acima de 1 a animação do básico acelera junto
 		-- (habilidades e revide também, 17/11/2026)
@@ -2018,6 +2060,7 @@ local function strike(
 				back = math.max(1, round(back * steadyKept(attacker)))
 			end
 			if back > 0 and attacker.Alive and attacker.Hp > 0 then
+				back = capHit(attacker, back)
 				hurt(attacker, back)
 				emit(state, {
 					T = "Reflect",
@@ -2067,7 +2110,7 @@ local function strike(
 			for _, effect in effects(target, "Shield") do
 				-- 16/11/2026 (pedido do usuário): fração da Vida MÁXIMA de quem tinha o escudo (era × Ataque)
 				if (effect.BreakHpDamage or 0) > 0 then
-					local blast = math.max(1, round((effect.BreakHpDamage or 0) * target.MaxHp))
+					local blast = capHit(attacker, math.max(1, round((effect.BreakHpDamage or 0) * target.MaxHp)))
 					hurt(attacker, blast)
 					emit(state, {
 						T = "ShieldBreak",
@@ -2736,10 +2779,15 @@ local function stackFury(state: State, unit: Unit, everyTurn: boolean?)
 		local same = (effect.EveryTurn == true) == (everyTurn == true)
 		if same and unit.Fury < max then
 			unit.Fury = math.min(max, unit.Fury + (effect.PerTurn or 0))
-			emit(
-				state,
-				{ T = "Buff", U = unit.Key, Stat = "Atk", Pct = roundTo(unit.Fury, 2), Passive = unit.PassiveName }
-			)
+			emit(state, {
+				T = "Buff",
+				U = unit.Key,
+				Stat = "Atk",
+				Pct = roundTo(unit.Fury, 2),
+				-- acúmulos ("1x", "2x"... no ícone; 13/12/2026, pedido do usuário, Odin Din Din Dun)
+				Stacks = if (effect.PerTurn or 0) > 0 then math.floor(unit.Fury / effect.PerTurn + 0.5) else nil,
+				Passive = unit.PassiveName,
+			})
 		end
 		-- Redução de dano que sobe junto (15/11/2026, Patapim do Chefão): +GuardPerTurn por turno, até GuardMax
 		local guardMax = (effect :: any).GuardMax or 0
@@ -3002,7 +3050,7 @@ local function playTurn(state: State, unit: Unit)
 	end
 	for _ = 1, if burn then burnTicks else 0 do
 		-- Redução de dano vale na queimadura; o escudo segura ela como um golpe (hurt) (11/12/2026, pedido do usuário)
-		local damage = math.max(1, round(burn.Percent * unit.MaxHp * steadyKept(unit)))
+		local damage = capHit(unit, math.max(1, round(burn.Percent * unit.MaxHp * steadyKept(unit))))
 		burn.Turns -= 1
 		hurt(unit, damage)
 		emit(state, {
@@ -3048,7 +3096,7 @@ local function playTurn(state: State, unit: Unit)
 			if scorch.Stacks <= 0 then
 				continue
 			end
-			local damage = math.max(1, round(scorch.Stacks * scorch.PerStack * steadyKept(victim)))
+			local damage = capHit(victim, math.max(1, round(scorch.Stacks * scorch.PerStack * steadyKept(victim))))
 			hurt(victim, damage)
 			emit(state, {
 				T = "Scorch",
@@ -3103,7 +3151,8 @@ local function playTurn(state: State, unit: Unit)
 			if not victim.Alive or victim.Poison ~= poison then
 				break -- caiu, ou caiu e levantou sem o veneno, num tick de antes
 			end
-			local damage = math.max(1, round(poison.Percent * poison.Share * poison.Stacks * victim.MaxHp))
+			local damage =
+				capHit(victim, math.max(1, round(poison.Percent * poison.Share * poison.Stacks * victim.MaxHp)))
 			hurt(victim, damage, 1)
 			emit(state, {
 				T = "Poison",
@@ -3204,6 +3253,7 @@ local function playTurn(state: State, unit: Unit)
 			then math.max(1, round(timedBubble.Bonus * timedBubble.Taken))
 			else 0
 		if popTrue > 0 then
+			popTrue = capHit(unit, popTrue)
 			hurt(unit, popTrue, 1)
 		end
 		emit(state, {
@@ -3331,21 +3381,23 @@ castBubble = function(state: State, by: Unit, effect: any, spent: boolean?): boo
 	if not target then
 		return false
 	end
-	local damage, crit = 0, 1
+	local damage, crit, unreduced = 0, 1, 0
 	if (effect.Multiplier or 0) > 0 then
-		damage, crit = rollDamage(state, by, target, { Multiplier = effect.Multiplier })
-		hurt(target, damage, pierceOf(by, "ShieldPierce"))
+		local rolled = table.pack(rollDamage(state, by, target, { Multiplier = effect.Multiplier }))
+		damage, crit, unreduced = rolled[1], rolled[2], rolled[9]
+		hurt(target, damage, pierceOf(by, "ShieldPierce"), unreduced)
 	end
 	-- Já estava numa bolha (26/11/2026, pedido do usuário): a bolha nova estoura a antiga, que tira mais o Bonus DELA ×
-	-- o dano da bolha nova em dano verdadeiro (Pop/PopTrue no evento). Arena: estoura agora, com o Bonus × todo o dano
+	-- o dano da bolha nova (sem a redução do alvo) em dano verdadeiro (Pop/PopTrue no evento). Arena: estoura agora, com o Bonus × todo o dano
 	-- levado dentro dela (a bolha nova já conta, pelo hurt)
 	local old = (target :: any).Bubble
 	local popTrue = 0
 	if old then
 		(target :: any).Bubble = nil
-		local base = if old.Until then old.Taken or 0 else damage
+		-- por turnos: o dano da bolha nova SEM a redução do alvo (11/12/2026, como o golpe que estoura)
+		local base = if old.Until then old.Taken or 0 else unreduced
 		if target.Alive and target.Hp > 0 and (old.Bonus or 0) > 0 and base > 0 then
-			popTrue = math.max(1, round(old.Bonus * base))
+			popTrue = capHit(target, math.max(1, round(old.Bonus * base)))
 			hurt(target, popTrue, 1)
 		end
 	end
@@ -7611,8 +7663,10 @@ local LIFESTEAL_STEPS = {
 -- Arena e briga; número roxo à parte, ArtifactConfig.MaxHpHitColor)
 -- 15/11/2026 (pedido do usuário): Prismático 4% → 3% e o meio refeito (era 0,75/1/1,5/2/3)
 -- 15/11/2026 (pedido do usuário): passo de 0,25 (com 0,5 o Comum ficaria abaixo de zero) e o dobro no Prismático
+-- 12/12/2026 (pedido do usuário): Prismático 3% → 4% e todas as outras na mesma proporção (× 4/3; era 1,25/1,5/1,75/2/
+-- 2,25/2,5/3); quebrados acabando em 5 (1,65/2,35/2,65/3,35)
 local MAX_HP_HIT_STEPS =
-	{ Common = 0.0125, Uncommon = 0.015, Rare = 0.0175, Epic = 0.02, Legendary = 0.0225, Mythic = 0.025, Secret = 0.03 }
+	{ Common = 0.0165, Uncommon = 0.02, Rare = 0.0235, Epic = 0.0265, Legendary = 0.03, Mythic = 0.0335, Secret = 0.04 }
 -- Julgamento de Eyros (14/11/2026, pedido do usuário; só de Épico para cima): o PRIMEIRO golpe do brainrot na luta
 -- dá um dano extra à parte = Percent × o Ataque dele (efeito FirstStrike; não aumenta o golpe; número amarelo,
 -- ArtifactConfig.FirstStrikeColor)
@@ -8077,6 +8131,118 @@ local BattleFxConfig = {
 	},
 	Bonk = { HitTime = 0.18, RingGrow = 1.4 },
 	Execute = { Text = "EXECUÇÃO!", Color = Color3.fromRGB(255, 60, 60), DarkTime = 0.2 },
+	-- Corte da Execução (12/12/2026, animação do usuário assets/fx/ExecuteSlash.gif → tools/gif_to_sheet.py --scale 4):
+	-- toca no centro de quem leva o golpe de Execução (carta da Masmorra), FrameTime por quadro na velocidade 1x (o 2x
+	-- corta pela metade pelo ctx.scaled). Size = tamanho FIXO do quadro em studs, igual para todo brainrot (pedido do
+	-- usuário; pelo print dele: o corte em si fica com uns 55% do quadro). Image vazia = não toca (falta subir)
+	-- Impacto dos golpes sem arma de corte nem mordida (12/12/2026, animação do usuário assets/fx/BluntHit.gif →
+	-- tools/gif_to_sheet.py --scale 4 --drop-empty --square --mirror-row: 5 quadros, 2ª fileira espelhada): toca em todo
+	-- golpe que acerta (com dano) de quem NÃO está em Exclude, perto do centro de quem leva, fixo no mundo (não segue o
+	-- brainrot). Jitter = studs de variação para os lados e para cima/baixo (na tela); 50% de chance de espelhar
+	-- (MirrorChance). FrameTime = o tempo do GIF (30 ms), igual no 1x e no 2x (12/12/2026, pedido do usuário: não
+	-- acelera); Size = studs fixos (7 desde 12/12/2026, pedido do usuário: o dobro). Image vazia = não toca
+	BluntHit = {
+		Image = "rbxassetid://128477793576355",
+		Frames = 5,
+		FrameSize = 196,
+		FrameTime = 0.03,
+		Size = 5.25, -- 12/12/2026 (pedido do usuário): metade (era 10,5; antes 7, antes 3,5)
+		Jitter = 2, -- 12/12/2026 (pedido do usuário): variação maior (era 0,6, depois 1,5)
+		-- Altura do impacto (12/12/2026, pedido do usuário: um pouco mais alto, mais variação para cima, nunca fora do
+		-- brainrot): sorteada entre estas frações da altura de quem leva, de baixo (era o meio ± 45%, no mínimo Jitter)
+		Band = { 0.35, 0.95 },
+		SideShare = 0.3, -- para os lados no máximo esta fração da altura dele (e no máximo Jitter)
+		OverPopups = true, -- por cima dos números de dano (SpriteBurst; 12/12/2026, pedido do usuário)
+		MirrorChance = 0.5,
+		-- Chefão Patapim do evento (12/12/2026, pedido do usuário: nascia baixo demais): altura do impacto sorteada entre
+		-- estas frações da altura dele, de baixo (0,25 = pernas, 0,85 = cara)
+		BossHeight = { 0.25, 0.85 },
+		-- Outras animações do mesmo impacto (12/12/2026, pedido do usuário: "é apenas outro efeito"): cada golpe sorteia
+		-- uma, com a mesma chance, entre a de cima e estas. Mesmo pixel (folha × 4, quadro de 49 px do GIF = Size), mesmas
+		-- regras (quem, lugar, tempo, espelho). assets/fx/BluntHit2.gif → tools/gif_to_sheet.py --scale 4 --drop-empty
+		-- --square --mirror-row (5 quadros com pixel). Image vazia = fica de fora (falta subir)
+		Variants = {
+			{ Image = "rbxassetid://96456641458487", Frames = 5, FrameSize = 196, FrameTime = 0.03 },
+		} :: { { [string]: any } },
+		-- Quem bate com corte (espada, lâmina, ponta) ou mordida (bico também)
+		Exclude = {
+			CappuccinoAssassino = true, -- espadas
+			BrriBrriBicusDicusBombicus = true, -- espada romana
+			PotHotspot = true, -- corte
+			Pakrahmatmamat = true, -- ponta afiada
+			GlorboFruttodrillo = true, -- mordida
+			TralaleroTralala = true, -- mordida
+			OrcaleroOrcala = true, -- mordida
+			SpioniroGolubiro = true, -- bicada
+		} :: { [string]: boolean },
+	},
+	-- Impacto das HABILIDADES (12/12/2026, animação do usuário assets/fx/SkillHit.gif → tools/gif_to_sheet.py --scale 4
+	-- --drop-empty --square: 5 quadros de 40 px): toca em todo dano de habilidade (golpe que não é o ataque básico:
+	-- onda do Tralalero, Za Warudo, revide, rajada, bolha...) no lugar do BluntHit, perto do centro de quem leva, com a
+	-- mesma variação, fixo no mundo. Habilidade de explosão (ExcludeFx) e mordida não tocam (ficam como antes).
+	-- FrameTime = o tempo do GIF (40 ms), igual no 1x e no 2x. Size: o pixel do BluntHit (10,5 studs / 49 px) × 40 px.
+	-- Image vazia = não toca (falta subir; volta para o BluntHit)
+	SkillHit = {
+		-- 12/12/2026 (pedido do usuário): desenho novo assets/fx/SkillHit2.gif (era o SkillHit.gif, 138179782540021)
+		Image = "rbxassetid://88531324417787",
+		Frames = 5,
+		FrameSize = 160,
+		FrameTime = 0.04,
+		Size = 40 * 10.5 / 49, -- pixel do BluntHit de 10,5 studs (o BluntHit encolheu para 5,25 depois; este ficou)
+		Jitter = 2, -- como o BluntHit
+		Band = { 0.35, 0.95 }, -- como o BluntHit
+		SideShare = 0.3,
+		OverPopups = true,
+		ExcludeFx = {
+			Bombs = true, -- TNT do Bombardiro
+			Napalm = true, -- Napalm do Bombombini
+		} :: { [string]: boolean },
+		-- Habilidades de golpe corpo a corpo (12/12/2026, pedido do usuário): tocam o impacto do ataque básico
+		-- (BluntHit; corte/mordida seguem o Exclude dele), nunca este
+		MeleeFx = {
+			Tung = true, -- Tung! Tung! Tung!
+			HeadJump = true, -- Chimpanzini
+			TireRoll = true, -- Boneca Ambalabu
+			Pirouette = true, -- Ballerina
+			Coffee = true, -- Espressona (golpe a mais)
+			SweetSalty = true, -- Garamararam
+			Whistle = true, -- Ta Ta Ta Sahur
+			Scan = true, -- Spioniro (bicada)
+			Splash = true, -- Bananita (revide)
+			Ninja = true, -- Cappuccino (revide)
+			Rage = true, -- Odin
+			Gallop = true, -- Zibra
+			Dash = true, -- Tracotucotulu
+			Pierce = true, -- Pakrahmatmamat
+			Glitch = true, -- Pot Hotspot
+		} :: { [string]: boolean },
+	},
+	-- Mordida (12/12/2026, animação do usuário assets/fx/Bite.gif → tools/gif_to_sheet.py --scale 2 --drop-empty: 8
+	-- quadros): começa Lead s antes da pancada de quem morde, no centro de quem leva, fixa no mundo. FrameTime = o tempo do
+	-- GIF (40 ms), igual no 1x e no 2x; Size = studs fixos. Species: "All" = todo golpe e habilidade dele morde (Glorbo);
+	-- "Attack" = só o golpe sem habilidade (Tralalero: a habilidade é a onda). Image vazia = não toca (falta subir)
+	Bite = {
+		Image = "rbxassetid://122040514692427",
+		Frames = 8,
+		FrameSize = 100,
+		FrameTime = 0.04,
+		Size = 7,
+		OverPopups = true, -- por cima dos números de dano (12/12/2026)
+		Lead = 0.1,
+		Species = {
+			GlorboFruttodrillo = "All",
+			TralaleroTralala = "Attack",
+			OrcaleroOrcala = "Attack",
+		} :: { [string]: string },
+	},
+	ExecuteSlash = {
+		Image = "rbxassetid://74897290326485",
+		Frames = 6,
+		FrameSize = 128,
+		FrameTime = 0.1,
+		Size = 9, -- 12/12/2026 (pedido do usuário): o dobro (era 4,5)
+		OverPopups = true, -- por cima dos números de dano e de todo texto flutuante da luta (12/12/2026)
+	},
 	-- Bolha (efeito Bubble, 26/11/2026, pedido do usuário; Client/UI/BubbleTrap): bolha de sabão em volta do brainrot preso,
 	-- do tamanho dele; ele sobe um pouco do chão. Estoura no 1º golpe que levar (gotinhas + "POP!" + o extra em dano
 	-- verdadeiro num número rosa à parte)
@@ -8303,9 +8469,37 @@ local BattleFxConfig = {
 	-- mini chefe...), na altura do som de levar golpe; roubo de vida não toca. Cura de vários juntos = um som só
 	-- (UiSound.playOnce, OnceGap s). Torre, Chefão, Duelo e Arena
 	-- Tom (10/12/2026, pedido do usuário): base 1,3 (+30%) e cada toque sorteia ±20% em volta dela
+	-- Efeito de cura (12/12/2026, pedido do usuário; desenhos do usuário em assets/fx/heal → Client/UI/HealSprites, sem
+	-- upload; tela em Client/UI/HealFx): 2–3 cruzes sobem do peito, brilho verde claro e o GIF que sobe do pé.
+	-- PixelStuds = o MESMO tamanho de pixel nos três desenhos. Tempos em segundos no 1x
+	HealFx = {
+		MinShare = 0.05, -- cruzes só com cura acima de 5% da Vida máxima; abaixo, os riscos na quantidade mínima (13/12/2026)
+		PixelStuds = 0.18, -- 12/12/2026: 50% maior (era 0,12)
+		Crosses = { 2, 3 }, -- quantas cruzes por cura
+		CrossLife = 0.7,
+		CrossFade = 0.3, -- fade nos últimos
+		CrossStart = 0.1, -- acima do centro, × a altura do brainrot
+		CrossJitterY = 0.25, -- variação da altura de nascer, × a altura (12/12/2026: era 0,08)
+		CrossRise = 0.45, -- quanto sobe, × a altura
+		CrossSpread = 0.7, -- até onde vai para o lado, × a meia largura (12/12/2026: era 1, depois 0,8)
+		CrossGap = 0.06, -- uma cruz nasce depois da outra
+		-- Crescer de desenho animado (12/12/2026): { segundos no 1x, tamanho }: 50% → passa de 120% → volta a 90% → 100%
+		CrossPop = { { 0, 0.5 }, { 0.1, 1.2 }, { 0.17, 0.9 }, { 0.23, 1 } },
+		BigCrossAt = 0.18, -- cura de pelo menos 18% da Vida máxima num tick = uma das cruzes é a grande (e só assim)
+		Glow = Color3.fromRGB(170, 255, 170),
+		GlowStart = 0.15, -- FillTransparency no começo (igual ao clarão branco de apanhar)
+		GlowTime = 0.675, -- sumindo aos poucos (12/12/2026: 50% mais; era 0,45)
+		Rises = { 3, 12 }, -- quantos riscos: de 3 (cura 0%) a 12 (cura de 30%+ da Vida máxima); 13/12/2026 (era 8 a 15, antes 5 a 10)
+		RiseFull = 0.3,
+		RiseTop = 1.3, -- o GIF sobe do pé até 30% acima da altura do brainrot
+		RiseJitterY = 0.08, -- variação da altura de nascer, × a altura
+		RiseFrameScale = 1.5, -- cada quadro do GIF 50% mais longo e a subida junto, mais devagar (12/12/2026)
+		RiseSpread = 0.7, -- até onde vai para o lado, × a meia largura (12/12/2026: era 1, igual às cruzes)
+		RiseGapPixels = 2, -- no eixo X, um GIF longe do outro pelo menos isso (pixels do GIF)
+	},
 	HealSound = {
 		Id = "rbxassetid://132889570462667",
-		Volume = 0.105,
+		Volume = 0.105 * 1.15, -- 12/12/2026: +15%
 		OnceGap = 0.1,
 		PitchMin = 1.3 * 0.8,
 		PitchMax = 1.3 * 1.2,
@@ -8389,6 +8583,15 @@ local BattleFxConfig = {
 			PitchMax = 1.1,
 			FadeMaxShare = 0.5,
 		},
+		-- Mordida (12/12/2026, pedido do usuário): ataque básico de quem morde (BattleFxConfig.Bite.Species; habilidade
+		-- não), no lugar do soco, na mesma altura e variação de tom
+		Bite = {
+			Ids = { "rbxassetid://9125466463", "rbxassetid://9125467298" },
+			Volume = 0.105,
+			PitchMin = 0.75,
+			PitchMax = 1.1,
+			FadeMaxShare = 0.5,
+		},
 	} :: {
 		[string]: { Ids: { any }, Volume: number, PitchMin: number?, PitchMax: number?, FadeMaxShare: number? },
 	},
@@ -8412,7 +8615,7 @@ local BattleFxConfig = {
 	-- mais baixo que ele (golpe dele com escudo absorvendo ou quebrado pelo Quebra-escudo; Client/UI/HitSound)
 	TungShieldHitSounds = {
 		Ids = { "rbxassetid://89744679041745", "rbxassetid://128763165071133" },
-		Volume = 0.144375 * 0.75 * 0.75, -- 10/12/2026: −25% (pedido do usuário)
+		Volume = 0.144375 * 0.75 * 0.75 * 1.4, -- 10/12/2026: −25%; 11/12/2026: +40% (pedidos do usuário)
 		StartAt = 0.2, -- o arquivo começa mudo: pula o silêncio (10/12/2026, pedido do usuário)
 		PitchMin = 0.75,
 		PitchMax = 1.1,
@@ -8480,6 +8683,15 @@ BattleFxConfig.ShieldBreak = {
 		StartRadius = 8, -- px: nascem um pouco espalhados em volta do ponto
 		FadeFrom = 0.75, -- fração da vida em que começam a sumir
 	},
+}
+
+-- Onda de choque das explosões (12/12/2026, pedido do usuário): a mesma bolha do Za Warudo (ForceField que cresce do
+-- centro e some), sem o cinza. BattleFx.shockSphere; Size = diâmetro final padrão
+BattleFxConfig.ShockSphere = {
+	Size = 50, -- 12/12/2026, pedido do usuário (era 22, ficava escondida atrás do desenho da explosão)
+	Time = 0.45, -- igual ao Za Warudo (SphereTime)
+	Color = Color3.fromRGB(220, 255, 140),
+	Transparency = 0.3,
 }
 
 return BattleFxConfig
@@ -9195,7 +9407,7 @@ SOURCES["src/shared/Config/DungeonConfig.luau"] = [=[
 	  - Cada sala mais difícil (Rooms); a cada 5 salas os inimigos ganham uma bênção nova (Blessings, acumulam).
 	  - Quem sobrevive cura HealPerRoom (15%) da Vida máxima por sala vencida; quem cai fica caído até a masmorra acabar.
 	  - Sala 5, 10, 15... = chefe (Boss). Vencer o chefe = 3 cartas de vantagem ("Escolha sua vantagem"), que valem até
-	    o fim desta masmorra. Raridades Comum, Raro e Lendário (Card.Rarities); cartas que somam acumulam para sempre
+	    o fim desta masmorra. Raridades Comum, Raro, Lendário e Prismático (CardRarities); cartas que somam acumulam para sempre
 	    (Cap = teto, quando faz sentido). Sorte de vantagens (carta Luck) puxa para as raridades maiores.
 	  - Formação no começo: frente = Tanque, meio = Lutador, trás = Assassino (Roles). Cartas de posição valem só para o
 	    brainrot daquela posição e são mais fortes que as do time.
@@ -9284,7 +9496,9 @@ DungeonConfig.Boss = {
 	StatPerGuardian = { Atk = 0.1, Spd = 0.03 },
 	Size = 500,
 	-- 10/12/2026: depois da 40 (era 50); +7,5% a cada 5 salas desde 11/12/2026 (pedido do usuário; era +10%)
-	Late = { After = 40, Every = 5, Percent = 0.075, Stats = { "Hp", "Atk", "Spd" } },
+	-- 12/12/2026 (pedido do usuário): Velocidade só +2% a cada 5 salas (PercentByStat; Vida e Ataque seguem 7,5%)
+	-- 13/12/2026 (pedido do usuário): 1,5% em Vida, Ataque e Velocidade (era 7,5% e Velocidade 2%)
+	Late = { After = 40, Every = 5, Percent = 0.015, PercentByStat = {}, Stats = { "Hp", "Atk", "Spd" } },
 	Name = "Guardião do Portal",
 	-- Espécies que nunca são Guardião (o Cappuccino voltou em 10/12/2026, pedido do usuário)
 	Exclude = {},
@@ -9295,10 +9509,11 @@ DungeonConfig.Boss = {
 	BackLine = { "GiraffaCeleste" },
 	-- Quantos Guardiões juntos da sala From em diante (10/12/2026, pedido do usuário): dupla na 75, trio na 95 (desde
 	-- 11/12/2026, pedido do usuário; era 65 e 85); cada um com os mesmos multiplicadores do Guardião sozinho e, no fim
-	-- de tudo, cada stat × StatScale (11/12/2026, pedido do usuário: Vida e Ataque 30% menores, Velocidade só 10%)
+	-- de tudo, cada stat × StatScale (11/12/2026, pedido do usuário: Vida e Ataque 30% menores; Velocidade 30% menor desde
+	-- 12/12/2026, pedido do usuário; era 10%)
 	Groups = {
-		{ From = 75, Count = 2, StatScale = { Hp = 0.7, Atk = 0.7, Spd = 0.9 } },
-		{ From = 95, Count = 3, StatScale = { Hp = 0.7, Atk = 0.7, Spd = 0.9 } },
+		{ From = 75, Count = 2, StatScale = { Hp = 0.7, Atk = 0.7, Spd = 0.7 } },
+		{ From = 95, Count = 3, StatScale = { Hp = 0.7, Atk = 0.7, Spd = 0.7 } },
 	},
 }
 
@@ -9347,13 +9562,14 @@ function DungeonConfig.enemyLateBonus(room: number, stat: string): number
 	return (math.floor((room - entry.From) / late.Every) + 1) * entry.Percent
 end
 
--- Quanto a mais o chefe da sala ganha nos stats (0 até a Late.After)
-function DungeonConfig.bossLateBonus(room: number): number
+-- Quanto a mais o chefe da sala ganha num stat (0 até a Late.After; PercentByStat troca o Percent de um stat)
+function DungeonConfig.bossLateBonus(room: number, stat: string?): number
 	local late = DungeonConfig.Boss.Late
 	if room <= late.After then
 		return 0
 	end
-	return math.floor((room - late.After) / late.Every) * late.Percent
+	local percent = if stat then (late.PercentByStat :: any)[stat] or late.Percent else late.Percent
+	return math.floor((room - late.After) / late.Every) * percent
 end
 
 -- Talento e tamanho de TODOS os inimigos (09/12/2026, pedido do usuário): talento atual (e teto) Talent nos 3 stats;
@@ -9439,6 +9655,7 @@ DungeonConfig.Blessings = {
 		Effect = "Reflect",
 		Field = "Percent",
 		Value = 0.12,
+		Cap = 0.35, -- 11/12/2026 (pedido do usuário): no máximo 35% somado; chegou, não sai mais
 	},
 	{
 		Id = "Crit",
@@ -9468,7 +9685,9 @@ DungeonConfig.Blessings = {
 		Text = "Redução de dano",
 		Effect = "DamageReduction",
 		Field = "Percent",
-		Value = 0.08,
+		Value = 0.1,
+		-- 12/12/2026 (pedido do usuário): sem Comum (só sai em degrau Raro ou Lendário), Rara 10%, Lendária 18%
+		Values = { Rare = 0.1, Legendary = 0.18 },
 	},
 	{
 		Id = "Regen",
@@ -9489,9 +9708,10 @@ DungeonConfig.Blessings = {
 		Text = "Explosão ao cair",
 		Effect = "DeathBurst",
 		Field = "Percent",
-		Value = 0.07,
-		-- 11/12/2026 (pedido do usuário): valor próprio por raridade (era 10% × o bônus da raridade: 10/15/25%)
-		Values = { Common = 0.07, Rare = 0.15, Legendary = 0.25 },
+		Value = 0.05,
+		-- 11/12/2026 (pedido do usuário): valor próprio por raridade (era 10% × o bônus da raridade: 10/15/25%).
+		-- 12/12/2026 (pedido do usuário): Comum 5%, Rara 10%, Lendária 18% (eram 7/15/25%)
+		Values = { Common = 0.05, Rare = 0.1, Legendary = 0.18 },
 		Cap = 0.6, -- 10/12/2026 (pedido do usuário): no máximo 60% somado; chegou, não sai mais
 	},
 	-- 10/12/2026 (pedido do usuário): só Lendária e uma vez na masmorra; todo inimigo levanta uma vez por luta com
@@ -9559,11 +9779,19 @@ function DungeonConfig.cardCount(cards: { [string]: number }?): number
 	local extra = if cards then cards.ExtraCard or 0 else 0
 	return DungeonConfig.CardCount + math.floor(extra + 0.5)
 end
+-- Cartas que dá para pegar em cada escolha (1 + a Prismática "Escolha dupla"; 11/12/2026)
+function DungeonConfig.pickCount(cards: { [string]: number }?): number
+	local extra = if cards then cards.DoublePick or 0 else 0
+	return 1 + math.floor(extra + 0.5)
+end
+-- Pesos somam 100 = chance sem sorte (74% Comum, 20% Raro, 5% Lendário, 1% Prismático; 11/12/2026, pedido do usuário)
 DungeonConfig.CardRarities = {
-	{ Id = "Common", Name = "Comum", Weight = 75, LuckFactor = 0, Color = Color3.fromRGB(190, 195, 205) },
-	{ Id = "Rare", Name = "Raro", Weight = 20, LuckFactor = 1, Color = Color3.fromRGB(70, 150, 255) },
-	-- Exact (10/12/2026, pedido do usuário): a chance é a do peso × (1 + sorte) DE VERDADE (+200% = o triplo); o resto
-	-- divide pelos pesos das outras
+	{ Id = "Common", Name = "Comum", Weight = 74, LuckFactor = 0, Color = Color3.fromRGB(190, 195, 205) },
+	-- Rara pelo peso × (1 + sorte × 1,5) contra o Comum (11/12/2026, pedido do usuário: a sorte sobe bem a Rara; era 1):
+	-- +100% de sorte = 20% → 35%, +200% = 43%
+	{ Id = "Rare", Name = "Raro", Weight = 20, LuckFactor = 1.5, Color = Color3.fromRGB(70, 150, 255) },
+	-- Exact (10/12/2026, pedido do usuário): a chance é a do peso × (1 + sorte) DE VERDADE (+100% = o dobro, +200% = o
+	-- triplo); o resto divide pelos pesos das outras. As Exact são sorteadas da mais rara para a mais comum
 	{
 		Id = "Legendary",
 		Name = "Lendário",
@@ -9571,6 +9799,17 @@ DungeonConfig.CardRarities = {
 		LuckFactor = 1,
 		Exact = true,
 		Color = Color3.fromRGB(255, 190, 40),
+	},
+	-- Prismático (11/12/2026, pedido do usuário): cartas próprias, só desta raridade; Paint = a raridade do jogo que pinta
+	-- a carta em arco-íris (RarityPaint). Sem carta Prismática disponível (todas já pegas), sorteia de novo
+	{
+		Id = "Prismatic",
+		Name = "Prismático",
+		Weight = 1,
+		LuckFactor = 1,
+		Exact = true,
+		Paint = "Secret",
+		Color = Color3.fromRGB(255, 120, 230),
 	},
 }
 -- Raridade do Renascer (11/12/2026, pedido do usuário: Rara; era Lendária)
@@ -9787,7 +10026,7 @@ DungeonConfig.Cards = {
 		Field = "Percent",
 		Extra = { Chance = 1 },
 		Text = "Redução de dano",
-		Values = { Common = 0.12, Rare = 0.24, Legendary = 0.44 }, -- 10/12/2026 (pedido do usuário: × 2; era 6/12/22%); sem teto próprio, vale o do jogo
+		Values = { Common = 0.08, Rare = 0.18, Legendary = 0.3 }, -- 12/12/2026 (pedido do usuário; era 12/24/44%), -- 10/12/2026 (pedido do usuário: × 2; era 6/12/22%); sem teto próprio, vale o do jogo
 	},
 	{
 		Id = "TankThorns",
@@ -9798,7 +10037,7 @@ DungeonConfig.Cards = {
 		Effect = "Reflect",
 		Field = "Percent",
 		Text = "Espinhos",
-		Values = { Common = 0.24, Rare = 0.5, Legendary = 1 }, -- 10/12/2026 (pedido do usuário: × 2; era 12/25/50%)
+		Values = { Common = 0.16, Rare = 0.32, Legendary = 0.64 }, -- 10/12/2026: × 2 (era 12/25/50%); 12/12/2026 (pedido do usuário): era 24/50/100%
 	},
 	{
 		Id = "TankShield",
@@ -9826,7 +10065,7 @@ DungeonConfig.Cards = {
 		Values = { Legendary = 1 },
 		Cap = 1,
 	},
-	-- Só lendária (10/12/2026, pedido do usuário): nenhum golpe tira mais que 25% da Vida máxima do Tanque (HitCap no
+	-- Só lendária (10/12/2026, pedido do usuário): nenhum golpe tira mais que 20% (era 25%) da Vida máxima do Tanque (HitCap no
 	-- BattleEngine.rollDamage, vale até para crítico e dano verdadeiro); sai uma vez só (Cap)
 	{
 		Id = "TankHitCap",
@@ -9837,9 +10076,9 @@ DungeonConfig.Cards = {
 		Effect = "HitCap",
 		Field = "Percent",
 		Flag = true,
-		Text = "Não sofre mais que 25% da Vida máxima por golpe",
-		Values = { Legendary = 0.25 },
-		Cap = 0.25,
+		Text = "Não sofre mais que 20% da Vida máxima de uma vez",
+		Values = { Legendary = 0.2 }, -- 12/12/2026 (pedido do usuário; era 25%)
+		Cap = 0.2,
 	},
 	-- 11/12/2026 (pedido do usuário): quem bate no Tanque com ataque básico tem Chance de ficar congelado Turns turnos
 	-- (efeito Trap do BattleEngine, atordoado; Ice = bloco de gelo com vapor na tela, Client/UI/IceBlock)
@@ -10080,6 +10319,21 @@ DungeonConfig.Cards = {
 		Values = { Legendary = 1 },
 		Cap = 1,
 	},
+
+	-- Prismáticas (11/12/2026, pedido do usuário) ----------------------------------------------------------------------
+	-- Escolha dupla: da PRÓXIMA escolha em diante (12/12/2026; antes já valia na escolha em que foi pega) dá para pegar 2 cartas em toda escolha de vantagem
+	-- (DungeonConfig.pickCount). Única: sai uma vez só (Cap)
+	{
+		Id = "DoublePick",
+		Name = "Escolha dupla",
+		Emoji = "✌️",
+		Target = "Run",
+		Kind = "Picks",
+		Flag = true,
+		Text = "Pegue 2 cartas em toda escolha de vantagem",
+		Values = { Prismatic = 1 },
+		Cap = 1,
+	},
 }
 
 -- Boneco de treino da carta Espantalho (11/12/2026, pedido do usuário): BattleEngine options.Dummy ("A0", na frente da
@@ -10121,7 +10375,8 @@ DungeonConfig.Lighting = {
 	Ambient = Color3.fromRGB(150, 130, 170),
 	OutdoorAmbient = Color3.fromRGB(120, 105, 140),
 	Brightness = 0.6,
-	ExposureCompensation = 0.3,
+	-- 12/12/2026 (pedido do usuário): sala inteira 15% mais escura = log2(0,85) ≈ −0,23 na exposição (era 0,3)
+	ExposureCompensation = 0.07,
 }
 
 DungeonConfig.MaxDistance = 24 -- do portal (studs) para começar
@@ -10169,7 +10424,8 @@ DungeonConfig.Shards = {
 	Name = "Estilhaços",
 	Color = Color3.fromRGB(90, 235, 80),
 	Growth = 1.25,
-	Base = { Easy = 2, Medium = 5, Hard = 10 }, -- 10/12/2026 (era 4/8/16)
+	-- 12/12/2026 (pedido do usuário): o teto da descida (Cap) só chega no Guardião da sala 80 (era 2/5/10; antes 4/8/16)
+	Base = { Easy = 1.1, Medium = 2.2, Hard = 7.25 },
 	-- Teto por descida (10/12/2026, pedido do usuário, como o do baú): passou = os Guardiões seguintes não dão mais.
 	-- 10/12/2026: o Difícil também tem (era Fácil 70, Médio 140, Difícil sem)
 	Cap = { Easy = 150, Medium = 300, Hard = 1000 },
@@ -11705,6 +11961,7 @@ MutationConfig.Mutations = {
 			Reflectance = 0.6, -- 21/11/2026: mais metálico (era 0.45)
 			Tint = Color3.fromRGB(255, 218, 70), -- 21/11/2026 (era 255, 232, 100)
 			TextureTransparency = 0.6, -- 21/11/2026: mais metal aparecendo (era 0.5)
+			FaceMaskTransparency = 0.25, -- faces só de textura (boca do Bombardiro): 75% dourado por cima (13/12/2026)
 		},
 		EggLook = {
 			Tint = Color3.fromRGB(255, 225, 110),
@@ -11777,6 +12034,7 @@ MutationConfig.Mutations = {
 					Diff = "rbxassetid://108878881853528", -- assets/ui/mutations/RainbowDiff.png
 					Direction = Vector3.new(1, 1, 0.5),
 					Spread = 0.8,
+					MaskTransparency = 0.25, -- faces só de textura (boca do Bombardiro): 75% de cor, senão o verde-escuro ficava (13/12/2026)
 					Transparency = 0.55, -- 21/11/2026: 30% mais fraco (pedido do usuário; era 0,35 = 65% de cor, agora 45%)
 				},
 			},
@@ -12783,7 +13041,8 @@ export type Effect = {
 	NoShieldMultiplier: number?, -- ShieldHunter: dano em quem está sem escudo
 	ShieldMultiplier: number?, -- ShieldHunter: dano em quem tem escudo
 	-- Bubble (Bolha, 26/11/2026): prende o primeiro inimigo numa bolha (atordoado até levar um golpe); PopBonus = fração
-	-- do dano do golpe que estoura, a mais, em dano verdadeiro (cresce com as estrelas). Desde 29/11/2026 sai pelas
+	-- do dano do golpe que estoura (contado sem a redução de dano do alvo, 11/12/2026), a mais, em dano verdadeiro
+	-- (cresce com as estrelas). Desde 29/11/2026 sai pelas
 	-- cargas, igual à Mordida Suculenta (Need abaixo): começa com StartCharges, cada golpe levado dá uma, com Need o
 	-- próximo ataque é a bolha e gasta todas
 	StartCharges: number?,
@@ -13473,10 +13732,10 @@ local LIST: { Species } = {
 			Name = "Bolha",
 			-- 29/11/2026 (pedido do usuário): pelas cargas, igual ao Glorbo (era no 1º ataque e a cada 4 golpes levados)
 			-- 30/11/2026 (pedido do usuário): texto em cargas, igual ao Glorbo (bolinhas embaixo da barra; Shared/Brainrot/ChargeRules)
-			Description = "Começa o combate com {chargesStart} cargas.\n\nAo ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma habilidade que prende o primeiro inimigo numa bolha com {1.Multiplier} do seu ataque: ele fica atordoado até ser atacado. O golpe que estourar a bolha causa mais {1.PopBonus} do dano dele em dano verdadeiro. Bolha em quem já está numa bolha estoura a antiga.",
+			Description = "Começa o combate com {chargesStart} cargas.\n\nAo ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma habilidade que prende o primeiro inimigo numa bolha com {1.Multiplier} do seu ataque: ele fica atordoado até ser atacado. O golpe que estourar a bolha causa mais {1.PopBonus} do dano dele, sem contar a redução de dano do alvo, em dano verdadeiro. Bolha em quem já está numa bolha estoura a antiga.",
 			-- Arena (26/11/2026, pedido do usuário): atordoa por ArenaSeconds e só estoura no fim, com PopBonus de TODO o
 			-- dano que ele levou dentro da bolha
-			ArenaDescription = "Começa o combate com {chargesStart} cargas.\n\nAo ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma habilidade que prende o primeiro inimigo numa bolha com {1.Multiplier} do seu ataque por {1.ArenaSeconds} s: ele fica atordoado. No fim a bolha estoura e causa mais {1.PopBonus} de todo o dano que ele levou dentro dela, em dano verdadeiro. Bolha em quem já está numa bolha estoura a antiga na hora.",
+			ArenaDescription = "Começa o combate com {chargesStart} cargas.\n\nAo ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma habilidade que prende o primeiro inimigo numa bolha com {1.Multiplier} do seu ataque por {1.ArenaSeconds} s: ele fica atordoado. No fim a bolha estoura e causa mais {1.PopBonus} de todo o dano que ele levou dentro dela, sem contar a redução de dano dele, em dano verdadeiro. Bolha em quem já está numa bolha estoura a antiga na hora.",
 			Fx = "Bubble",
 			Effects = {
 				{
@@ -13504,8 +13763,8 @@ local LIST: { Species } = {
 		Passive = {
 			Name = "Cheiro de problema",
 			-- <i>...</i> = explicação em itálico e noutra cor (Client/UI/PassiveLabel)
-			Description = "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando {2.Pattern.3.Multiplier} do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa um terço do dano.\n\n<i>Veneno: o alvo sofre {1.Percent} da Vida máxima por turno como dano verdadeiro, podendo acumular até {1.MaxStacks} vezes.</i>",
-			ArenaDescription = "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando {2.Pattern.3.Multiplier} do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa um terço do dano.\n\n<i>Veneno: o alvo sofre {1.Percent} da Vida máxima a cada {turn} como dano verdadeiro, podendo acumular até {1.MaxStacks} vezes.</i>",
+			Description = "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando {2.Pattern.3.Multiplier} do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa metade do dano.\n\n<i>Veneno: o alvo sofre {1.Percent} da Vida máxima por turno como dano verdadeiro, podendo acumular até {1.MaxStacks} vezes.</i>",
+			ArenaDescription = "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando {2.Pattern.3.Multiplier} do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa metade do dano.\n\n<i>Veneno: o alvo sofre {1.Percent} da Vida máxima a cada {turn} como dano verdadeiro, podendo acumular até {1.MaxStacks} vezes.</i>",
 			Fx = "Gororoba",
 			Effects = {
 				-- Percent por acúmulo, não cresce com estrelas (só a gororoba cresce); até o fim da luta
@@ -13513,13 +13772,14 @@ local LIST: { Species } = {
 				-- Percent 4% → 3% da Vida máxima por acúmulo em 06/12/2026 (pedido do usuário)
 				-- OnHurt só com ataque básico desde 07/12/2026 (pedido do usuário; golpe de habilidade não envenena quem bateu)
 				-- Percent 3% → 2,5% em 08/12/2026 (pedido do usuário)
+				-- Percent 2,5% → 1,5% e SuperBossShare 1/3 → 1/2 em 11/12/2026 (pedido do usuário)
 				{
 					Type = "Poison",
-					Percent = 0.025,
+					Percent = 0.015,
 					MaxStacks = 5,
 					OnHit = true,
 					OnHurt = true,
-					SuperBossShare = 1 / 3,
+					SuperBossShare = 1 / 2,
 				},
 				{
 					Type = "AttackPattern",
@@ -13702,9 +13962,10 @@ local LIST: { Species } = {
 			-- 17/11/2026 (pedido do usuário): escudo pela Vida máxima DO FRIGO (sem OwnMaxHp); era 12% e 8% pela de cada um
 			-- 30/11/2026 (pedido do usuário): texto em cargas, igual ao Glorbo (bolinhas embaixo da barra; Shared/Brainrot/ChargeRules)
 			Description = "No começo da luta, dá a todo o time um escudo de {1.Percent} da Vida máxima do Frigo.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque também dá ao time mais {2.Percent} da Vida máxima dele de escudo.",
+			-- 12/12/2026 (pedido do usuário): escudo inicial 8% >> 10%, o das cargas 10% >> 2%
 			Effects = {
-				{ Type = "TeamShield", Percent = 0.08 },
-				{ Type = "TeamShieldEvery", Percent = 0.1, Every = 3 },
+				{ Type = "TeamShield", Percent = 0.1 },
+				{ Type = "TeamShieldEvery", Percent = 0.02, Every = 3 },
 			},
 		},
 		Shout = "Frigo camelo!",
@@ -13904,7 +14165,7 @@ local TowerBossConfig = {
 			Name = "Expert",
 			Level = 200,
 			Size = 400,
-			StatBonus = 2.5, -- 18/11/2026: 250% (era 400%, antes 300%; 200% por um momento, voltou a pedido do usuário)
+			StatBonus = 2.25, -- 11/12/2026 (pedido do usuário): 225% (era 250%). 18/11/2026: 250% (era 400%, antes 300%; 200% por um momento, voltou a pedido do usuário)
 			VaultBonus = 10000,
 			Egg = "SecretEgg",
 			Color = Color3.fromRGB(230, 60, 80),
@@ -14988,7 +15249,8 @@ function DungeonRules.blessingValue(blessing: any, rarity: string): number
 end
 
 -- Todas as bênçãos sorteadas até o degrau `tiers`, na ordem: { Blessing, Rarity, Value }. Sai do sorteio: a com Cap
--- que já chegou no teto (esquiva até 12%), a Once que já saiu, a com Rarity diferente da raridade do degrau e a com
+-- que já chegou no teto (esquiva até 12%), a Once que já saiu, a com Rarity diferente da raridade do degrau (ou com
+-- Values sem ela) e a com
 -- MinRoom maior que a sala em que o degrau chega (11/12/2026)
 local function rollTiers(tiers: number, seed: number): { { Blessing: any, Rarity: string, Value: number } }
 	local sums: { [string]: number } = {}
@@ -14999,7 +15261,9 @@ local function rollTiers(tiers: number, seed: number): { { Blessing: any, Rarity
 		local available = {}
 		for _, blessing in DungeonConfig.Blessings do
 			local cap = blessing.Cap
+			-- Values sem a raridade do degrau = não sai nela (12/12/2026: Pele grossa sem Comum)
 			local ok = (not blessing.Rarity or blessing.Rarity == rarity)
+				and (not blessing.Values or blessing.Values[rarity] ~= nil)
 				and not (blessing.Once and sums[blessing.Id])
 				and not (blessing.MinRoom and room < blessing.MinRoom)
 				and (not cap or (sums[blessing.Id] or 0) < cap - 1e-9)
@@ -15217,13 +15481,15 @@ function DungeonRules.enemies(difficulty: number, room: number, seed: number): {
 	local level = entry.Enemies.Level + DungeonConfig.EnemyLevelPerRoom * (room - 1) -- fakeBrainrot corta no máximo
 	local bossMult = { Hp = 1, Atk = 1, Spd = 1 }
 	if boss then
-		local late = DungeonConfig.bossLateBonus(room)
 		-- Dupla/trio: no fim, cada stat × o StatScale do grupo (11/12/2026, pedido do usuário)
 		for _, stat in STATS do
-			local grow = if table.find(DungeonConfig.Boss.Late.Stats, stat) then late else 0
+			local grow = if table.find(DungeonConfig.Boss.Late.Stats, stat)
+				then DungeonConfig.bossLateBonus(room, stat)
+				else 0
 			local per = (DungeonConfig.Boss.StatPerGuardian :: any)[stat] or 0
 			local guardians = math.max(1, math.floor(room / DungeonConfig.Boss.Every))
-			bossMult[stat] = (1 + grow) * (DungeonConfig.Boss.StatMultiplier[stat] + per * (guardians - 1))
+			bossMult[stat] = (1 + grow)
+				* (DungeonConfig.Boss.StatMultiplier[stat] + per * (guardians - 1))
 				* DungeonConfig.bossGroupScale(room, stat)
 		end
 	else
@@ -15328,13 +15594,16 @@ end
 
 -- Raridade de uma carta com a sorte de vantagens (peso × (1 + sorte × LuckFactor))
 local function rollRarity(rng: Random, luck: number): string
-	-- Raridades "Exact" primeiro: chance = peso / soma dos pesos × (1 + sorte × LuckFactor)
+	-- Raridades "Exact" primeiro, da mais rara (fim da lista) para a mais comum: chance = peso / soma dos pesos ×
+	-- (1 + sorte × LuckFactor); a Prismática primeiro para a Lendária com muita sorte nunca tomar a vez dela
+	local list = DungeonConfig.CardRarities
 	local base = 0
-	for _, rarity in DungeonConfig.CardRarities do
+	for _, rarity in list do
 		base += rarity.Weight
 	end
 	local exactRoll = rng:NextNumber()
-	for _, rarity in DungeonConfig.CardRarities do
+	for index = #list, 1, -1 do
+		local rarity = list[index]
 		if rarity.Exact then
 			local chance = rarity.Weight / base * (1 + luck * rarity.LuckFactor)
 			if exactRoll < chance then
@@ -15678,6 +15947,8 @@ function DungeonRules.cardBag(cards: { [string]: number }): Bag
 			elseif card.Kind == "Cards" then
 				value = `+{math.floor(total + 0.5)}`
 				table.insert(run, `{DungeonConfig.cardCount(cards)} {card.Text}`)
+			elseif card.Kind == "Picks" then
+				table.insert(run, `{DungeonConfig.pickCount(cards)} cartas por escolha`)
 			end
 			table.insert(list, {
 				Emoji = card.Emoji,
@@ -18017,7 +18288,7 @@ return function(requireGame: (string) -> any, clock: any?)
 	-- 2) Fonte sagrada nunca com a Vida média do time acima de 80% (caído conta 0);
 	-- 3) Mãos pesadas combina com Vida (do time ou do Tanque) e vice-versa; Golpe certeiro só vale com crítico já pego;
 	-- 4) aumento de stat antes do Mártir explosivo; entre stats da mesma raridade, Ataque > Velocidade > Vida.
-	local RARITY_SCORE = { Common = 100, Rare = 200, Legendary = 300 }
+	local RARITY_SCORE = { Common = 100, Rare = 200, Legendary = 300, Prismatic = 400 }
 	local STAT_SCORE = { Atk = 30, Spd = 20, Hp = 10 }
 	local function chooseCard(offer: { any }, descent: any, state: any, rng: any): any
 		local DungeonConfig = requireGame("shared/Config/DungeonConfig")
@@ -18271,8 +18542,14 @@ return function(requireGame: (string) -> any, clock: any?)
 						clock.Random.new(descent.Seed + room * 104729),
 						{ Cards = descent.Cards, RoleAlive = alive, Fallen = fallen and tostring(fallen) or nil }
 					)
-					if #offer > 0 then
-						local entry = chooseCard(offer, descent, state, rng)
+					-- Escolha dupla (Prismática): pickCount cartas da mesma escolha, a pega sai da lista
+					local pool = table.clone(offer)
+					local took = 0
+					local picks = DungeonConfig.pickCount(descent.Cards) -- pega agora só vale na próxima escolha
+					while #pool > 0 and took < picks do
+						local entry = chooseCard(pool, descent, state, rng)
+						table.remove(pool, table.find(pool, entry))
+						took += 1
 						local card = DungeonConfig.card(entry.Id)
 						local key = entry.Id
 						if card then
