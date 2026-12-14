@@ -11095,10 +11095,11 @@ DungeonConfig.Cards = {
 	-- Só lendária (14/12/2026, pedido do usuário): cada golpe final do Assassino (qualquer dano: golpe, queimadura,
 	-- veneno, explosão...) = +1 acúmulo: Percent de Velocidade por acúmulo POR CIMA de tudo (BattleEngine speedOf) e
 	-- o modelo Scale vezes menor na tela, até MinScale do tamanho do começo da luta (só visual; stats de tamanho não mudam). Acúmulos ficam na descida
-	-- (Cards.ShrinkStacks); caiu de verdade = perde metade (reviveu na luta = não perde; DungeonRules.shrinkAfterFight).
+	-- (Cards.ShrinkStacks); caiu de verdade = perde todos (era metade; reviveu na luta = não perde; DungeonRules.shrinkAfterFight).
 	-- 14/12/2026 (pedido do usuário): +DodgePerStack de esquiva por acúmulo, a esquiva total (todas as fontes) até DodgeCap
 	-- (o mesmo teto do Passo fantasma). 14/12/2026 (pedido do usuário): Velocidade 5% por acúmulo, -AtkPerStack do Ataque
-	-- (dano) por acúmulo (attackOf) e no máximo MaxStacks acúmulos, fixo
+	-- (dano) por acúmulo (attackOf) e no máximo MaxStacks acúmulos, fixo. Depois (mesmo dia): esquiva 2%, dano -3% e caiu
+	-- de verdade = perde TODOS (DungeonRules.shrinkAfterFight)
 	{
 		Id = "AssassinShrink",
 		Name = "Máquina de encolhimento",
@@ -11111,14 +11112,14 @@ DungeonConfig.Cards = {
 			Name = "Máquina de encolhimento",
 			Scale = 0.95,
 			MinScale = 0.05,
-			DodgePerStack = 0.03,
+			DodgePerStack = 0.02,
 			DodgeCap = 0.6,
-			AtkPerStack = 0.02,
+			AtkPerStack = 0.03,
 			MaxStacks = 20,
 		},
 		Flag = true,
 		Stacks = "ShrinkStacks", -- acúmulos guardados em Cards[Stacks] (mochila mostra "xN")
-		Text = "Golpe final: fica 5% menor\nPor acúmulo:\n+5% de Velocidade total\n+3% de Esquiva, até 60%\n-2% de dano\nMáximo de 20 acúmulos\nAo cair perde metade",
+		Text = "Golpe final: fica 5% menor\nPor acúmulo:\n+5% de Velocidade total\n+2% de Esquiva, até 60%\n-3% de dano\nMáximo de 20 acúmulos\nAo cair perde todos",
 		Values = { Legendary = 0.05 },
 		Cap = 0.05,
 	},
@@ -11439,10 +11440,13 @@ DungeonConfig.Shards = {
 	Color = Color3.fromRGB(90, 235, 80),
 	Growth = 1.25,
 	-- 12/12/2026 (pedido do usuário): o teto da descida (Cap) só chega no Guardião da sala 80 (era 2/5/10; antes 4/8/16)
-	Base = { Easy = 1.1, Medium = 2.2, Hard = 7.25 },
+	-- 14/12/2026 (pedido do usuário): o Difícil chega nos 1000 só no Guardião da sala 100 (era 7,25 = sala 80)
+	Base = { Easy = 1.1, Medium = 2.2, Hard = 2.92 },
 	-- Teto por descida (10/12/2026, pedido do usuário, como o do baú): passou = os Guardiões seguintes não dão mais.
 	-- 10/12/2026: o Difícil também tem (era Fácil 70, Médio 140, Difícil sem)
 	Cap = { Easy = 150, Medium = 300, Hard = 1000 },
+	-- Depois do teto (14/12/2026, pedido do usuário): Guardião de sala acima de Room dá Shards fixos, sem teto
+	After = { Hard = { Room = 100, Shards = 50 } },
 }
 
 -- Loja da masmorra (painel à direita da janela do portal, tudo à mostra, sem rolar): item da ShopConfig → preço em
@@ -16067,7 +16071,7 @@ SOURCES["src/shared/Dungeon/DungeonRules.luau"] = [=[
 	  DungeonRules.chestCap(dificuldade)           → teto do baú { Diamonds, Coins } ou nil (sem limite)
 	  DungeonRules.chestAdd(dificuldade, baú, prêmio) → baú novo com o teto e o que entrou de verdade
 	  DungeonRules.shardsFor(dificuldade, sala)    → estilhaços que o Guardião da sala dá
-	  DungeonRules.shardsAdd(dificuldade, já ganhos, estilhaços) → quantos entram com o teto por descida
+	  DungeonRules.shardsAdd(dificuldade, já ganhos, estilhaços, sala?) → quantos entram com o teto por descida
 	  DungeonRules.keys(estado, agora)             → chaves do baú agora e a hora das próximas (data.DungeonKeys)
 	  DungeonRules.spendKey(estado, agora)         → estado novo depois de gastar uma (nil = sem chave)
 
@@ -16637,7 +16641,8 @@ function DungeonRules.accumulateCards(
 end
 
 -- Máquina de encolhimento depois de uma luta (14/12/2026): os acúmulos do fim da luta (último evento "Shrink" de quem
--- tem a carta, chave `key`) e, se ele caiu de verdade (evento "Death"; levantar na luta não conta), metade (para baixo)
+-- tem a carta, chave `key`) e, se ele caiu de verdade (evento "Death"; levantar na luta não conta), perde todos
+-- (14/12/2026, pedido do usuário; era metade)
 function DungeonRules.shrinkAfterFight(cards: { [string]: number }, events: { any }, key: string?)
 	if not key or (cards.AssassinShrink or 0) <= 0 then
 		return
@@ -16648,7 +16653,7 @@ function DungeonRules.shrinkAfterFight(cards: { [string]: number }, events: { an
 			if event.T == "Shrink" then
 				stacks = event.Stacks or stacks
 			elseif event.T == "Death" then
-				stacks = math.floor(stacks / 2)
+				stacks = 0
 			end
 		end
 	end
@@ -16899,13 +16904,22 @@ end
 -- Estilhaços que o Guardião da sala dá na hora
 function DungeonRules.shardsFor(difficulty: number, room: number): number
 	local entry = DungeonConfig.Difficulties[difficulty] or DungeonConfig.Difficulties[1]
+	local after = DungeonConfig.Shards.After[entry.Id]
+	if after and room > after.Room then
+		return after.Shards -- passou da sala do teto: fixo
+	end
 	local base = DungeonConfig.Shards.Base[entry.Id] or 0
 	return math.max(1, math.floor(base * DungeonConfig.Shards.Growth ^ (DungeonRules.guardianNumber(room) - 1) + 0.5))
 end
 
 -- Estilhaços que entram de verdade com o teto por descida da dificuldade (Shards.Cap; sem linha = sem limite)
-function DungeonRules.shardsAdd(difficulty: number, earned: number, shards: number): number
+-- room (opcional): acima de Shards.After.Room o teto não vale mais
+function DungeonRules.shardsAdd(difficulty: number, earned: number, shards: number, room: number?): number
 	local entry = DungeonConfig.Difficulties[difficulty] or DungeonConfig.Difficulties[1]
+	local after = DungeonConfig.Shards.After[entry.Id]
+	if after and room and room > after.Room then
+		return shards
+	end
 	local cap = DungeonConfig.Shards.Cap[entry.Id]
 	if not cap then
 		return shards
