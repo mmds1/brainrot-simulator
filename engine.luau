@@ -623,6 +623,7 @@ local CombatConfig = require(Shared.Config.CombatConfig)
 local SpeciesConfig = require(Shared.Config.SpeciesConfig)
 local PassivePower = require(Shared.Brainrot.PassivePower)
 local ChargeRules = require(Shared.Brainrot.ChargeRules)
+local DotBatch = require(Shared.Brainrot.DotBatch)
 
 export type UnitSpec = {
 	Species: string,
@@ -641,6 +642,7 @@ export type UnitSpec = {
 	ExtraEffects: { SpeciesConfig.Effect }?, -- efeitos a mais, além da passiva (árvore de skills do dono)
 	ArtifactEffects: { SpeciesConfig.Effect }?, -- efeitos do artefato equipado (ArtifactConfig)
 	Artifacts: { string }?, -- ids dos artefatos, só para o balão de stats da tela (16/11/2026)
+	NoPassive: boolean?, -- sem a habilidade da espécie (carta Idade da pedra da masmorra, 14/12/2026)
 }
 
 -- Aura na hora (15/11/2026, pedido do usuário; Torre e Chefão): OnKill(chave de quem caiu do lado B) devolve a Aura
@@ -841,9 +843,18 @@ local function attackOf(unit: Unit): number
 	return unit.Atk * (1 + unit.Fury) * debuffFactor(unit, "Atk")
 end
 
+-- Máquina de encolhimento (carta da masmorra, 14/12/2026): × (1 + Percent × acúmulos) por cima de tudo
+local function shrinkFactor(unit: Unit): number
+	local effect = effects(unit, "Shrink")[1] :: any
+	if not effect then
+		return 1
+	end
+	return 1 + (effect.Percent or 0) * ((unit :: any).ShrinkStacks or 0)
+end
+
 local function speedOf(unit: Unit): number
 	local bonus = if unit.InitiativeTurns > 0 then unit.InitiativeBonus else 0
-	return math.max(0.01, unit.Spd * debuffFactor(unit, "Spd") * (1 + bonus))
+	return math.max(0.01, unit.Spd * debuffFactor(unit, "Spd") * (1 + bonus) * shrinkFactor(unit))
 end
 
 -- Tempo entre dois turnos pela Velocidade atual (com lentidão e bônus). A Arena troca a conta por IntervalOf.
@@ -871,6 +882,15 @@ end
 -- pierce = penetração de escudo de quem bateu (Chamas de Goes, 15/11/2026): do que passa do escudo, esta fração chega
 -- na Vida (1001 de dano em 1 de escudo com 50% = 500 na Vida)
 -- pure = o mesmo golpe sem a redução de dano de quem leva (só para a bolha da Arena; nil = amount)
+-- Coco de treino (Immortal, 13/12/2026, Server/Services/TrainingService): a Vida para num quase-zero (a tela mostra 0) e
+-- ele nunca cai; com mais que 0 os efeitos de acerto (queimadura, atordoar, cargas...) continuam valendo nele
+BattleEngine.ImmortalFloor = 1e-6
+
+local function hpFloor(unit: Unit): number
+	local holder = unit :: any
+	return if holder.Undying then 1 elseif holder.Immortal then BattleEngine.ImmortalFloor else 0
+end
+
 local function hurt(unit: Unit, amount: number, pierce: number?, pure: number?): number
 	-- Bolha na Arena (26/11/2026, pedido do usuário): soma TODO o dano que ele leva dentro dela (estoura no fim do tempo).
 	-- 11/12/2026 (pedido do usuário): golpe conta SEM a redução de dano dele (pure), como o estouro por turnos
@@ -887,12 +907,12 @@ local function hurt(unit: Unit, amount: number, pierce: number?, pure: number?):
 		local through = if (pierce or 0) > 0 then round(amount * math.min(1, pierce :: number)) else 0
 		unit.Shield = math.max(0, unit.Shield - (amount - through))
 		if through > 0 then
-			unit.Hp = math.max(if (unit :: any).Undying then 1 else 0, unit.Hp - through)
+			unit.Hp = math.max(hpFloor(unit), unit.Hp - through)
 		end
 		return amount - through
 	end
 	-- Fúria berserk (LastStand): enquanto dá os golpes de pé, nada derruba ele
-	unit.Hp = math.max(if (unit :: any).Undying then 1 else 0, unit.Hp - amount)
+	unit.Hp = math.max(hpFloor(unit), unit.Hp - amount)
 	return 0
 end
 
@@ -926,6 +946,11 @@ local function heal(
 	-- Fúria berserk: a Vida fica travada em 1 durante os golpes (10/12/2026, pedido do usuário)
 	if (unit :: any).Undying then
 		return
+	end
+	-- Fragrância de Luana (HealCut, 14/12/2026, pedido do usuário): cura recebida cortada enquanto durar
+	local cut = (unit :: any).HealCut
+	if cut then
+		amount = math.floor(amount * (1 - cut.Percent) + 0.5)
 	end
 	local healed = math.min(amount, unit.MaxHp - unit.Hp)
 	if healed > 0 and unit.Alive and unit.Hp > 0 then
@@ -993,12 +1018,14 @@ end
 -- Cargas na tela (definida perto do chargeHit)
 local syncCharge: (State, Unit, { [string]: any }?, string?) -> ()
 
-local function onHurt(state: State, unit: Unit)
+-- direct = golpe ou habilidade de um inimigo (13/12/2026, pedido do usuário: a Pirueta só carrega com eles; espinhos,
+-- queimadura, veneno, explosões e estouro da bolha não)
+local function onHurt(state: State, unit: Unit, direct: boolean?)
 	if not unit.Alive or unit.Hp <= 0 then
 		return
 	end
 	local holder = unit :: any
-	for _, effect in effects(unit, "HurtCharge") do
+	for _, effect in if direct then effects(unit, "HurtCharge") else {} do
 		local multiplier = effect.Multiplier or 1
 		if multiplier > (holder.Charged or 1) then
 			holder.Charged = multiplier
@@ -1020,8 +1047,37 @@ end
 -- Casca de Coco: sai do coco (definida perto do playTurn; aqui antes porque quem revive dentro dele sai)
 local shellLeave: (State, Unit, Unit?) -> ()
 
--- Quem chegou a 0 de Vida: volta (Sete Vidas) ou cai
-local function checkDown(state: State, unit: Unit, killer: Unit?)
+-- Máquina de encolhimento (carta da masmorra, 14/12/2026): quem deu o golpe final ganha um acúmulo (menor na tela e
+-- + Percent de Velocidade por cima de tudo, speedOf). Evento "Shrink" no mesmo instante da queda
+local function shrinkKill(state: State, unit: Unit)
+	local effect = effects(unit, "Shrink")[1] :: any
+	if not effect or not unit.Alive or unit.Hp <= 0 then
+		return
+	end
+	local holder = unit :: any
+	holder.ShrinkStacks = (holder.ShrinkStacks or 0) + 1
+	emit(state, {
+		T = "Shrink",
+		U = unit.Key,
+		Stacks = holder.ShrinkStacks,
+		Pct = (effect.Percent or 0) * holder.ShrinkStacks,
+		Spd = round(unit.Spd * shrinkFactor(unit)),
+	})
+end
+
+local function unitByKey(state: State, key: string?): Unit?
+	for _, unit in state.units do
+		if unit.Key == key then
+			return unit
+		end
+	end
+	return nil
+end
+
+-- Quem chegou a 0 de Vida: volta (Sete Vidas) ou cai.
+-- credit = quem deu o golpe final quando não é o killer (queimadura, veneno, explosão: o killer leva a explosão do
+-- Bombombini, o credit só conta a morte; 14/12/2026)
+local function checkDown(state: State, unit: Unit, killer: Unit?, credit: Unit?)
 	if not unit.Alive or unit.Hp > 0 then
 		return
 	end
@@ -1115,6 +1171,7 @@ local function checkDown(state: State, unit: Unit, killer: Unit?)
 			emit(state, { T = "Expire", U = unit.Key, Status = "Poison" })
 		end
 		unit.Stun = 0
+		(unit :: any).Iced = nil
 		table.clear(unit.Debuffs)
 		unit.Vulnerable = 0
 		unit.Fury += revive.Fury or 0
@@ -1126,7 +1183,7 @@ local function checkDown(state: State, unit: Unit, killer: Unit?)
 			Pool = pool,
 		})
 		for _, foe in burstHit do
-			checkDown(state, foe)
+			checkDown(state, foe, nil, unit)
 		end
 		return
 	end
@@ -1162,6 +1219,10 @@ local function checkDown(state: State, unit: Unit, killer: Unit?)
 		blasted = true
 	end
 	emit(state, { T = "Death", U = unit.Key })
+	local taker = credit or killer
+	if taker and taker.Side ~= unit.Side then
+		shrinkKill(state, taker)
+	end
 	if blasted and not state.emptiedFirst then
 		local standing = false
 		for _, mate in state.sides[unit.Side] do
@@ -1175,11 +1236,11 @@ local function checkDown(state: State, unit: Unit, killer: Unit?)
 		state.onDeath(unit)
 	end
 	if blasted and killer then
-		checkDown(state, killer)
+		checkDown(state, killer, nil, unit)
 	end
 	for _, foe in burstHit do
 		if foe ~= killer then
-			checkDown(state, foe)
+			checkDown(state, foe, nil, unit)
 		end
 	end
 end
@@ -1293,6 +1354,9 @@ local function tryStun(
 	if vulnerable and vulnerable > target.Vulnerable then
 		target.Vulnerable = vulnerable
 	end
+	if ice then
+		(target :: any).Iced = true -- no gelo até o atordoamento acabar (inIce)
+	end
 	emit(state, {
 		T = "Status",
 		U = source.Key,
@@ -1303,6 +1367,11 @@ local function tryStun(
 		Ice = ice,
 		Passive = passiveName,
 	})
+end
+
+-- Congelado no bloco de gelo (Congelamento; 13/12/2026, pedido do usuário): não esquiva nem devolve espinhos
+local function inIce(unit: Unit): boolean
+	return (unit :: any).Iced == true and unit.Stun > 0
 end
 
 -- Efeitos de acerto do atacante (o alvo levou dano e continua de pé)
@@ -1597,7 +1666,7 @@ local riposte: (State, Unit, Unit, StrikeOptions) -> ()
 
 -- Roubo de vida (14/11/2026, pedido do usuário: vale para TODO dano que o brainrot causa): golpe, Jakalopita, Julgamento,
 -- espinhos, escudo que explode e queimadura
-local function stealLife(state: State, unit: Unit, amount: number)
+local function stealLife(state: State, unit: Unit, amount: number, direct: boolean?)
 	if amount <= 0 then
 		return
 	end
@@ -1606,6 +1675,18 @@ local function stealLife(state: State, unit: Unit, amount: number)
 		local extra = effect :: any
 		local from = if extra.Name then "Dante" elseif extra.Silent then "Tree" else "Lifesteal"
 		heal(state, unit, round((effect.Percent or 0) * amount), nil, nil, true, extra.Silent, from)
+	end
+	-- Escudo de sangue (ShieldSteal, carta Lendária do Lutador na Masmorra; 14/12/2026, pedido do usuário): igual ao
+	-- roubo de vida, mas Percent do dano causado vira escudo. Steal = a tela mostra junto com o golpe. Só dano de ataque
+	-- básico e habilidade (direct; 14/12/2026, pedido do usuário): espinhos, queimadura, veneno, raio etc. não contam
+	if direct and unit.Alive then
+		for _, effect in effects(unit, "ShieldSteal") do
+			local gain = round((effect.Percent or 0) * amount)
+			if gain > 0 then
+				unit.Shield += gain
+				emit(state, { T = "Shield", U = unit.Key, Amount = unit.Shield, Gain = gain, Steal = true })
+			end
+		end
 	end
 end
 
@@ -1764,6 +1845,40 @@ local shellFlush: (State, Unit) -> ()
 -- cargas cheias (ChargeSpent no evento: as bolinhas de quem lança apagam)
 local castBubble: (State, Unit, any, boolean?) -> boolean
 
+-- Fragrância de Luana (artefato, 14/12/2026, pedido do usuário; efeito HealCut): todo golpe (ataque ou habilidade) e
+-- o raio dos estilhaços cortam Percent das curas que o alvo recebe por Turns turnos DELE (Arena: Turns × turnSeconds).
+-- 14/12/2026 (pedido do usuário): as do MESMO brainrot somam (duas Prismáticas = 100%); de brainrots diferentes não
+-- somam: vale a maior já posta e todo golpe com a fragrância renova o tempo inteiro
+local function applyHealCut(state: State, source: Unit, target: Unit)
+	if not target.Alive or target.Hp <= 0 then
+		return
+	end
+	local percent, turns = 0, 0
+	for _, effect in effects(source, "HealCut") do
+		percent += effect.Percent or 0
+		turns = math.max(turns, debuffTurns(effect))
+	end
+	percent = math.min(1, percent)
+	if percent <= 0 then
+		return
+	end
+	local holder = target :: any
+	local seconds = timed(state)
+	local untilAt = if seconds then worldNow(state) + turns * seconds else nil
+	local current = holder.HealCut
+	holder.HealCut =
+		{ Percent = math.max(percent, if current then current.Percent else 0), Turns = turns, Until = untilAt }
+	emit(state, {
+		T = "Status",
+		U = source.Key,
+		Target = target.Key,
+		Status = "HealCut",
+		Pct = holder.HealCut.Percent,
+		Turns = turns,
+		Quiet = true,
+	})
+end
+
 -- Estilhaços (Splash, cartas do Portal da Masmorra; 09/12/2026): Percent do dano vai direto nos OUTROS inimigos de pé
 -- (sem esquiva; não espalha de novo nem ativa espinhos). Desde 10/12/2026 (pedido do usuário) vale para TODO dano que
 -- não é debuff: golpe, contra-ataque, golpe em área, habilidade, espinhos, escudo que estoura, bolha. Veneno e
@@ -1821,7 +1936,8 @@ local function splashFrom(state: State, source: Unit, target: Unit, damage: numb
 	if #splashed > 0 then
 		stealLife(state, source, stolen)
 		for _, foe in splashed do
-			onHurt(state, foe)
+			onHurt(state, foe, true)
+			applyHealCut(state, source, foe)
 			checkDown(state, foe, source)
 		end
 	end
@@ -1841,8 +1957,10 @@ local function strike(
 	local bubble = (target :: any).Bubble
 	local bubbled = bubble ~= nil
 	local timedBubble = bubbled and bubble.Until ~= nil
+	-- Congelado também não esquiva de nada (como na bolha)
+	local noDodge = bubbled or inIce(target)
 	-- Esquiva garantida do 1º golpe (Golpe Ninja do Cappuccino): fica pronta de novo quando ele acerta um crítico
-	if kind ~= "Counter" and not bubbled then
+	if kind ~= "Counter" and not noDodge then
 		local holder = target :: any
 		if effects(target, "FirstDodge")[1] then
 			if not holder.FirstDodgeSpent then
@@ -1868,7 +1986,7 @@ local function strike(
 	-- Assassino das sombras (OpeningDodge, carta do Portal da Masmorra; 10/12/2026, pedido do usuário): esquiva de tudo
 	-- até acabar o Turns-ésimo turno dele. Contra-ataque e revide também (10/12/2026, pedido do usuário: o revide do
 	-- Cappuccino matava o Lirilì com a carta)
-	local opening = if not bubbled then effects(target, "OpeningDodge")[1] else nil
+	local opening = if not noDodge then effects(target, "OpeningDodge")[1] else nil
 	if opening and ((target :: any).OwnTurns or 0) <= ((opening :: any).Turns or 0) then
 		emit(state, {
 			T = kind,
@@ -1888,7 +2006,7 @@ local function strike(
 		end
 		return false
 	end
-	if kind ~= "Counter" and not bubbled then
+	if kind ~= "Counter" and not noDodge then
 		for _, dodge in effects(target, "Dodge") do
 			if roll(state, dodge.Chance) then
 				emit(state, {
@@ -2036,10 +2154,11 @@ local function strike(
 		All = options.All,
 		Assist = options.Assist or (state.grabbed == target) or nil,
 	})
-	onHurt(state, target)
+	onHurt(state, target, true)
+	applyHealCut(state, attacker, target)
 
 	-- 4. Roubo de vida do atacante (conta o que o escudo do alvo absorveu, e o extra da Jakalopita e do Julgamento)
-	stealLife(state, attacker, damage + maxHpHit + firstStrike + popTrue)
+	stealLife(state, attacker, damage + maxHpHit + firstStrike + popTrue, true)
 
 	-- 4b. Estilhaços: todo golpe espalha (contra-ataque e área também; splashFrom)
 	splashFrom(state, attacker, target, damage + maxHpHit + firstStrike + popTrue)
@@ -2049,9 +2168,14 @@ local function strike(
 	-- Espinhos não são chance: com qualquer % sempre devolvem, no mínimo 1 de dano.
 	-- Pré-mitigação (18/11/2026, pedido do usuário): a % vale sobre o dano que o golpe daria SEM a redução de dano de
 	-- quem tem os espinhos (unreduced), então ter redução e espinhos juntos não se atrapalha
-	do
+	if not inIce(target) then -- congelado não devolve espinhos
+		-- 14/12/2026 (pedido do usuário): várias fontes de espinhos (passiva, Cacto, árvore) somam num número só
+		local percent, named = 0, false
 		for _, effect in effects(target, "Reflect") do
-			local percent = effect.Percent or 0
+			percent += effect.Percent or 0
+			named = named or not (effect :: any).Silent
+		end
+		do
 			-- No máximo a Vida que quem tem os espinhos tinha antes do golpe (100 de Vida e 400% de espinhos levando
 			-- 1000 devolve 100, não 4000; pedido do usuário, 07/11/2026)
 			local back = if percent > 0 then math.max(1, math.min(round(percent * unreduced), hpBefore)) else 0
@@ -2069,7 +2193,7 @@ local function strike(
 					Dmg = back,
 					Hp = attacker.Hp,
 					Shield = attacker.Shield,
-					Passive = if (effect :: any).Silent then nil else target.PassiveName,
+					Passive = if named then target.PassiveName else nil,
 				})
 				stealLife(state, target, back)
 				onHurt(state, attacker)
@@ -2695,6 +2819,15 @@ local function endTurn(state: State, unit: Unit)
 	if timed(state) then
 		return -- Arena: as durações acabam pela hora (expireTimed), não pelos turnos
 	end
+	-- Fragrância de Luana: desconta 1 turno dele
+	local cut = (unit :: any).HealCut
+	if cut then
+		cut.Turns -= 1
+		if cut.Turns <= 0 then
+			(unit :: any).HealCut = nil
+			emit(state, { T = "Expire", U = unit.Key, Status = "HealCut" })
+		end
+	end
 	-- Enfraquecimentos com duração recebidos por este brainrot descontam 1 turno
 	local expired = {}
 	local slowed = false
@@ -2738,6 +2871,11 @@ end
 
 -- Arena: o que já passou da hora acaba (enfraquecimentos e arrancada), antes do turno
 local function expireTimed(state: State, unit: Unit, now: number)
+	local cut = (unit :: any).HealCut
+	if cut and (cut.Until or 0) <= now then
+		(unit :: any).HealCut = nil
+		emit(state, { T = "Expire", U = unit.Key, Status = "HealCut" })
+	end
 	local expired = {}
 	for key, debuff in unit.Debuffs do
 		local untilAt = (debuff :: any).Until
@@ -3042,41 +3180,64 @@ local function playTurn(state: State, unit: Unit)
 
 	-- 1. Início do turno (acontece mesmo atordoado). Arena: a queimadura e os efeitos "por turno" batem a cada
 	-- turnSeconds, não a cada ação
-	local burn: any = unit.Burn
-	local burnTicks = 1
-	if burn and seconds then
-		burnTicks = dueTicks(burn.NextTick, now, seconds, burn.Turns)
-		burn.NextTick += burnTicks * seconds
-	end
-	for _ = 1, if burn then burnTicks else 0 do
-		-- Redução de dano vale na queimadura; o escudo segura ela como um golpe (hurt) (11/12/2026, pedido do usuário)
-		local damage = capHit(unit, math.max(1, round(burn.Percent * unit.MaxHp * steadyKept(unit))))
-		burn.Turns -= 1
-		hurt(unit, damage)
-		emit(state, {
-			T = "Burn",
-			U = unit.Key,
-			By = burn.By,
-			Dmg = damage,
-			Hp = unit.Hp,
-			Shield = unit.Shield,
-			Left = burn.Turns,
-		})
-		-- Quem queimou rouba vida da queimadura também
-		for _, burner in state.units do
-			if burner.Key == burn.By then
-				stealLife(state, burner, damage)
-				break
+	-- Luta por turnos (13/12/2026, pedido do usuário: o Bombardiro queimava os 3 e cada um queimava no próprio turno, em
+	-- horas diferentes): igual ao veneno, bate em TODO queimado a cada turno que passa, de qualquer um, todos juntos
+	-- (a tela junta pelo DotBatch). Mesmo número de ticks (Turns), só mais cedo. Arena: no turno dele, por turnSeconds
+	local burned: { Unit } = {}
+	if seconds then
+		if unit.Burn then
+			table.insert(burned, unit)
+		end
+	else
+		for _, fighter in state.units do
+			if fighter.Alive and fighter.Burn then
+				table.insert(burned, fighter)
 			end
 		end
-		onHurt(state, unit)
-		if burn.Turns <= 0 then
-			unit.Burn = nil
+	end
+	for _, victim in burned do
+		local burn: any = victim.Burn
+		if not burn or not victim.Alive then
+			continue
 		end
-		checkDown(state, unit)
-		if not unit.Alive then
-			return
+		local burnTicks = 1
+		if seconds then
+			burnTicks = dueTicks(burn.NextTick, now, seconds, burn.Turns)
+			burn.NextTick += burnTicks * seconds
 		end
+		for _ = 1, burnTicks do
+			if not victim.Alive or victim.Burn ~= burn then
+				break
+			end
+			-- Redução de dano vale na queimadura; o escudo segura ela como um golpe (hurt) (11/12/2026, pedido do usuário)
+			local damage = capHit(victim, math.max(1, round(burn.Percent * victim.MaxHp * steadyKept(victim))))
+			burn.Turns -= 1
+			hurt(victim, damage)
+			emit(state, {
+				T = "Burn",
+				U = victim.Key,
+				By = burn.By,
+				Dmg = damage,
+				Hp = victim.Hp,
+				Shield = victim.Shield,
+				Left = burn.Turns,
+			})
+			-- Quem queimou rouba vida da queimadura também
+			for _, burner in state.units do
+				if burner.Key == burn.By then
+					stealLife(state, burner, damage)
+					break
+				end
+			end
+			onHurt(state, victim)
+			if burn.Turns <= 0 then
+				victim.Burn = nil
+			end
+			checkDown(state, victim, nil, unitByKey(state, burn.By))
+		end
+	end
+	if not unit.Alive then
+		return
 	end
 	-- Queimadura em acúmulos (Scorch): Stacks × o dano de um acúmulo. Igual ao veneno (11/12/2026, pedido do
 	-- usuário): bate em TODO queimado a cada turno que passa, de qualquer um, não só no turno dele
@@ -3114,7 +3275,7 @@ local function playTurn(state: State, unit: Unit)
 				end
 			end
 			onHurt(state, victim)
-			checkDown(state, victim)
+			checkDown(state, victim, nil, unitByKey(state, scorch.By))
 		end
 	end
 	if not unit.Alive then
@@ -3170,7 +3331,7 @@ local function playTurn(state: State, unit: Unit)
 				end
 			end
 			onHurt(state, victim)
-			checkDown(state, victim)
+			checkDown(state, victim, nil, unitByKey(state, poison.By))
 		end
 	end
 	if not unit.Alive then
@@ -3295,6 +3456,7 @@ local function playTurn(state: State, unit: Unit)
 			return
 		end
 		unit.Stun, unit.StunUntil, unit.Vulnerable = 0, nil, 0
+		(unit :: any).Iced = nil
 		emit(state, { T = "Expire", U = unit.Key, Status = "Stun" })
 	end
 	if unit.Stun > 0 then
@@ -3302,6 +3464,7 @@ local function playTurn(state: State, unit: Unit)
 		unit.StunImmune = true
 		if unit.Stun == 0 then
 			unit.Vulnerable = 0
+			(unit :: any).Iced = nil
 		end
 		emit(state, { T = "Skip", U = unit.Key, Reason = "Stun", Left = unit.Stun })
 		-- Atordoado dentro do coco: continua no coco (só sai por ataques levados)
@@ -3459,8 +3622,8 @@ castBubble = function(state: State, by: Unit, effect: any, spent: boolean?): boo
 		})
 	end
 	if damage + popTrue > 0 then
-		stealLife(state, by, damage + popTrue)
-		onHurt(state, target)
+		stealLife(state, by, damage + popTrue, true)
+		onHurt(state, target, true)
 		checkDown(state, target, by)
 	end
 	return true
@@ -3547,7 +3710,8 @@ local function pickNext(state: State): Unit?
 end
 
 local function makeUnit(spec: UnitSpec, side: string, pos: number): Unit
-	local species = SpeciesConfig.get(spec.Passive) or SpeciesConfig.get(spec.Species)
+	-- NoPassive (Idade da pedra da masmorra, 14/12/2026): sem a habilidade da espécie; os efeitos a mais continuam
+	local species = if spec.NoPassive then nil else SpeciesConfig.get(spec.Passive) or SpeciesConfig.get(spec.Species)
 	local byType: { [string]: { Effect } } = {}
 	if species then
 		-- A passiva cresce com as estrelas de quem luta (PassivePower, 13/11/2026)
@@ -3576,7 +3740,7 @@ local function makeUnit(spec: UnitSpec, side: string, pos: number): Unit
 		Shield = 0,
 		Alive = true,
 		Next = 0,
-		PassiveId = if species then species.Id else spec.Passive,
+		PassiveId = if species then species.Id elseif spec.NoPassive then "" else spec.Passive,
 		PassiveName = if species then species.Passive.Name else "",
 		Effects = byType,
 		Stun = 0,
@@ -3844,8 +4008,10 @@ end
 
 local function duration(events: { { [string]: any } }): number
 	local total = CombatConfig.EventTime.Start
-	for _, event in events do
-		total += (CombatConfig.EventTime :: any)[event.T] or 0
+	for index, event in events do
+		-- Veneno e fogo seguidos saem juntos na tela (DotBatch): a conta faz igual
+		local dotWait = DotBatch.wait(events, index)
+		total += if dotWait then dotWait else (CombatConfig.EventTime :: any)[event.T] or 0
 	end
 	return total
 end
@@ -3865,7 +4031,19 @@ function BattleEngine.run(sideA: { UnitSpec }, sideB: { UnitSpec }, options: Opt
 		for pos, spec in specs do
 			local unit = makeUnit(spec, side, pos)
 			table.insert(state.sides[side], unit)
+			-- Máquina de encolhimento: acúmulos que já vinham das salas de antes
+			local shrink = effects(unit, "Shrink")[1] :: any
+			if shrink then
+				(unit :: any).ShrinkStacks = math.max(0, math.floor((shrink.Stacks or 0) + 0.5))
+			end
 			units[unit.Key] = {
+				Shrink = if shrink and (unit :: any).ShrinkStacks > 0
+					then {
+						Stacks = (unit :: any).ShrinkStacks,
+						Pct = (shrink.Percent or 0) * (unit :: any).ShrinkStacks,
+						Spd = round(unit.Spd * shrinkFactor(unit)),
+					}
+					else nil,
 				Side = side,
 				Pos = pos,
 				Species = spec.Species,
@@ -3877,7 +4055,7 @@ function BattleEngine.run(sideA: { UnitSpec }, sideB: { UnitSpec }, options: Opt
 				MaxHp = unit.MaxHp,
 				Hp = unit.Hp,
 				Atk = unit.Atk,
-				Spd = unit.Spd,
+				Spd = if shrink then round(unit.Spd * shrinkFactor(unit)) else unit.Spd, -- com a Máquina de encolhimento
 				Scale = spec.Scale or 1,
 				Size = spec.Size, -- % de tamanho (balão de stats; 13/11/2026)
 				Artifacts = spec.Artifacts, -- ids dos artefatos (balão de stats; 16/11/2026)
@@ -4037,6 +4215,582 @@ function BattleEngine.run(sideA: { UnitSpec }, sideB: { UnitSpec }, options: Opt
 			FinalHp = finalHp,
 		},
 	}
+end
+
+---------------------------------------------------------------- treino contra o Coco
+--[[
+	Treino (13/12/2026, pedido do usuário; Server/Services/TrainingService): a luta fica ABERTA no servidor e anda aos
+	pedaços. O seu time é o lado A; o lado B é só o Coco de treino ("B1"): nunca cai (Immortal: fica com 0 de Vida e a
+	luta segue), sem habilidade, só os efeitos do treino (espinhos, redução, esquiva, artefatos). Nunca joga (nunca é a
+	vez dele, nem com Dano).
+
+		BattleEngine.openTraining(time, coco, efeitos)  → sessão, eventos do começo
+		BattleEngine.trainingStep(sessão, chave?)       → eventos (chave = esse brainrot age agora; nil = o próximo da fila)
+		BattleEngine.trainingSkill(sessão, chave, golpe) → eventos (a varinha: esse brainrot usa a habilidade agora)
+		BattleEngine.trainingDummy(sessão, mudança)     → eventos (Vida, escudo, stats e efeitos do coco)
+		BattleEngine.trainingTeamUp(sessão)             → alguém do seu time ainda está de pé?
+]]
+export type Training = { state: State, units: { [string]: any }, dummy: Unit, idleBeats: number? }
+export type DummyChange = {
+	MaxHp: number?,
+	Hp: number?,
+	Shield: number?,
+	Atk: number?,
+	Spd: number?,
+	Effects: { Effect }?,
+}
+
+local function takeEvents(state: State): { { [string]: any } }
+	local list = state.events
+	state.events = {}
+	return list
+end
+
+local function effectsByType(list: { Effect }): { [string]: { Effect } }
+	local byType: { [string]: { Effect } } = {}
+	for _, effect in list do
+		byType[effect.Type] = byType[effect.Type] or {}
+		table.insert(byType[effect.Type], effect)
+	end
+	return byType
+end
+
+-- Ícones fixos do coco (redução e espinhos), como no começo da luta (startBattle)
+local function dummyStatuses(state: State, unit: Unit)
+	emit(state, { T = "Expire", U = unit.Key, Status = "Armor" })
+	emit(state, { T = "Expire", U = unit.Key, Status = "ThornsFixed" })
+	local kept, thorns = 1, 0
+	for _, effect in effects(unit, "DamageReduction") do
+		if (effect.Chance or 1) >= 1 then
+			kept *= 1 - (effect.Percent or 0)
+		end
+	end
+	for _, effect in effects(unit, "Reflect") do
+		thorns += effect.Percent or 0
+	end
+	if 1 - kept > 0 then
+		local event = { T = "Status", U = unit.Key, Target = unit.Key, Status = "Armor", Pct = 1 - kept }
+		event.Turns, event.Quiet = 0, true
+		emit(state, event)
+	end
+	if thorns > 0 then
+		local event = { T = "Status", U = unit.Key, Target = unit.Key, Status = "ThornsFixed", Pct = thorns }
+		event.Turns, event.Quiet = 0, true
+		emit(state, event)
+	end
+end
+
+-- O coco nunca joga (13/12/2026, pedido do usuário): a cada rodada do seu time (um turno por brainrot de pé) o
+-- atordoamento e os enfraquecimentos que ele levou descontam um turno, em silêncio (senão ficavam para sempre)
+local function idleDummy(session: Training)
+	local state, dummy = session.state, session.dummy
+	session.idleBeats = (session.idleBeats or 0) + 1
+	if (session.idleBeats :: number) < math.max(1, aliveCount(state, "A")) then
+		return
+	end
+	session.idleBeats = 0
+	if dummy.Stun > 0 then
+		dummy.Stun -= 1
+		if dummy.Stun == 0 then
+			dummy.Vulnerable = 0
+			(dummy :: any).Iced = nil
+			emit(state, { T = "Expire", U = dummy.Key, Status = "Stun" })
+		end
+	end
+	endTurn(state, dummy)
+end
+
+-- O coco não quebra o escudo da Casca de Coco (Burbaloni do seu time): sai sozinho depois de SHELL_HOLDS turnos
+-- dentro (senão ficava no coco para sempre)
+local TRAINING_SHELL_HOLDS = 2
+
+-- Um turno no treino: o turno + a saída do coco + o turno parado do coco de treino
+local function trainingTurn(session: Training, unit: Unit)
+	local state = session.state
+	local holder = unit :: any
+	local shell = holder.Shell
+	takeTurn(state, unit)
+	if unit.Side ~= "A" then
+		return
+	end
+	if shell and holder.Shell == shell then
+		shell.TrainingHolds = (shell.TrainingHolds or 0) + 1
+		if shell.TrainingHolds >= TRAINING_SHELL_HOLDS and unit.Alive then
+			shellLeave(state, unit)
+		end
+	end
+	idleDummy(session)
+end
+
+-- Nunca é a vez do coco (13/12/2026, pedido do usuário: o coco nunca joga, nem com Dano)
+local function dummyClock(_state: State, dummy: Unit)
+	dummy.Next = math.huge
+end
+
+function BattleEngine.openTraining(
+	team: { UnitSpec },
+	dummySpec: UnitSpec & { Shield: number? },
+	dummyEffects: { Effect }
+): (Training, { { [string]: any } })
+	local state: State = {
+		rng = Random.new(),
+		units = {},
+		sides = { A = {}, B = {} },
+		events = {},
+		turns = 0,
+		tieSide = nil,
+	}
+	local units = {}
+	local function describe(unit: Unit, spec: UnitSpec): { [string]: any }
+		return {
+			Side = unit.Side,
+			Pos = unit.Pos,
+			Species = spec.Species,
+			Passive = unit.PassiveId,
+			PassiveName = unit.PassiveName,
+			Level = spec.Level,
+			Stars = spec.Stars,
+			Mutation = spec.Mutation,
+			MaxHp = unit.MaxHp,
+			Hp = unit.Hp,
+			Atk = unit.Atk,
+			Spd = unit.Spd,
+			Scale = spec.Scale or 1,
+			Size = spec.Size,
+			Artifacts = spec.Artifacts,
+			BossName = spec.BossName,
+		}
+	end
+	for pos, spec in team do
+		local unit = makeUnit(spec, "A", pos)
+		table.insert(state.sides.A, unit)
+		units[unit.Key] = describe(unit, spec)
+	end
+	local dummy = makeUnit(dummySpec, "B", 1);
+	(dummy :: any).Immortal = true
+	dummy.Effects = effectsByType(dummyEffects)
+	dummy.PassiveId, dummy.PassiveName = "", ""
+	dummy.Shield = math.max(0, round(dummySpec.Shield or 0))
+	table.insert(state.sides.B, dummy)
+	local dummyInfo = describe(dummy, dummySpec)
+	dummyInfo.Training = true
+	dummyInfo.Stars = 0
+	dummyInfo.Artifacts = nil -- os quadrados do coco são da tela do treino
+	units[dummy.Key] = dummyInfo
+	for _, side in { "A", "B" } do
+		for _, unit in state.sides[side] do
+			table.insert(state.units, unit)
+		end
+	end
+	if dummy.Shield > 0 then
+		emit(state, { T = "Shield", U = dummy.Key, Amount = dummy.Shield })
+	end
+	startBattle(state)
+	dummy.Next = math.huge
+	return { state = state, units = units, dummy = dummy }, takeEvents(state)
+end
+
+function BattleEngine.trainingTeamUp(session: Training): boolean
+	return sideAlive(session.state, "A")
+end
+
+function BattleEngine.trainingStep(session: Training, key: string?): { { [string]: any } }
+	local state = session.state
+	if not sideAlive(state, "A") then
+		return takeEvents(state)
+	end
+	local unit: Unit? = nil
+	if key then
+		for _, fighter in state.sides.A do
+			if fighter.Key == key and fighter.Alive then
+				unit = fighter
+			end
+		end
+		if unit then
+			-- Age agora: a hora do turno é a de agora (o próximo dele conta daqui)
+			unit.Next = state.clock or 0
+		end
+	else
+		unit = pickNext(state)
+	end
+	if unit then
+		trainingTurn(session, unit)
+	end
+	dummyClock(state, session.dummy)
+	return takeEvents(state)
+end
+
+-- Varinha do treino (13/12/2026, pedido do usuário): o brainrot usa a habilidade AGORA, e o coco nunca joga. Só a
+-- habilidade da espécie (efeito sem Name, que é de artefato, e sem Silent, que é da árvore de skills):
+--   Cargas (ChargeRules: Glorbo, Bolha, Pirueta, Casca de Coco, Nadadeiras, "a cada N ataques") = cargas cheias e o turno
+--   Padrão só no começo (Dossiê do Spioniro) = o próximo ataque volta a ser o 1º
+--   Reagir a um golpe (esquiva, revide, espinhos, redução, guarda do 1º golpe, Raízes, escudo que explode, Sete Vidas) =
+--     conta como se ele tivesse apanhado: um golpe "fantasma" de `hitShare` da Vida máxima dele, sem o coco jogar (Ghost
+--     no evento: a tela não mexe o coco, só desenha a pancada nele); Sete Vidas = golpe que derruba
+--   Sem Sinal = turno extra agora · De início (Arrancada, Gravidade, Napalm) = sai de novo, sem gastar o turno
+--   Cura de quem está ferido (Água de Coco, Gravidade Zero, Nadadeiras) com todos cheios = golpe fantasma antes
+--   O resto (chance de crítico, atordoar, queimar, enfraquecer, ataque extra; ou de todo turno) = o turno com as chances 100%
+--   O coco perde antes o atordoamento e os enfraquecimentos que esse brainrot pôs nele (freshFoe)
+local REACT_KINDS =
+	{ "FirstHitGuard", "FirstDodge", "DodgeRiposte", "Dodge", "Reflect", "DamageReduction", "RetaliateDebuff" }
+local FORCE_KINDS = { "Crit", "Stun", "Burn", "Debuff", "ExtraAttack", "Dodge", "DamageReduction", "Trap" }
+
+local function ownOf(unit: Unit, kind: string): { any }
+	local list = {}
+	for _, effect in effects(unit, kind) do
+		if (effect :: any).Name == nil and not (effect :: any).Silent then
+			table.insert(list, effect)
+		end
+	end
+	return list
+end
+
+-- Chances das habilidades da espécie em 100% até o `restore` (troca no lugar, na mesma lista: o coco da Casca põe
+-- efeitos nela no meio do turno)
+local function forceChances(unit: Unit): () -> ()
+	local swaps: { { list: { Effect }, index: number, from: Effect, to: Effect } } = {}
+	for _, kind in FORCE_KINDS do
+		local list = unit.Effects[kind]
+		if not list then
+			continue
+		end
+		local critTotal = CombatConfig.BaseCritChance
+		if kind == "Crit" then
+			for _, effect in list do
+				critTotal += effect.Chance or 0
+			end
+		end
+		for index, effect in list do
+			local extra = effect :: any
+			if extra.Name ~= nil or extra.Silent or extra.AtStart or extra.Every or effect.Chance == nil then
+				continue
+			end
+			local chance = if kind == "Crit" then effect.Chance + math.max(0, 1 - critTotal) else 1
+			if chance > (effect.Chance or 0) then
+				local copy = table.clone(effect :: any)
+				copy.Chance = chance
+				list[index] = copy
+				table.insert(swaps, { list = list, index = index, from = effect, to = copy })
+			end
+		end
+	end
+	return function()
+		for _, swap in swaps do
+			if swap.list[swap.index] == swap.to then
+				swap.list[swap.index] = swap.from
+			end
+		end
+	end
+end
+
+-- Golpe fantasma (conta como se ele tivesse apanhado): o golpe do coco com Ataque `atk` só nele, sem turno do coco
+-- (o coco nunca joga) e com Ghost nos eventos do golpe (a tela não mexe o coco)
+local function ghostHit(state: State, dummy: Unit, target: Unit, atk: number, options: StrikeOptions)
+	local savedAtk, savedTarget, savedStamp = dummy.Atk, state.targetOf, state.stamp
+	dummy.Atk = math.max(1, atk)
+	state.targetOf = function()
+		return if target.Alive then target else nil
+	end
+	state.stamp = function(event)
+		if event.U == dummy.Key and event.Target == target.Key then
+			event.Ghost = true
+		end
+		return if savedStamp then savedStamp(event) else nil
+	end
+	strike(state, dummy, target, "Attack", 1, options)
+	state.targetOf, state.stamp = savedTarget, savedStamp
+	dummy.Atk = savedAtk
+end
+
+-- O que a varinha faz com este brainrot
+local function skillPlan(unit: Unit): string
+	if chargeInfo(unit) then
+		return "Charge"
+	end
+	local pattern = ownOf(unit, "AttackPattern")[1] :: any
+	if pattern and not pattern.Repeat and typeof(pattern.Pattern) == "table" then
+		return "Opening"
+	end
+	if ownOf(unit, "Revive")[1] then
+		return "Revive"
+	end
+	for _, effect in ownOf(unit, "Shield") do
+		if ((effect :: any).BreakHpDamage or 0) > 0 then
+			return "Shield"
+		end
+	end
+	for _, kind in REACT_KINDS do
+		if ownOf(unit, kind)[1] then
+			return "Struck"
+		end
+	end
+	if ownOf(unit, "LowHpRush")[1] then
+		return "Rush"
+	end
+	if ownOf(unit, "OpeningSnipe")[1] then
+		return "Cast"
+	end
+	for _, kind in { "Initiative", "Debuff" } do
+		for _, effect in ownOf(unit, kind) do
+			if (effect :: any).AtStart then
+				return "Cast"
+			end
+		end
+	end
+	return "Turn"
+end
+
+-- Cargas cheias agora (a tela acende as bolinhas antes do turno)
+local function fillCharges(state: State, unit: Unit)
+	local info = chargeInfo(unit) :: ChargeRules.Info
+	local holder = unit :: any
+	if info.Kind == "Hit" then
+		holder.HitCharges = info.Need
+	elseif info.Kind == "Hurt" then
+		for _, effect in effects(unit, "HurtCharge") do
+			local multiplier = effect.Multiplier or 1
+			if multiplier > (holder.Charged or 1) then
+				holder.Charged = multiplier
+				emit(state, { T = "Charge", U = unit.Key, Mult = multiplier, Passive = unit.PassiveName })
+			end
+		end
+	elseif info.Kind == "Shell" then
+		if not holder.Shell then
+			holder.ShellCount = info.Need
+		end
+	elseif info.Kind == "Dealt" then
+		holder.DealtCount = (info.Every or 1) - 1
+	elseif info.Kind == "Period" then
+		unit.Attacks = (info.Phase or 1) - 1
+	end
+	syncCharge(state, unit)
+end
+
+-- Habilidades "de início" de novo, agora (sem turno)
+local function castStart(state: State, unit: Unit)
+	for _, effect in ownOf(unit, "Initiative") do
+		if (effect :: any).AtStart then
+			startInitiative(state, unit, effect)
+		end
+	end
+	for _, effect in ownOf(unit, "Debuff") do
+		if (effect :: any).AtStart then
+			for _, foe in state.sides[other(unit.Side)] do
+				if foe.Alive then
+					applyDebuff(state, unit, foe, effect)
+				end
+			end
+			emit(state, {
+				T = "Debuff",
+				U = unit.Key,
+				Targets = "All",
+				Stat = effect.Stat,
+				Pct = effect.Percent,
+				Turns = debuffTurns(effect),
+				Passive = unit.PassiveName,
+			})
+		end
+	end
+	for _, effect in ownOf(unit, "OpeningSnipe") do
+		local target = if unit.Alive and unit.Hp > 0 then weakestFoe(state, unit) else nil
+		if target then
+			strike(state, unit, target, "Extra", 1, {
+				Multiplier = effect.Multiplier or 1,
+				Passive = unit.PassiveName,
+				Fx = (effect :: any).Fx,
+			})
+		end
+	end
+end
+
+-- Antes da varinha: o coco perde o atordoamento e os enfraquecimentos que ESTE brainrot pôs nele (atordoado não leva
+-- outro atordoamento e enfraquecimento igual não renova: a habilidade não apareceria de novo)
+local function freshFoe(state: State, unit: Unit, foe: Unit)
+	if foe.Stun > 0 or foe.StunImmune then
+		local had = foe.Stun > 0
+		foe.Stun, foe.StunImmune, foe.Vulnerable = 0, false, 0
+		(foe :: any).Iced = nil
+		if had then
+			emit(state, { T = "Expire", U = foe.Key, Status = "Stun" })
+		end
+	end
+	local prefix = `{unit.PassiveId}:`
+	local expired = {}
+	for key, debuff in foe.Debuffs do
+		if string.sub(key, 1, #prefix) == prefix then
+			foe.Debuffs[key] = nil
+			expired[debuff.Stat] = true
+		end
+	end
+	if expired.Spd then
+		emitSlows(state, foe)
+	end
+	for _, stat in { "Atk", "Spd" } do
+		if expired[stat] and not hasDebuff(foe, stat) then
+			emit(state, { T = "Expire", U = foe.Key, Status = STATUS_OF_STAT[stat] })
+		end
+	end
+end
+
+-- Cura que só aparece com alguém ferido (Água de Coco, Gravidade Zero, Nadadeiras): golpe fantasma antes em quem ela
+-- curaria
+local function healTarget(state: State, unit: Unit): Unit?
+	local info = chargeInfo(unit)
+	local selfHeal = ownOf(unit, "HealPerTurn")[1] ~= nil or (info ~= nil and info.Kind == "Dealt")
+	if selfHeal and unit.Hp >= unit.MaxHp then
+		return unit
+	end
+	if ownOf(unit, "TurnHealAlly")[1] then
+		local candidate: Unit? = nil
+		for _, ally in state.sides[unit.Side] do
+			if ally ~= unit and not ally.Dummy and ally.Alive and ally.Hp > 0 then
+				if ally.Hp < ally.MaxHp then
+					return nil -- já tem alguém para curar
+				end
+				candidate = candidate or ally
+			end
+		end
+		return candidate
+	end
+	return nil
+end
+
+function BattleEngine.trainingSkill(session: Training, key: string, hitShare: number): { { [string]: any } }
+	local state, dummy = session.state, session.dummy
+	local unit: Unit? = nil
+	for _, fighter in state.sides.A do
+		if fighter.Key == key and fighter.Alive and fighter.Hp > 0 then
+			unit = fighter
+		end
+	end
+	if not unit or not sideAlive(state, "A") then
+		return takeEvents(state)
+	end
+	local holder = unit :: any
+	local plan = skillPlan(unit)
+	freshFoe(state, unit, dummy)
+	local restore = forceChances(unit)
+	if plan == "Struck" or plan == "Shield" or plan == "Revive" then
+		local atk = unit.MaxHp * hitShare
+		local options: StrikeOptions = { Multiplier = 1, Basic = true }
+		if plan == "Struck" then
+			-- Prontas de novo: guarda do 1º golpe (Blueberrini), esquiva garantida e revides (Cappuccino)
+			if holder.FirstHitTaken and effects(unit, "FirstHitGuard")[1] then
+				holder.FirstHitTaken = nil
+				for _, effect in effects(unit, "FirstHitGuard") do
+					emit(state, {
+						T = "Status",
+						U = unit.Key,
+						Target = unit.Key,
+						Status = "DamageReduction",
+						Pct = effect.Percent or 0,
+						Turns = 0,
+						Quiet = true,
+					})
+				end
+			end
+			holder.FirstDodgeSpent = nil
+			holder.RipostesUsed = 0
+		elseif plan == "Shield" then
+			-- Músculo de Frappé: o escudo volta (se já estourou) e o golpe estoura ele (o escudo segura o golpe inteiro:
+			-- só estoura, a Vida fica)
+			if unit.Shield <= 0 then
+				for _, effect in ownOf(unit, "Shield") do
+					addShield(state, unit, effect)
+				end
+			end
+			atk = unit.Shield * 15 + 10
+		else
+			-- Sete Vidas: golpe que derruba (dano verdadeiro, sem esquiva) e a vida extra volta a valer
+			holder.ReviveUses = nil
+			atk = unit.MaxHp * 3 + 10
+			options.True = true
+		end
+		local stash: { [string]: { Effect }? } = {}
+		if plan == "Revive" then
+			for _, kind in { "FirstDodge", "OpeningDodge", "Dodge" } do
+				stash[kind] = unit.Effects[kind]
+				unit.Effects[kind] = nil
+			end
+		end
+		ghostHit(state, dummy, unit, atk, options)
+		for kind, list in stash do
+			unit.Effects[kind] = list
+		end
+	elseif plan == "Cast" then
+		castStart(state, unit)
+	else
+		local wounded = healTarget(state, unit)
+		if wounded then
+			ghostHit(state, dummy, wounded, wounded.MaxHp * hitShare, { Multiplier = 1, Basic = true })
+		end
+		if plan == "Charge" then
+			fillCharges(state, unit)
+		elseif plan == "Opening" then
+			local pattern = (ownOf(unit, "AttackPattern")[1] :: any).Pattern
+			for index, step in pattern do
+				if next(step) ~= nil then
+					unit.Attacks = index - 1
+					break
+				end
+			end
+		elseif plan == "Rush" then
+			emit(state, { T = "Rush", U = unit.Key, Passive = unit.PassiveName })
+		end
+		unit.Next = state.clock or 0
+		trainingTurn(session, unit)
+	end
+	restore()
+	dummyClock(state, dummy)
+	return takeEvents(state)
+end
+
+-- Coração embaixo do brainrot no treino (14/12/2026, pedido do usuário): Vida cheia na hora, sem passar pelo corta-cura
+function BattleEngine.trainingHeal(session: Training, key: string): { { [string]: any } }
+	local state = session.state
+	for _, unit in state.sides.A do
+		if unit.Key == key and unit.Alive and unit.Hp > 0 and unit.Hp < unit.MaxHp then
+			local amount = unit.MaxHp - unit.Hp
+			unit.Hp = unit.MaxHp
+			emit(state, { T = "Heal", U = unit.Key, Amount = amount, Hp = unit.Hp, Artifact = true })
+		end
+	end
+	return takeEvents(state)
+end
+
+function BattleEngine.trainingDummy(session: Training, change: DummyChange): { { [string]: any } }
+	local state, dummy = session.state, session.dummy
+	if change.MaxHp then
+		dummy.MaxHp = math.max(1, round(change.MaxHp))
+	end
+	if change.Hp then
+		dummy.Hp = math.clamp(change.Hp, BattleEngine.ImmortalFloor, dummy.MaxHp)
+	end
+	dummy.Hp = math.clamp(dummy.Hp, BattleEngine.ImmortalFloor, dummy.MaxHp)
+	if change.Shield then
+		dummy.Shield = math.max(0, round(change.Shield))
+	end
+	if change.Atk then
+		dummy.Atk = math.max(0, round(change.Atk))
+	end
+	if change.Spd then
+		dummy.Spd = math.max(1, round(change.Spd))
+	end
+	if change.Effects then
+		dummy.Effects = effectsByType(change.Effects)
+		dummyStatuses(state, dummy)
+	end
+	dummyClock(state, dummy)
+	emit(state, {
+		T = "TrainDummy",
+		U = dummy.Key,
+		Hp = dummy.Hp,
+		MaxHp = dummy.MaxHp,
+		Shield = dummy.Shield,
+		Atk = dummy.Atk,
+		Spd = dummy.Spd,
+	})
+	return takeEvents(state)
 end
 
 -- Peças do motor para a Arena de 4 times (Server/Combat/ArenaEngine): as mesmas regras de golpe, com os ganchos do
@@ -4242,6 +4996,10 @@ local function heal(ctx: any, unit: any, amount: number)
 	if unit.Ko or amount <= 0 or unit.Hp >= unit.MaxHp then
 		return
 	end
+	-- Fragrância de Luana (HealCut, 14/12/2026): cura cortada até HealCutUntil
+	if (unit.HealCutUntil or 0) > os.clock() then
+		amount *= 1 - (unit.HealCut or 0)
+	end
 	unit.Hp = math.min(unit.MaxHp, unit.Hp + amount)
 	ctx.changed(unit)
 end
@@ -4289,7 +5047,8 @@ local function steadyKept(unit: any): number
 	return math.max(1 - CombatConfig.MaxDamageReduction, kept)
 end
 
-local function damage(ctx: any, source: any?, target: any, amount: number)
+-- indirect = espinhos, escudo quebrado, queimadura: não carregam a Pirueta (13/12/2026, pedido do usuário)
+local function damage(ctx: any, source: any?, target: any, amount: number, indirect: boolean?)
 	if source and source ~= target and not source.Ko and amount > 0 then
 		for _, effect in effects(source, "Lifesteal") do
 			heal(ctx, source, (effect.Percent or 0) * amount)
@@ -4305,6 +5064,20 @@ local function damage(ctx: any, source: any?, target: any, amount: number)
 		target.Shield = math.max(0, target.Shield - absorbed)
 	end
 	target.Hp -= amount - absorbed
+	-- Fragrância de Luana (HealCut): dano direto de quem tem corta a cura do alvo por Turns × TurnSeconds
+	if source and source ~= target and not indirect then
+		-- do mesmo brainrot somam (até 100%); de outro, fica a maior e o tempo renova
+		local percent, turns = 0, 0
+		for _, effect in effects(source, "HealCut") do
+			percent += effect.Percent or 0
+			turns = math.max(turns, math.max(1, effect.Turns or 1))
+		end
+		if percent > 0 then
+			local active = (target.HealCutUntil or 0) > os.clock()
+			target.HealCut = math.max(math.min(1, percent), if active then target.HealCut or 0 else 0)
+			target.HealCutUntil = os.clock() + turns * SKILLS.TurnSeconds
+		end
+	end
 	if target.Hp <= 0 then
 		local revive = effects(target, "Revive")[1]
 		if revive and target.Revives < (revive.Uses or 1) then
@@ -4331,7 +5104,7 @@ local function damage(ctx: any, source: any?, target: any, amount: number)
 	-- Levou dano e está de pé (13/11/2026, igual ao motor, BattleEngine onHurt):
 	--   HurtCharge (Pirueta): o próximo ataque dá Multiplier o dano
 	--   LowHpRush (Sem Sinal): a Vida caiu abaixo de uma marca (Thresholds) → o tempo do ataque recomeça do zero
-	for _, effect in effects(target, "HurtCharge") do
+	for _, effect in if indirect then {} else effects(target, "HurtCharge") do
 		local multiplier = effect.Multiplier or 1
 		if multiplier > (target.Charged or 1) then
 			target.Charged = multiplier
@@ -4617,15 +5390,20 @@ local function strike(ctx: any, attacker: any, target: any, now: number, options
 
 	-- Espinhos: devolvem uma parte do dano recebido, em TODO golpe (até revide e contra-ataque; 07/11/2026). É dano direto (não é golpe): não ativa os espinhos de quem
 	-- levou de volta, senão os dois ficariam se rebatendo para sempre
+	-- 14/12/2026 (pedido do usuário): várias fontes de espinhos somam num número só
+	local reflectPercent = 0
 	for _, effect in effects(target, "Reflect") do
+		reflectPercent += effect.Percent or 0
+	end
+	do
 		if not attacker.Ko then
-			local percent = effect.Percent or 0
+			local percent = reflectPercent
 			if percent > 0 then
 				-- sempre pelo menos 1 e no máximo a Vida que ele tinha antes do golpe (07/11/2026)
 				local thorns = math.max(1, math.min(percent * unreduced, hpBefore))
 				-- Espinhos passam pela redução de dano de quem bateu (19/11/2026, pedido do usuário; teto de 90%)
 				thorns = math.max(1, thorns * steadyKept(attacker))
-				damage(ctx, target, attacker, thorns)
+				damage(ctx, target, attacker, thorns, true)
 				ctx.emit(target, target.PassiveName, "ThornBurst")
 				-- O número laranja em quem bateu (15/11/2026, como o "MaxHpHit": no ALVO dos espinhos, com o valor)
 				ctx.emit(attacker, "", "Thorns", math.floor(thorns + 0.5))
@@ -4653,7 +5431,7 @@ local function strike(ctx: any, attacker: any, target: any, now: number, options
 		if hadShield and target.Shield <= 0 and not attacker.Ko then
 			for _, effect in effects(target, "Shield") do
 				if (effect.BreakHpDamage or 0) > 0 then
-					damage(ctx, target, attacker, (effect.BreakHpDamage or 0) * target.MaxHp)
+					damage(ctx, target, attacker, (effect.BreakHpDamage or 0) * target.MaxHp, true)
 					ctx.emit(target, target.PassiveName)
 				end
 			end
@@ -5247,7 +6025,7 @@ function BrawlSkills.tick(ctx: any, unit: any, dt: number, now: number)
 		unit.BurnTimer += dt
 		if unit.BurnTimer >= SKILLS.TurnSeconds then
 			unit.BurnTimer -= SKILLS.TurnSeconds
-			damage(ctx, unit.BurnSource, unit, unit.BurnPercent * unit.MaxHp * steadyKept(unit))
+			damage(ctx, unit.BurnSource, unit, unit.BurnPercent * unit.MaxHp * steadyKept(unit), true)
 		end
 	end
 	local healing = effects(unit, "HealPerTurn")
@@ -6202,6 +6980,65 @@ end
 
 return ComboTiming
 ]=]
+SOURCES["src/shared/Brainrot/DotBatch.luau"] = [=[
+--!strict
+-- Danos por turno juntos (13/12/2026, pedido do usuário: lutas com muito veneno e fogo ficavam paradas mostrando um
+-- tick de cada vez). Queimadura, queimadura em acúmulos e veneno seguidos no roteiro saem todos ao mesmo tempo na tela,
+-- com uma espera só no fim (a maior do pacote). No meio do pacote podem vir eventos leves que o tick solta (roubo de
+-- vida de quem envenenou/queimou, carga, fim de status) sem quebrar o pacote. Uma queda (Death) quebra: tem a animação
+-- e a fila andando.
+-- Usado pela tela da luta (BattleController) e pela conta da duração no servidor (BattleEngine), para as duas baterem.
+
+local CombatConfig = require(script.Parent.Parent.Config.CombatConfig)
+
+local DotBatch = {}
+
+local DOTS = { Burn = true, Scorch = true, Poison = true }
+-- Eventos que podem ficar no meio de um pacote sem quebrar
+local LIGHT = { Burn = true, Scorch = true, Poison = true, Heal = true, Charge = true, Expire = true }
+
+local function timeOf(event: { [string]: any }): number
+	return (CombatConfig.EventTime :: any)[event.T] or 0
+end
+
+-- Espera depois do evento `index`: nil = fora de um pacote (espera de sempre); 0 = no meio (sem espera); senão a maior
+-- espera do pacote inteiro (o último evento dele)
+function DotBatch.wait(events: { { [string]: any } }, index: number): number?
+	local event = events[index]
+	if not event or not LIGHT[event.T] then
+		return nil
+	end
+	-- Começo do pacote: volta enquanto for evento leve
+	local first = index
+	while first > 1 and LIGHT[events[first - 1].T] do
+		first -= 1
+	end
+	-- Fim do pacote
+	local last = index
+	while events[last + 1] and LIGHT[events[last + 1].T] do
+		last += 1
+	end
+	local dots = 0
+	for i = first, last do
+		if DOTS[events[i].T] then
+			dots += 1
+		end
+	end
+	if dots < 2 then
+		return nil -- um tick só: igual a antes
+	end
+	if index < last then
+		return 0
+	end
+	local longest = 0
+	for i = first, last do
+		longest = math.max(longest, timeOf(events[i]))
+	end
+	return longest
+end
+
+return DotBatch
+]=]
 SOURCES["src/shared/Brainrot/PassivePower.luau"] = [=[
 --[[
 	PassivePower — as habilidades crescem com as estrelas (13/11/2026, pedido do usuário): cada estrela deixa a
@@ -6919,8 +7756,16 @@ function TowerRules.pickArtifacts(count: number, rarityOf: () -> string, species
 	local roleWeights = BattleTagConfig.artifactWeights(speciesId)
 	local fixed = BattleTagConfig.fixedArtifacts(speciesId)
 	local ids, bases = {}, {}
-	for slot = 1, math.min(count, #ArtifactConfig.SlotFields) do
+	-- Fragrância de Luana: chance própria (BattleTagConfig.perfumeChance) no último lugar; fora do peso e do "qualquer um"
+	bases.Perfume = true
+	local slots = math.min(count, #ArtifactConfig.SlotFields)
+	local perfume = slots > 0 and rng:NextNumber() < BattleTagConfig.perfumeChance(speciesId)
+	for slot = 1, slots do
 		local rarity = rarityOf()
+		if perfume and slot == slots and ArtifactConfig.get(`Perfume_{rarity}`) then
+			table.insert(ids, `Perfume_{rarity}`)
+			continue
+		end
 		local fixedId = fixed[slot] and `{fixed[slot]}_{rarity}`
 		if fixedId and ArtifactConfig.get(fixedId) then
 			bases[fixed[slot]] = true
@@ -7483,6 +8328,8 @@ ArtifactConfig.Images = {
 	Wine = "rbxassetid://94777987850343", -- Vinho de Pedro (14/11/2026)
 	Cactus = "rbxassetid://121734954284664", -- Cacto (14/11/2026)
 	Torch = "rbxassetid://114037802639182", -- Chamas de Goes (15/11/2026; desenho novo do usuário, antes 119822677756433)
+	-- Fragrância de Luana (14/12/2026): pixel art do usuário (assets/ui/artifacts/Perfume.png),
+	Perfume = "rbxassetid://108200365422906",
 	-- Bordas dos ícones numa folha só (BorderSheet.png, tools/paint_artifacts.py; 13/11/2026: o Roblox travou 7 das 8
 	-- imagens separadas na análise). Cada artefato usa a célula dele (ArtifactConfig.BorderSheet)
 	-- 14/11/2026: 4x4, com a borda do Cacto (antes 132770647789649, 4x3; e 104589689347536)
@@ -7507,6 +8354,7 @@ ArtifactConfig.OutlinedImages = {
 	Wine = "rbxassetid://136574126135459",
 	Cactus = "rbxassetid://100732426473437",
 	Torch = "rbxassetid://79441340168884",
+	Perfume = "rbxassetid://75531379489809", -- PerfumeOutlined.png (14/12/2026)
 }
 
 -- Folha das bordas: 4 colunas, células de 160 pixels (20 pixels da arte x 8), na ordem do tools/paint_artifacts.py
@@ -7531,6 +8379,7 @@ ArtifactConfig.BorderSheet = {
 		Wine = 11,
 		Cactus = 12,
 		Torch = 13,
+		Perfume = 14,
 	},
 }
 
@@ -7713,6 +8562,13 @@ local PIERCE_STEPS =
 local PIERCE_SHIELD_SCALE = 2 / 3
 
 -- value × scale arredondado para o % inteiro mais perto (0,1533 → 0,15)
+-- Fragrância de Luana (14/12/2026, pedido do usuário: 50% no Prismático; efeito HealCut): ataques e habilidades cortam
+-- as curas recebidas pelo alvo por 2 turnos. Mesma regra dos outros: passo igual de Comum a Mítico (4) e o dobro no
+-- Prismático (8)
+local HEAL_CUT_STEPS =
+	{ Common = 0.22, Uncommon = 0.26, Rare = 0.3, Epic = 0.34, Legendary = 0.38, Mythic = 0.42, Secret = 0.5 }
+local HEAL_CUT_TURNS = 2
+
 local function scaled(value: number, scale: number): number
 	return math.floor(value * scale * 100 + 0.5) / 100
 end
@@ -7842,6 +8698,18 @@ local STAT_ARTIFACTS = {
 			return `+{format(scaled(value, PIERCE_SHIELD_SCALE))}% penetração de escudo\n+{text}% penetração de redução de dano`
 		end,
 	},
+	{
+		Base = "Perfume",
+		Name = "Fragrância de Luana",
+		Image = "Perfume",
+		Effect = "HealCut",
+		Field = "Percent",
+		Extra = { Turns = HEAL_CUT_TURNS },
+		Steps = HEAL_CUT_STEPS,
+		Describe = function(text: string): string
+			return `Seus ataques e habilidades reduzem as curas recebidas do alvo em {text}% por {HEAL_CUT_TURNS} turnos.`
+		end,
+	},
 }
 
 -- "4", "0,5" ou "0,75" (com vírgula, sem zero à toa no fim)
@@ -7861,6 +8729,9 @@ local function effectOf(kind: any, value: number): any
 	for _, field in kind.Fields or { kind.Field or "Chance" } do
 		local scale = (kind.FieldScale or {})[field]
 		effect[field] = if scale then scaled(value, scale) else value
+	end
+	for key, extra in kind.Extra or {} do
+		effect[key] = extra
 	end
 	return effect
 end
@@ -7996,7 +8867,8 @@ function ArtifactConfig.equipRandom(brainrot: any, rarityId: string, count: numb
 	local pool = {}
 	for _, artifact in list do
 		local useful = artifact.Stats ~= nil or (artifact.Effects ~= nil and #artifact.Effects > 0)
-		if artifact.Rarity == rarityId and useful then
+		-- Fragrância de Luana só pela chance própria (BattleTagConfig.perfumeChance)
+		if artifact.Rarity == rarityId and useful and artifact.Base ~= "Perfume" then
 			table.insert(pool, artifact)
 		end
 	end
@@ -8483,6 +9355,7 @@ local BattleFxConfig = {
 		CrossRise = 0.45, -- quanto sobe, × a altura
 		CrossSpread = 0.7, -- até onde vai para o lado, × a meia largura (12/12/2026: era 1, depois 0,8)
 		CrossGap = 0.06, -- uma cruz nasce depois da outra
+		CrossGapX = 0.4, -- no lado, uma cruz longe das outras pelo menos 40% da largura dela (13/12/2026)
 		-- Crescer de desenho animado (12/12/2026): { segundos no 1x, tamanho }: 50% → passa de 120% → volta a 90% → 100%
 		CrossPop = { { 0, 0.5 }, { 0.1, 1.2 }, { 0.17, 0.9 }, { 0.23, 1 } },
 		BigCrossAt = 0.18, -- cura de pelo menos 18% da Vida máxima num tick = uma das cruzes é a grande (e só assim)
@@ -8668,6 +9541,19 @@ local BattleFxConfig = {
 
 -- Quebra-escudo do Tung (ShieldBreak, 08/12/2026, pedido do usuário): número "-N" em itálico + estilhaços de vidro
 -- (Client/UI/SlantText e Client/UI/GlassShards; BattleController e ArenaBattleController)
+-- Fragrância de Luana (14/12/2026, pedido do usuário): degradê roxo ondulado passando de cima para baixo no brainrot
+-- que acabou de levar o corta-cura, sumindo em FadeSeconds (Client/UI/HealCutFx). Imagens por
+-- tools/paint_healcut_stripes.py (assets/ui/mutations/HealCutSum/Diff.png); vazias = sem efeito
+BattleFxConfig.HealCut = {
+	Sum = "rbxassetid://134538937861747", -- assets/ui/mutations/HealCutSum.png
+	Diff = "rbxassetid://106432344893017", -- assets/ui/mutations/HealCutDiff.png
+	Direction = Vector3.new(0, 1, 0),
+	Spread = 0.8,
+	Transparency = 0.35, -- começa assim e vai a 1
+	FadeSeconds = 1.25,
+	Speed = 1.2, -- voltas da imagem por segundo, descendo
+}
+
 BattleFxConfig.ShieldBreak = {
 	Side = 0.3, -- o número anda esta fração da largura dele para a direita (um pouco mais para o lado que os outros)
 	Shards = {
@@ -8771,6 +9657,21 @@ BattleTagConfig.Artifacts = {
 	MultiHit = { Crystal = 4 }, -- soma nas outras etiquetas: Jakalopita em cada golpe
 	None = { Trident = 3, Chestplate = 3, Scythe = 3, Arrow = 2, Dagger = 2, Boots = 2, GoldenApple = 2 },
 } :: { [string]: { [string]: number } }
+
+-- Fragrância de Luana (Perfume; 14/12/2026, pedido do usuário): fora do sorteio por peso. Chance própria por brainrot,
+-- tirada ANTES do sorteio dos outros: AoE 12% (o teto), qualquer outro que não seja Tank 6%, Tank nunca. No máximo uma
+-- por brainrot (o sorteio já não repete tipo)
+BattleTagConfig.PerfumeChance = { AoE = 0.12, Other = 0.06 }
+
+function BattleTagConfig.perfumeChance(speciesId: string?): number
+	if BattleTagConfig.has(speciesId, "Tank") then
+		return 0
+	end
+	if BattleTagConfig.has(speciesId, "AoE") then
+		return BattleTagConfig.PerfumeChance.AoE
+	end
+	return BattleTagConfig.PerfumeChance.Other
+end
 
 -- Artefatos que a espécie sempre leva (tipo, na raridade do brainrot), nos primeiros lugares, antes do sorteio dos outros
 -- (28/11/2026, pedido do usuário: só esses dois garantidos; os outros MultiHit só têm mais chance)
@@ -9705,14 +10606,18 @@ DungeonConfig.Blessings = {
 		Id = "DeathBurst",
 		Name = "Mártir explosivo",
 		Emoji = "💣",
-		Text = "Explosão ao cair",
+		Text = "Explosão ao cair dos inimigos comuns",
 		Effect = "DeathBurst",
+		NoBoss = true, -- 13/12/2026 (pedido do usuário): Guardião não explode, só os inimigos comuns
 		Field = "Percent",
 		Value = 0.05,
 		-- 11/12/2026 (pedido do usuário): valor próprio por raridade (era 10% × o bônus da raridade: 10/15/25%).
 		-- 12/12/2026 (pedido do usuário): Comum 5%, Rara 10%, Lendária 18% (eram 7/15/25%)
 		Values = { Common = 0.05, Rare = 0.1, Legendary = 0.18 },
-		Cap = 0.6, -- 10/12/2026 (pedido do usuário): no máximo 60% somado; chegou, não sai mais
+		-- 13/12/2026 (pedido do usuário): no máximo 20% somado (era 60%; a que passa do teto conta só o
+		-- que falta) e, chegou, não sai mais. Só da sala em que os inimigos começam a ganhar bênção Rara (BlessingRarities)
+		Cap = 0.2,
+		MinRoom = DungeonConfig.BlessingRarities[1].From,
 	},
 	-- 10/12/2026 (pedido do usuário): só Lendária e uma vez na masmorra; todo inimigo levanta uma vez por luta com
 	-- Value da Vida máxima (o Trippi Troppi, duas: esta e a dele). 11/12/2026 (pedido do usuário): 20% (era 50%) e
@@ -10124,6 +11029,39 @@ DungeonConfig.Cards = {
 		Values = { Legendary = 4 }, -- 10/12/2026 (pedido do usuário; eram 3 golpes)
 		Cap = 4,
 	},
+	-- Só lendária (14/12/2026, pedido do usuário): o Lutador perde a habilidade (nem usa nem carrega; sem as bolinhas
+	-- de carga) e o multiplicador de Vida, Ataque e Velocidade de todas as cartas (de antes e de depois) × (1 + Value)
+	-- (DungeonRules.unitBonuses): 1000 +20% = 1200 → 1680; outra +20% = 1400 → 1960. Uma por masmorra
+	{
+		Id = "FighterStoneAge",
+		Name = "Idade da pedra",
+		Emoji = "🗿",
+		Target = "Fighter",
+		Kind = "StoneAge",
+		Flag = true,
+		Text = "Perde a habilidade\n+40% de Vida, Ataque e Velocidade",
+		Values = { Legendary = 0.4 },
+		Cap = 0.4,
+	},
+	-- Só lendária (14/12/2026, pedido do usuário): cada golpe final do Assassino (qualquer dano: golpe, queimadura,
+	-- veneno, explosão...) = +1 acúmulo: Percent de Velocidade por acúmulo POR CIMA de tudo (BattleEngine speedOf) e
+	-- o modelo Scale vezes menor na tela, até MinScale do tamanho do começo da luta (só visual; stats de tamanho não mudam). Acúmulos ficam na descida
+	-- (Cards.ShrinkStacks); caiu de verdade = perde metade (reviveu na luta = não perde; DungeonRules.shrinkAfterFight)
+	{
+		Id = "AssassinShrink",
+		Name = "Máquina de encolhimento",
+		Emoji = "🔬",
+		Target = "Assassin",
+		Kind = "Effect",
+		Effect = "Shrink",
+		Field = "Percent",
+		Extra = { Name = "Máquina de encolhimento", Scale = 0.95, MinScale = 0.05 },
+		Flag = true,
+		Stacks = "ShrinkStacks", -- acúmulos guardados em Cards[Stacks] (mochila mostra "xN")
+		Text = "Golpe final: fica 5% menor\n+4% de Velocidade total por acúmulo\nAo cair perde metade",
+		Values = { Legendary = 0.04 },
+		Cap = 0.04,
+	},
 	-- Só rara (10/12/2026, pedido do usuário): o Assassino esquiva de tudo até acabar o 3º turno dele (OpeningDodge)
 	{
 		Id = "AssassinShadow",
@@ -10193,6 +11131,19 @@ DungeonConfig.Cards = {
 		Field = "Percent",
 		Text = "Roubo de vida",
 		Values = { Common = 0.16, Rare = 0.32, Legendary = 0.6 }, -- 10/12/2026 (pedido do usuário: × 2; era 8/16/30%)
+	},
+	-- Só lendária (14/12/2026, pedido do usuário): roubo de vida que dá escudo em vez de Vida (ShieldSteal no
+	-- BattleEngine.stealLife: só dano de ataque básico e habilidade, 14/12/2026). Soma sem teto
+	{
+		Id = "FighterShieldSteal",
+		Name = "Escudo de sangue",
+		Emoji = "🛡️",
+		Target = "Fighter",
+		Kind = "Effect",
+		Effect = "ShieldSteal",
+		Field = "Percent",
+		Text = "Dano de ataques básicos e habilidades vira escudo",
+		Values = { Legendary = 0.05 },
 	},
 	{
 		Id = "FighterHp",
@@ -12034,7 +12985,8 @@ MutationConfig.Mutations = {
 					Diff = "rbxassetid://108878881853528", -- assets/ui/mutations/RainbowDiff.png
 					Direction = Vector3.new(1, 1, 0.5),
 					Spread = 0.8,
-					MaskTransparency = 0.25, -- faces só de textura (boca do Bombardiro): 75% de cor, senão o verde-escuro ficava (13/12/2026)
+					-- faces só de textura (boca do Bombardiro): sem MaskTransparency = a mesma força da listra do corpo
+					-- (13/12/2026, bug do usuário: com 0,25 a boca ficava mais forte que o resto)
 					Transparency = 0.55, -- 21/11/2026: 30% mais fraco (pedido do usuário; era 0,35 = 65% de cor, agora 45%)
 				},
 			},
@@ -13899,7 +14851,7 @@ local LIST: { Species } = {
 			Name = "Pirueta",
 			-- 13/11/2026 (pedido do usuário): era 25% de esquiva com revide de 0.5x e +30% no próximo golpe
 			-- 30/11/2026 (pedido do usuário): texto em cargas, igual ao Glorbo (bolinhas embaixo da barra; Shared/Brainrot/ChargeRules)
-			Description = "Ao levar dano, recebe uma carga.\n\nCom {charges} carga, o seu próximo ataque dá {1.Multiplier} do seu ataque e ainda pode ser crítico.",
+			Description = "Ao ser atacada, recebe uma carga.\n\nCom {charges} carga, o seu próximo ataque dá {1.Multiplier} do seu ataque e ainda pode ser crítico.",
 			Fx = "Pirouette",
 			Effects = {
 				{ Type = "HurtCharge", Multiplier = 2.75 }, -- 17/11/2026 (pedido do usuário): era 2x
@@ -13938,7 +14890,8 @@ local LIST: { Species } = {
 				{
 					Type = "DodgeRiposte",
 					-- 11/12/2026 (pedido do usuário): +50% (era 0.5) e dano normal (era dano verdadeiro)
-					Multiplier = 0.75, -- 18/11/2026 (pedido do usuário): era 1.25 (sem estrelas; cada estrela soma +50%)
+					-- 14/12/2026 (pedido do usuário): 40% (era 0.75)
+					Multiplier = 0.4, -- 18/11/2026 (pedido do usuário): era 1.25 (sem estrelas; cada estrela soma +50%)
 					Limit = 3,
 					-- 18/11/2026 (pedido do usuário): sem StunTurns, nunca atordoa (normal = só congela no visual; Arena = ArenaFreeze)
 					SuperBossShare = 0.5,
@@ -15345,10 +16298,14 @@ function DungeonRules.blessings(room: number, seed: number): { { Blessing: any, 
 	return result
 end
 
-local function blessingBonuses(room: number, seed: number): ({ [string]: number }, { any })
+-- boss = Guardião: as bênçãos com NoBoss (Mártir explosivo, 13/12/2026, pedido do usuário) ficam só nos comuns
+local function blessingBonuses(room: number, seed: number, boss: boolean?): ({ [string]: number }, { any })
 	local entries = {}
 	for _, item in DungeonRules.blessings(room, seed) do
 		local blessing = item.Blessing
+		if boss and blessing.NoBoss then
+			continue
+		end
 		table.insert(entries, {
 			Stat = blessing.Stat,
 			Effect = blessing.Effect,
@@ -15476,7 +16433,7 @@ function DungeonRules.enemies(difficulty: number, room: number, seed: number): {
 		return list
 	end
 	local pool = freshPool()
-	local mult, effects = blessingBonuses(room, seed)
+	local mult, effects = blessingBonuses(room, seed, boss)
 	local size = if boss then DungeonConfig.Boss.Size else DungeonConfig.enemySize(room)
 	local level = entry.Enemies.Level + DungeonConfig.EnemyLevelPerRoom * (room - 1) -- fakeBrainrot corta no máximo
 	local bossMult = { Hp = 1, Atk = 1, Spd = 1 }
@@ -15568,8 +16525,37 @@ function DungeonRules.roomPower(difficulty: number, room: number, seed: number):
 end
 
 -- Bônus das cartas para o brainrot de uma posição (função "Tank" | "Fighter" | "Assassin")
-function DungeonRules.unitBonuses(cards: { [string]: number }, roleId: string): ({ [string]: number }, { any })
+-- 3º retorno: true = a posição perdeu a habilidade (Idade da pedra, 14/12/2026)
+function DungeonRules.unitBonuses(cards: { [string]: number }, roleId: string): ({ [string]: number }, { any }, boolean)
 	local entries = {}
+	local noSkill = false
+	local stoneAge = 1
+	for _, card in DungeonConfig.Cards do
+		local total = cards[card.Id]
+		if card.Kind == "StoneAge" and total and total > 0 and (card.Target == "Team" or card.Target == roleId) then
+			noSkill = true
+			stoneAge *= 1 + total
+		end
+	end
+	local mult, effects = DungeonRules.accumulateCards(cards, roleId, entries)
+	-- Máquina de encolhimento: acúmulos das salas de antes entram no efeito
+	for _, effect in effects do
+		if effect.Type == "Shrink" then
+			effect.Stacks = cards.ShrinkStacks or 0
+		end
+	end
+	-- Idade da pedra: × (1 + Value) por cima do total de todas as cartas, as de antes e as de depois
+	for stat in mult do
+		mult[stat] *= stoneAge
+	end
+	return mult, effects, noSkill
+end
+
+function DungeonRules.accumulateCards(
+	cards: { [string]: number },
+	roleId: string,
+	entries: { any }
+): ({ [string]: number }, { any })
 	for _, card in DungeonConfig.Cards do
 		local total = cards[card.Id]
 		if total and total > 0 and (card.Target == "Team" or card.Target == roleId) then
@@ -15585,6 +16571,25 @@ function DungeonRules.unitBonuses(cards: { [string]: number }, roleId: string): 
 		end
 	end
 	return accumulate(entries)
+end
+
+-- Máquina de encolhimento depois de uma luta (14/12/2026): os acúmulos do fim da luta (último evento "Shrink" de quem
+-- tem a carta, chave `key`) e, se ele caiu de verdade (evento "Death"; levantar na luta não conta), metade (para baixo)
+function DungeonRules.shrinkAfterFight(cards: { [string]: number }, events: { any }, key: string?)
+	if not key or (cards.AssassinShrink or 0) <= 0 then
+		return
+	end
+	local stacks = cards.ShrinkStacks or 0
+	for _, event in events do
+		if event.U == key then
+			if event.T == "Shrink" then
+				stacks = event.Stacks or stacks
+			elseif event.T == "Death" then
+				stacks = math.floor(stacks / 2)
+			end
+		end
+	end
+	cards.ShrinkStacks = stacks
 end
 
 -- Cura por sala com as cartas
@@ -15938,7 +16943,11 @@ function DungeonRules.cardBag(cards: { [string]: number }): Bag
 				table.insert(run, `{charges}x Chupa-cabra`)
 			end
 		elseif total > 0 and card.Kind ~= "FullHeal" then
-			local value = if card.Flag then "" elseif card.Count then `+{total}` else `+{percent(total)}`
+			local value = if card.Stacks
+				then `x{cards[card.Stacks] or 0}`
+				elseif card.Flag then ""
+				elseif card.Count then `+{total}`
+				else `+{percent(total)}`
 			if card.Kind == "Heal" then
 				value = percent(DungeonRules.healPerRoom(cards))
 				table.insert(run, `{value} Cura por sala`)
@@ -15969,10 +16978,10 @@ function DungeonRules.cardBag(cards: { [string]: number }): Bag
 		for _, card in DungeonConfig.Cards do
 			local total = cards[card.Id] or 0
 			local mine = card.Target == role.Id
-			if total > 0 and mine and (card.Kind == "Stat" or card.Kind == "Effect") then
+			if total > 0 and mine and (card.Kind == "Stat" or card.Kind == "Effect" or card.Kind == "StoneAge") then
 				table.insert(entries, {
 					Stat = if card.Kind == "Stat" then card.Stat else nil,
-					Effect = card.Effect,
+					Effect = card.Effect or card.Kind,
 					Field = card.Field,
 					Value = total,
 					Text = card.Text,
@@ -18362,7 +19371,11 @@ return function(requireGame: (string) -> any, clock: any?)
 			for i, member in state.Members do
 				if descent.Hp[i] ~= 0 then
 					local spec = table.clone(member.Spec)
-					local mult, effects = DungeonRules.unitBonuses(descent.Cards, member.Role)
+					local mult, effects, noSkill = DungeonRules.unitBonuses(descent.Cards, member.Role)
+					if noSkill then
+						spec.NoPassive = true -- Idade da pedra
+						spec.Passive = ""
+					end
 					spec.Stats = {
 						Hp = math.max(1, math.floor(member.Spec.Stats.Hp * mult.Hp + 0.5)),
 						Atk = math.max(1, math.floor(member.Spec.Stats.Atk * mult.Atk + 0.5)),
@@ -18499,6 +19512,14 @@ return function(requireGame: (string) -> any, clock: any?)
 			if used > 0 then
 				descent.Cards.Guardian = math.max(0, (descent.Cards.Guardian or 0) - used)
 			end
+			-- Máquina de encolhimento: acúmulos do fim da luta (caiu = metade)
+			local assassinKey = nil
+			for slot, i in index do
+				if state.Members[i].Role == "Assassin" then
+					assassinKey = `A{slot}`
+				end
+			end
+			DungeonRules.shrinkAfterFight(descent.Cards, script.Events, assassinKey)
 
 			-- Vida depois da luta
 			local heal = DungeonRules.healPerRoom(descent.Cards)

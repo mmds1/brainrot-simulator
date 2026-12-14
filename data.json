@@ -608,6 +608,55 @@
       "Name": "Chamas de Goes",
       "Rarity": "Secret",
       "Value": "40%"
+    },
+    {
+      "Description": "Seus ataques e habilidades reduzem as curas recebidas do alvo em 22% por 2 turnos.",
+      "Id": "Perfume_Common",
+      "Name": "Fragrância de Luana",
+      "Rarity": "Common",
+      "Value": "22%"
+    },
+    {
+      "Description": "Seus ataques e habilidades reduzem as curas recebidas do alvo em 26% por 2 turnos.",
+      "Id": "Perfume_Uncommon",
+      "Name": "Fragrância de Luana",
+      "Rarity": "Uncommon",
+      "Value": "26%"
+    },
+    {
+      "Description": "Seus ataques e habilidades reduzem as curas recebidas do alvo em 30% por 2 turnos.",
+      "Id": "Perfume_Rare",
+      "Name": "Fragrância de Luana",
+      "Rarity": "Rare",
+      "Value": "30%"
+    },
+    {
+      "Description": "Seus ataques e habilidades reduzem as curas recebidas do alvo em 34% por 2 turnos.",
+      "Id": "Perfume_Epic",
+      "Name": "Fragrância de Luana",
+      "Rarity": "Epic",
+      "Value": "34%"
+    },
+    {
+      "Description": "Seus ataques e habilidades reduzem as curas recebidas do alvo em 38% por 2 turnos.",
+      "Id": "Perfume_Legendary",
+      "Name": "Fragrância de Luana",
+      "Rarity": "Legendary",
+      "Value": "38%"
+    },
+    {
+      "Description": "Seus ataques e habilidades reduzem as curas recebidas do alvo em 42% por 2 turnos.",
+      "Id": "Perfume_Mythic",
+      "Name": "Fragrância de Luana",
+      "Rarity": "Mythic",
+      "Value": "42%"
+    },
+    {
+      "Description": "Seus ataques e habilidades reduzem as curas recebidas do alvo em 50% por 2 turnos.",
+      "Id": "Perfume_Secret",
+      "Name": "Fragrância de Luana",
+      "Rarity": "Secret",
+      "Value": "50%"
     }
   ],
   "Dungeon": {
@@ -777,19 +826,19 @@
         "Spd": 160
       },
       "BrawlPassiveByStars": [
-        "+10% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.75x do seu ataque\n\nEm Super chefes, o revide causa metade do dano.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
-        "+15% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1.12x do seu ataque\n\nEm Super chefes, o revide causa metade do dano.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
-        "+20% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1.5x do seu ataque\n\nEm Super chefes, o revide causa metade do dano.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
-        "+25% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1.88x do seu ataque\n\nEm Super chefes, o revide causa metade do dano.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar."
+        "+10% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.4x do seu ataque\n\nEm Super chefes, o revide causa metade do dano.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+15% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.6x do seu ataque\n\nEm Super chefes, o revide causa metade do dano.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+20% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.8x do seu ataque\n\nEm Super chefes, o revide causa metade do dano.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+25% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1x do seu ataque\n\nEm Super chefes, o revide causa metade do dano.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar."
       ],
       "Id": "CappuccinoAssassino",
       "Name": "Cappuccino Assassino",
-      "Passive": "+10% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.75x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+      "Passive": "+10% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.4x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
       "PassiveByStars": [
-        "+10% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.75x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
-        "+15% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1.12x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
-        "+20% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1.5x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
-        "+25% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1.88x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar."
+        "+10% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.4x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+15% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.6x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+20% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.8x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+25% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar."
       ],
       "Rarity": "Secret",
       "Role": "Attacker"
@@ -897,19 +946,19 @@
         "Spd": 140
       },
       "BrawlPassiveByStars": [
-        "Ao levar dano, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 2.75x do seu ataque e ainda pode ser crítico.",
-        "Ao levar dano, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 4.12x do seu ataque e ainda pode ser crítico.",
-        "Ao levar dano, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 5.5x do seu ataque e ainda pode ser crítico.",
-        "Ao levar dano, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 6.88x do seu ataque e ainda pode ser crítico."
+        "Ao ser atacada, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 2.75x do seu ataque e ainda pode ser crítico.",
+        "Ao ser atacada, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 4.12x do seu ataque e ainda pode ser crítico.",
+        "Ao ser atacada, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 5.5x do seu ataque e ainda pode ser crítico.",
+        "Ao ser atacada, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 6.88x do seu ataque e ainda pode ser crítico."
       ],
       "Id": "BallerinaCappuccina",
       "Name": "Ballerina Cappuccina",
-      "Passive": "Ao levar dano, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 2.75x do seu ataque e ainda pode ser crítico.",
+      "Passive": "Ao ser atacada, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 2.75x do seu ataque e ainda pode ser crítico.",
       "PassiveByStars": [
-        "Ao levar dano, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 2.75x do seu ataque e ainda pode ser crítico.",
-        "Ao levar dano, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 4.12x do seu ataque e ainda pode ser crítico.",
-        "Ao levar dano, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 5.5x do seu ataque e ainda pode ser crítico.",
-        "Ao levar dano, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 6.88x do seu ataque e ainda pode ser crítico."
+        "Ao ser atacada, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 2.75x do seu ataque e ainda pode ser crítico.",
+        "Ao ser atacada, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 4.12x do seu ataque e ainda pode ser crítico.",
+        "Ao ser atacada, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 5.5x do seu ataque e ainda pode ser crítico.",
+        "Ao ser atacada, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 6.88x do seu ataque e ainda pode ser crítico."
       ],
       "Rarity": "Mythic",
       "Role": "Speedy"
