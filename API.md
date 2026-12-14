@@ -4,7 +4,7 @@ Simulador das lutas do **Brainrot Fighter** (Roblox). O motor é o mesmo código
 resultado é o mesmo do jogo. Não tem servidor: tudo roda no navegador (ou no seu terminal, com o Lune).
 
 > **For AI agents (English summary):** this is a static site. Modes: 3v3 PvP fight, Piñata, `"Mode": "Tower"`
-> (full Inferno climb, floors 181–210, with `Rebirths` 0–10) and `"Mode": "Dungeon"` (5000 Portal Dungeon fights,
+> (full Inferno climb, floors 181–210, with `Rebirths` 0–15) and `"Mode": "Dungeon"` (5000 Portal Dungeon fights,
 > `Difficulty` 1–3: cards that took your team deepest, enemies that hit hardest, your team's damage) and `"Mode": "Super"`
 > (the Tower's rotating Super boss: pick `Boss` ability, Prismatic `Species` and `Difficulty` 1–4; win rate). Three ways to use it:
 > 1. **Static data:** `GET data.json` → species, artifacts, rarities, mutations, limits (no JavaScript needed).
@@ -59,7 +59,7 @@ Não entram: árvore de skills do dono na luta 3x3 e na Piñata, Abismo.
 | `Artifact`, `Artifact2` | `data.json` → `Artifacts[].Id` (ex.: `Heart_Secret` = Carapaça de Dziga Prismática) |
 
 Torre (Inferno, andares 181–210): `{ "Mode": "Tower", "Rebirths": 10, "Runs": 1, "Skills": true, "Seed": 123, "Teams": { "A": { ... } } }`
-(`Rebirths` 0–10 = os inimigos daquele número de rebirths; `Runs` 1–50 subidas; `Skills` = árvore de skills de combate
+(`Rebirths` 0–15 = os inimigos daquele número de rebirths; `Runs` 1–50 subidas; `Skills` = árvore de skills de combate
 inteira, padrão `true`; `Seed` opcional; brainrots também aceitam `Size` 0–400). Vida passa de um andar para o outro e
 cada vitória cura 15% (50% depois do mini chefe), igual ao jogo.
 

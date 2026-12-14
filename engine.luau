@@ -852,6 +852,27 @@ local function shrinkFactor(unit: Unit): number
 	return 1 + (effect.Percent or 0) * ((unit :: any).ShrinkStacks or 0)
 end
 
+-- Esquiva da Máquina de encolhimento (14/12/2026, pedido do usuário): DodgePerStack por acúmulo somado à esquiva que ele
+-- já tem (todas as fontes, chance junta), com a total até DodgeCap. Volta a chance de UM sorteio a mais que leva a total
+-- até esse número (0 = nada a somar)
+local function shrinkDodge(unit: Unit): number
+	local effect = effects(unit, "Shrink")[1] :: any
+	local stacks = (unit :: any).ShrinkStacks or 0
+	if not effect or stacks <= 0 or (effect.DodgePerStack or 0) <= 0 then
+		return 0
+	end
+	local miss = 1
+	for _, dodge in effects(unit, "Dodge") do
+		miss *= 1 - math.clamp(dodge.Chance or 0, 0, 1)
+	end
+	local current = 1 - miss
+	local want = math.min(effect.DodgeCap or 1, current + effect.DodgePerStack * stacks)
+	if want <= current or miss <= 0 then
+		return 0
+	end
+	return 1 - (1 - want) / miss
+end
+
 local function speedOf(unit: Unit): number
 	local bonus = if unit.InitiativeTurns > 0 then unit.InitiativeBonus else 0
 	return math.max(0.01, unit.Spd * debuffFactor(unit, "Spd") * (1 + bonus) * shrinkFactor(unit))
@@ -2007,7 +2028,13 @@ local function strike(
 		return false
 	end
 	if kind ~= "Counter" and not noDodge then
-		for _, dodge in effects(target, "Dodge") do
+		local dodges = effects(target, "Dodge")
+		local shrinkChance = shrinkDodge(target)
+		if shrinkChance > 0 then
+			dodges = table.clone(dodges)
+			table.insert(dodges, { Type = "Dodge", Chance = shrinkChance, Silent = true } :: any)
+		end
+		for _, dodge in dodges do
 			if roll(state, dodge.Chance) then
 				emit(state, {
 					T = kind,
@@ -11046,7 +11073,9 @@ DungeonConfig.Cards = {
 	-- Só lendária (14/12/2026, pedido do usuário): cada golpe final do Assassino (qualquer dano: golpe, queimadura,
 	-- veneno, explosão...) = +1 acúmulo: Percent de Velocidade por acúmulo POR CIMA de tudo (BattleEngine speedOf) e
 	-- o modelo Scale vezes menor na tela, até MinScale do tamanho do começo da luta (só visual; stats de tamanho não mudam). Acúmulos ficam na descida
-	-- (Cards.ShrinkStacks); caiu de verdade = perde metade (reviveu na luta = não perde; DungeonRules.shrinkAfterFight)
+	-- (Cards.ShrinkStacks); caiu de verdade = perde metade (reviveu na luta = não perde; DungeonRules.shrinkAfterFight).
+	-- 14/12/2026 (pedido do usuário): +DodgePerStack de esquiva por acúmulo, a esquiva total (todas as fontes) até DodgeCap
+	-- (o mesmo teto do Passo fantasma)
 	{
 		Id = "AssassinShrink",
 		Name = "Máquina de encolhimento",
@@ -11055,10 +11084,16 @@ DungeonConfig.Cards = {
 		Kind = "Effect",
 		Effect = "Shrink",
 		Field = "Percent",
-		Extra = { Name = "Máquina de encolhimento", Scale = 0.95, MinScale = 0.05 },
+		Extra = {
+			Name = "Máquina de encolhimento",
+			Scale = 0.95,
+			MinScale = 0.05,
+			DodgePerStack = 0.03,
+			DodgeCap = 0.6,
+		},
 		Flag = true,
 		Stacks = "ShrinkStacks", -- acúmulos guardados em Cards[Stacks] (mochila mostra "xN")
-		Text = "Golpe final: fica 5% menor\n+4% de Velocidade total por acúmulo\nAo cair perde metade",
+		Text = "Golpe final: fica 5% menor\n+4% de Velocidade total por acúmulo\n+3% de Esquiva por acúmulo, até 60%\nAo cair perde metade",
 		Values = { Legendary = 0.04 },
 		Cap = 0.04,
 	},
@@ -11343,6 +11378,9 @@ DungeonConfig.PromptDistance = 12
 DungeonConfig.Chest = {
 	Image = "rbxassetid://97563688782997", -- baú do usuário (assets/ui/dungeon/Bau.png)
 	Growth = 1.25, -- 10/12/2026 (pedido do usuário; era 1,5)
+	-- Crescimento só dos 💎 por dificuldade (sem linha = Growth). Difícil 14/12/2026 (pedido do usuário): o teto de
+	-- 20K 💎 só chega no Guardião da sala 100 (era 1,25 = teto na sala 80)
+	DiamondGrowth = { Hard = 1.1721 },
 	-- Moedas: o Guardião põe base × crescimento × o multiplicador de moedas do jogador (11/12/2026, pedido do usuário:
 	-- base −45%, eram 100K/300K/1M, e o multiplicador passou a valer); o baú mostra e o teto (Cap) conta já multiplicado
 	Base = {
@@ -16802,9 +16840,11 @@ end
 function DungeonRules.chestLoot(difficulty: number, room: number): { Diamonds: number, Coins: number }
 	local entry = DungeonConfig.Difficulties[difficulty] or DungeonConfig.Difficulties[1]
 	local base = DungeonConfig.Chest.Base[entry.Id] or { Diamonds = 0, Coins = 0 }
-	local scale = DungeonConfig.Chest.Growth ^ (DungeonRules.guardianNumber(room) - 1)
+	local steps = DungeonRules.guardianNumber(room) - 1
+	local scale = DungeonConfig.Chest.Growth ^ steps
+	local diamondGrowth = DungeonConfig.Chest.DiamondGrowth[entry.Id] or DungeonConfig.Chest.Growth
 	return {
-		Diamonds = math.floor(base.Diamonds * scale + 0.5),
+		Diamonds = math.floor(base.Diamonds * diamondGrowth ^ steps + 0.5),
 		Coins = math.floor(base.Coins * scale + 0.5),
 	}
 end
@@ -18811,7 +18851,7 @@ return function(requireGame: (string) -> any, clock: any?)
 		local TowerRules = requireGame("shared/Brainrot/TowerRules")
 		local BattleEngine = requireGame("server/Combat/BattleEngine")
 		local stageIndex = math.clamp(math.floor(tonumber(input.Stage) or #TowerConfig.Stages), 1, #TowerConfig.Stages)
-		local rebirths = math.clamp(math.floor(tonumber(input.Rebirths) or 0), 0, 10)
+		local rebirths = math.clamp(math.floor(tonumber(input.Rebirths) or 0), 0, 15)
 		local runs = math.clamp(math.floor(tonumber(input.Runs) or 1), 1, 50)
 		local bonuses = ownerBonuses(input.Skills ~= false)
 

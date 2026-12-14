@@ -520,7 +520,7 @@ const GO_TEXT = { Fight: "LUTAR!", Pinata: "LUTAR!", Tower: "SUBIR!", Dungeon: "
 function renderRebirths() {
   const host = document.getElementById("rebirths");
   host.textContent = "";
-  for (let r = 0; r <= 10; r++) {
+  for (let r = 0; r <= 15; r++) {
     const b = document.createElement("button");
     b.className = "btn small" + (r === rebirths ? " on" : "");
     b.textContent = r;
@@ -944,7 +944,7 @@ function showPinata(box, res) {
 document.getElementById("go").onclick = run;
 document.getElementById("swap").onclick = () => { const a = state.A; state.A = state.B; state.B = a; renderTeam("A"); renderTeam("B"); save(); };
 
-const ENGINE_VERSION = "1797262684"; // build_site troca pela hora do build
+const ENGINE_VERSION = "1797264124"; // build_site troca pela hora do build
 const USE_API = false; // server.py troca para true (lá a luta roda no Lune)
 let engine = null;
 async function boot() {
@@ -983,7 +983,7 @@ boot().then(data => {
     document.getElementById("pDuration").value = data.Pinata.Duration;
     document.getElementById("pReduction").value = Math.round(data.Pinata.Reduction * 100);
   }
-  try { rebirths = Math.max(0, Math.min(10, Number(localStorage.getItem("battlesim-rebirths")) || 0)); } catch (e) {}
+  try { rebirths = Math.max(0, Math.min(15, Number(localStorage.getItem("battlesim-rebirths")) || 0)); } catch (e) {}
   renderRebirths();
   try { difficulty = Math.max(1, Math.min(data.Dungeon.Difficulties.length, Number(localStorage.getItem("battlesim-difficulty")) || 1)); } catch (e) {}
   renderDifficulties();
