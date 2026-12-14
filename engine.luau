@@ -11098,7 +11098,7 @@ DungeonConfig.Cards = {
 	-- (Cards.ShrinkStacks); caiu de verdade = perde todos (era metade; reviveu na luta = não perde; DungeonRules.shrinkAfterFight).
 	-- 14/12/2026 (pedido do usuário): +DodgePerStack de esquiva por acúmulo, a esquiva total (todas as fontes) até DodgeCap
 	-- (o mesmo teto do Passo fantasma). 14/12/2026 (pedido do usuário): Velocidade 5% por acúmulo, -AtkPerStack do Ataque
-	-- (dano) por acúmulo (attackOf) e no máximo MaxStacks acúmulos, fixo. Depois (mesmo dia): esquiva 2%, dano -3% e caiu
+	-- (dano) por acúmulo (attackOf) e no máximo MaxStacks acúmulos, fixo. Depois (mesmo dia): esquiva 2%, dano -2% e caiu
 	-- de verdade = perde TODOS (DungeonRules.shrinkAfterFight)
 	{
 		Id = "AssassinShrink",
@@ -11114,12 +11114,12 @@ DungeonConfig.Cards = {
 			MinScale = 0.05,
 			DodgePerStack = 0.02,
 			DodgeCap = 0.6,
-			AtkPerStack = 0.03,
+			AtkPerStack = 0.02,
 			MaxStacks = 20,
 		},
 		Flag = true,
 		Stacks = "ShrinkStacks", -- acúmulos guardados em Cards[Stacks] (mochila mostra "xN")
-		Text = "Golpe final: fica 5% menor\nPor acúmulo:\n+5% de Velocidade total\n+2% de Esquiva, até 60%\n-3% de dano\nMáximo de 20 acúmulos\nAo cair perde todos",
+		Text = "Golpe final: fica 5% menor\nPor acúmulo:\n+5% de Velocidade total\n+2% de Esquiva, até 60%\n-2% de dano\nMáximo de 20 acúmulos\nAo cair perde todos",
 		Values = { Legendary = 0.05 },
 		Cap = 0.05,
 	},
