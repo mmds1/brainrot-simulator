@@ -21,7 +21,7 @@ resultado é o mesmo do jogo. Não tem servidor: tudo roda no navegador (ou no s
 - **Piñata Absurda** (`Mode = "Pinata"`): dano do time A no burro do evento do Coliseu.
 
 - **Torre: Inferno** (`Mode = "Tower"`): a subida inteira do Inferno com os inimigos de 0 a 10 rebirths.
-- **Portal da Masmorra** (`Mode = "Dungeon"`): 5.000 lutas da masmorra (Fácil, Médio ou Difícil), descida atrás de
+- **Portal da Masmorra** (`Mode = "Dungeon"`): `Fights` lutas (padrão 5.000) da masmorra (Fácil, Médio ou Difícil), descida atrás de
   descida, com as cartas do jogo escolhidas ao acaso: quais cartas levaram o seu time mais longe, quais inimigos te dão
   mais dano e o dano do seu time.
 - **Super chefe** (`Mode = "Super"`): o chefe do rodízio da Torre sozinho contra o seu time. O jogo sorteia o brainrot
@@ -64,7 +64,7 @@ inteira, padrão `true`; `Seed` opcional; brainrots também aceitam `Size` 0–4
 cada vitória cura 15% (50% depois do mini chefe), igual ao jogo.
 
 Masmorra: `{ "Mode": "Dungeon", "Difficulty": 3, "Fights": 5000, "Skills": true, "Seed": 123, "Teams": { "A": { ... } } }`
-(`Difficulty` 1 = Fácil, 2 = Médio, 3 = Difícil; `Fights` 1–10000, padrão 5000; lugar `"1"` = Tanque, `"2"` = Lutador,
+(`Difficulty` 1 = Fácil, 2 = Médio, 3 = Difícil; `Fights` 1–100000, padrão 5000; lugar `"1"` = Tanque, `"2"` = Lutador,
 `"3"` = Assassino; `Skills` = árvore de skills de combate inteira, padrão `true`). Opcional `Session` (texto) + `Step`:
 cada chamada luta só `Step` lutas e responde `{ "Done": false, "Fights", "Total" }`; chamar de novo com a mesma
 `Session` até vir `Done = true` (o site usa para a barra de progresso).

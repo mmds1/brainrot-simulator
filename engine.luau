@@ -839,25 +839,43 @@ local function debuffFactor(unit: Unit, stat: string): number
 	return math.max(CombatConfig.MinStatFactor, factor * (1 - strongest))
 end
 
-local function attackOf(unit: Unit): number
-	return unit.Atk * (1 + unit.Fury) * debuffFactor(unit, "Atk")
+-- Máquina de encolhimento (carta da masmorra, 14/12/2026): acúmulos (até MaxStacks) e o efeito
+local function shrinkStacks(unit: Unit): (number, any)
+	local effect = effects(unit, "Shrink")[1] :: any
+	if not effect then
+		return 0, nil
+	end
+	local stacks = (unit :: any).ShrinkStacks or 0
+	return math.min(stacks, effect.MaxStacks or math.huge), effect
 end
 
--- Máquina de encolhimento (carta da masmorra, 14/12/2026): × (1 + Percent × acúmulos) por cima de tudo
+-- Máquina de encolhimento: Velocidade × (1 + Percent × acúmulos) por cima de tudo
 local function shrinkFactor(unit: Unit): number
-	local effect = effects(unit, "Shrink")[1] :: any
+	local stacks, effect = shrinkStacks(unit)
 	if not effect then
 		return 1
 	end
-	return 1 + (effect.Percent or 0) * ((unit :: any).ShrinkStacks or 0)
+	return 1 + (effect.Percent or 0) * stacks
+end
+
+-- Máquina de encolhimento: dano × (1 - AtkPerStack × acúmulos), nunca abaixo de MinStatFactor
+local function shrinkAttack(unit: Unit): number
+	local stacks, effect = shrinkStacks(unit)
+	if not effect then
+		return 1
+	end
+	return math.max(CombatConfig.MinStatFactor, 1 - (effect.AtkPerStack or 0) * stacks)
+end
+
+local function attackOf(unit: Unit): number
+	return unit.Atk * (1 + unit.Fury) * debuffFactor(unit, "Atk") * shrinkAttack(unit)
 end
 
 -- Esquiva da Máquina de encolhimento (14/12/2026, pedido do usuário): DodgePerStack por acúmulo somado à esquiva que ele
 -- já tem (todas as fontes, chance junta), com a total até DodgeCap. Volta a chance de UM sorteio a mais que leva a total
 -- até esse número (0 = nada a somar)
 local function shrinkDodge(unit: Unit): number
-	local effect = effects(unit, "Shrink")[1] :: any
-	local stacks = (unit :: any).ShrinkStacks or 0
+	local stacks, effect = shrinkStacks(unit)
 	if not effect or stacks <= 0 or (effect.DodgePerStack or 0) <= 0 then
 		return 0
 	end
@@ -1076,6 +1094,9 @@ local function shrinkKill(state: State, unit: Unit)
 		return
 	end
 	local holder = unit :: any
+	if (holder.ShrinkStacks or 0) >= (effect.MaxStacks or math.huge) then
+		return -- no máximo: nada muda
+	end
 	holder.ShrinkStacks = (holder.ShrinkStacks or 0) + 1
 	emit(state, {
 		T = "Shrink",
@@ -4061,7 +4082,8 @@ function BattleEngine.run(sideA: { UnitSpec }, sideB: { UnitSpec }, options: Opt
 			-- Máquina de encolhimento: acúmulos que já vinham das salas de antes
 			local shrink = effects(unit, "Shrink")[1] :: any
 			if shrink then
-				(unit :: any).ShrinkStacks = math.max(0, math.floor((shrink.Stacks or 0) + 0.5))
+				(unit :: any).ShrinkStacks =
+					math.clamp(math.floor((shrink.Stacks or 0) + 0.5), 0, shrink.MaxStacks or math.huge)
 			end
 			units[unit.Key] = {
 				Shrink = if shrink and (unit :: any).ShrinkStacks > 0
@@ -11075,7 +11097,8 @@ DungeonConfig.Cards = {
 	-- o modelo Scale vezes menor na tela, até MinScale do tamanho do começo da luta (só visual; stats de tamanho não mudam). Acúmulos ficam na descida
 	-- (Cards.ShrinkStacks); caiu de verdade = perde metade (reviveu na luta = não perde; DungeonRules.shrinkAfterFight).
 	-- 14/12/2026 (pedido do usuário): +DodgePerStack de esquiva por acúmulo, a esquiva total (todas as fontes) até DodgeCap
-	-- (o mesmo teto do Passo fantasma)
+	-- (o mesmo teto do Passo fantasma). 14/12/2026 (pedido do usuário): Velocidade 5% por acúmulo, -AtkPerStack do Ataque
+	-- (dano) por acúmulo (attackOf) e no máximo MaxStacks acúmulos, fixo
 	{
 		Id = "AssassinShrink",
 		Name = "Máquina de encolhimento",
@@ -11090,12 +11113,14 @@ DungeonConfig.Cards = {
 			MinScale = 0.05,
 			DodgePerStack = 0.03,
 			DodgeCap = 0.6,
+			AtkPerStack = 0.02,
+			MaxStacks = 20,
 		},
 		Flag = true,
 		Stacks = "ShrinkStacks", -- acúmulos guardados em Cards[Stacks] (mochila mostra "xN")
-		Text = "Golpe final: fica 5% menor\n+4% de Velocidade total por acúmulo\n+3% de Esquiva por acúmulo, até 60%\nAo cair perde metade",
-		Values = { Legendary = 0.04 },
-		Cap = 0.04,
+		Text = "Golpe final: fica 5% menor\nPor acúmulo:\n+5% de Velocidade total\n+3% de Esquiva, até 60%\n-2% de dano\nMáximo de 20 acúmulos\nAo cair perde metade",
+		Values = { Legendary = 0.05 },
+		Cap = 0.05,
 	},
 	-- Só rara (10/12/2026, pedido do usuário): o Assassino esquiva de tudo até acabar o 3º turno dele (OpeningDodge)
 	{
@@ -19314,7 +19339,7 @@ return function(requireGame: (string) -> any, clock: any?)
 			Difficulty = difficulty,
 			Bonuses = bonuses,
 			Members = members,
-			Total = math.clamp(math.floor(tonumber(input.Fights) or 5000), 1, 10000),
+			Total = math.clamp(math.floor(tonumber(input.Fights) or 5000), 1, 100000),
 			Seed = math.floor(tonumber(input.Seed) or 0),
 			Rng = clock.Random.new(math.floor(tonumber(input.Seed) or 0) + 4242),
 			Done = 0,
@@ -19705,6 +19730,14 @@ return function(requireGame: (string) -> any, clock: any?)
 			info.Enough = compared >= DUNGEON_MIN_RUNS
 			table.insert(cards, info)
 		end
+		-- Cartas que nenhuma descida pegou (14/12/2026, pedido do usuário: a Máquina de encolhimento "às vezes não
+		-- aparece"): carta rara oferecida poucas vezes; mais lutas = mais descidas = aparecem
+		local missing = {}
+		for _, card in DungeonConfig.Cards do
+			if card.Kind ~= "Revive" and not state.Cards[card.Id] then
+				table.insert(missing, { Id = card.Id, Name = card.Name, Emoji = card.Emoji, Target = card.Target })
+			end
+		end
 		-- Ranking: as com descidas o bastante, pelas salas a mais; depois as com poucas descidas
 		table.sort(cards, function(a, b)
 			if a.Enough ~= b.Enough then
@@ -19764,6 +19797,7 @@ return function(requireGame: (string) -> any, clock: any?)
 			Deaths = deaths,
 			Rooms = rooms,
 			Cards = cards,
+			MissingCards = missing,
 			Enemies = enemies,
 			Team = team,
 		}

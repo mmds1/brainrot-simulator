@@ -231,6 +231,7 @@ body.super .skills-row { display: flex; }
     <span class="row pinata-only"><label for="pReduction">Redução de dano:</label><input id="pReduction" type="number" min="0" max="95" value="30"> %</span>
     <span class="row tower-only"><label>Rebirths:</label><span class="rebirths" id="rebirths"></span></span>
     <span class="row dungeon-only"><label>Dificuldade:</label><span class="diffs" id="diffs"></span></span>
+    <span class="row dungeon-only"><label for="dFights">Lutas:</label><input id="dFights" type="number" min="1" max="100000" value="5000"></span>
     <span class="row super-only"><label>Dificuldade:</label><span class="diffs" id="superDiffs"></span></span>
     <span class="row tower-only skills-row"><label><input type="checkbox" id="skills" checked> Árvore de skills de combate inteira</label></span>
     <button class="btn go" id="go">LUTAR!</button>
@@ -239,7 +240,7 @@ body.super .skills-row { display: flex; }
   <section class="result" id="result"></section>
   <p class="note" id="pinataNote" style="display:none">Piñata: a briga do Coliseu em tempo real (as habilidades do jogo, BrawlSkills), contra o burro parado. Os brainrots já começam colados nele; no jogo eles andam um pouco antes do 1º golpe. Sem árvore de skills.</p>
   <p class="note" id="towerNote" style="display:none">Torre: a subida inteira do Inferno (andares 181–210) com o motor de verdade da Torre. A Vida passa de um andar para o outro, quem cai fica fora, cada vitória cura 15% (50% depois do mini chefe). Inimigos iguais aos do jogo para esse número de rebirths. Sem subir de nível no meio. Com mais de 1 subida, o andar a andar e os gráficos são da 1ª.</p>
-  <p class="note" id="dungeonNote" style="display:none">Masmorra: sempre 5.000 lutas, descida atrás de descida, com o motor de verdade da masmorra (inimigos, Guardiões, bênçãos e cartas do jogo). Formação: 1 = Tanque, 2 = Lutador, 3 = Assassino. A Vida passa de sala em sala, quem cai fica caído e cada vitória cura 15% + as cartas de cura. Depois de cada Guardião o simulador escolhe como um jogador: maior raridade primeiro; Fonte sagrada só com a Vida média do time em 80% ou menos; Mãos pesadas junto com Vida do time/Tanque; Golpe certeiro só com crítico já pego; aumento de stat antes do Mártir explosivo e, na mesma raridade, Ataque > Velocidade > Vida. Sem subir de nível no meio.</p>
+  <p class="note" id="dungeonNote" style="display:none">Masmorra: as lutas do campo "Lutas" (5.000 se não mudar; mais lutas = mais descidas e um ranking de cartas mais certo), descida atrás de descida, com o motor de verdade da masmorra (inimigos, Guardiões, bênçãos e cartas do jogo). Formação: 1 = Tanque, 2 = Lutador, 3 = Assassino. A Vida passa de sala em sala, quem cai fica caído e cada vitória cura 15% + as cartas de cura. Depois de cada Guardião o simulador escolhe como um jogador: maior raridade primeiro; Fonte sagrada só com a Vida média do time em 80% ou menos; Mãos pesadas junto com Vida do time/Tanque; Golpe certeiro só com crítico já pego; aumento de stat antes do Mártir explosivo e, na mesma raridade, Ataque > Velocidade > Vida. Sem subir de nível no meio.</p>
   <p class="note" id="superNote" style="display:none">Super chefe: a luta da aba "Super" da Torre com o motor de verdade (o chefe sozinho, 3 estrelas, 50% de talento, stats × 3, bônus da dificuldade, artefatos da habilidade na raridade da dificuldade, menos dano da Jakalopita e do revide nele). O jogo sorteia o brainrot do chefe a cada rodízio: escolha aqui a habilidade e o brainrot que estão no jogo agora. Seu Poder = o da tela do jogo (sem a árvore de skills).</p>
   <p class="note" id="fightNote">Sem árvore de skills dos donos. Cada luta usa uma semente diferente; o sorteio não é o mesmo do Roblox, então a mesma semente não repete a luta do jogo.</p>
 </main>
@@ -750,11 +751,13 @@ function showSuper(box, res) {
     <p class="note">O chefe causou ${fmt(res.BossDealt)} de dano por luta.</p>`;
 }
 
-// Masmorra: 5.000 lutas em pedaços (Session), com a barra de progresso
+// Masmorra: as lutas do campo dFights (5.000 de começo) em pedaços (Session), com a barra de progresso
 async function runDungeon(box, team) {
   if (!Object.keys(team).length) { box.classList.add("show"); box.innerHTML = `<div class="err">Ponha pelo menos um brainrot na formação.</div>`; return; }
   const go = document.getElementById("go");
-  const total = DATA.Dungeon.Fights;
+  const typed = Math.floor(Number(document.getElementById("dFights").value));
+  const total = Math.max(1, Math.min(100000, typed > 0 ? typed : DATA.Dungeon.Fights));
+  document.getElementById("dFights").value = total;
   const input = { Mode: "Dungeon", Difficulty: difficulty, Fights: total, Teams: { A: team },
     Skills: document.getElementById("skills").checked, Seed: Math.floor(Math.random() * 1e6),
     Session: "s" + Date.now() + Math.random(), Step: 50 };
@@ -827,6 +830,8 @@ function showDungeon(box, res) {
       <div class="tablewrap"><table>${cardHead}<tbody>${enough.map((c, i) => cardRow(c, i, false)).join("")}
       ${few.length ? `<tr class="few"><td></td><td colspan="8"><i>Poucas descidas para comparar (menos de 5):</i></td></tr>` + few.map((c, i) => cardRow(c, i, true)).join("") : ""}
       </tbody></table></div>`;
+  const missingHtml = res.MissingCards && res.MissingCards.length
+    ? `<p class="note">Não saíram nesta simulação (carta rara oferecida poucas vezes; ponha mais lutas para elas aparecerem): ${res.MissingCards.map(c => `${c.Emoji} ${c.Name}`).join(" · ")}</p>` : "";
 
   // Seu time
   const maxBar = Math.max(1, ...res.Team.map(u => Math.max(u.Dealt, u.Taken)));
@@ -863,7 +868,7 @@ function showDungeon(box, res) {
     <div class="legend"><span><i style="background:${heat(1)}"></i>Ganha sempre</span><span><i style="background:${heat(0.5)}"></i>Metade</span><span><i style="background:${heat(0)}"></i>Perde sempre</span><span><i style="background:#7a3cff"></i>Guardião</span><span>bolinha = descidas que caíram ali</span></div>
     <div class="rooms">${rooms}</div>
     <h3>Cartas que mais te levaram longe</h3>
-    ${cardsHtml}
+    ${cardsHtml}${missingHtml}
     <h3>Inimigos que mais te deram dano</h3>
     <div class="sorter" id="enemySort">
       <button class="btn small on" data-k="Dealt">Dano total</button>
@@ -944,7 +949,7 @@ function showPinata(box, res) {
 document.getElementById("go").onclick = run;
 document.getElementById("swap").onclick = () => { const a = state.A; state.A = state.B; state.B = a; renderTeam("A"); renderTeam("B"); save(); };
 
-const ENGINE_VERSION = "1797264124"; // build_site troca pela hora do build
+const ENGINE_VERSION = "1797265083"; // build_site troca pela hora do build
 const USE_API = false; // server.py troca para true (lá a luta roda no Lune)
 let engine = null;
 async function boot() {
