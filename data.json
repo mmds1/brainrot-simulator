@@ -681,7 +681,7 @@
         "Id": "Hard",
         "Index": 3,
         "Name": "Difícil",
-        "Recommended": 682935
+        "Recommended": 689097
       }
     ],
     "Fights": 5000,
@@ -894,23 +894,23 @@
     {
       "Base": {
         "Atk": 210,
-        "Hp": 1560,
+        "Hp": 1750,
         "Spd": 210
       },
       "BrawlPassiveByStars": [
-        "30% de chance de surfar em uma onda antes de atacar, acertando TODOS os inimigos: o primeiro leva 1.5x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
-        "45% de chance de surfar em uma onda antes de atacar, acertando TODOS os inimigos: o primeiro leva 2.25x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
-        "60% de chance de surfar em uma onda antes de atacar, acertando TODOS os inimigos: o primeiro leva 3x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
-        "75% de chance de surfar em uma onda antes de atacar, acertando TODOS os inimigos: o primeiro leva 3.75x do seu ataque e cada um a mais leva 40% a menos que o anterior."
+        "30% de chance de o ataque ser uma onda que acerta TODOS os inimigos: o primeiro leva 1.75x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
+        "45% de chance de o ataque ser uma onda que acerta TODOS os inimigos: o primeiro leva 2.62x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
+        "60% de chance de o ataque ser uma onda que acerta TODOS os inimigos: o primeiro leva 3.5x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
+        "75% de chance de o ataque ser uma onda que acerta TODOS os inimigos: o primeiro leva 4.38x do seu ataque e cada um a mais leva 40% a menos que o anterior."
       ],
       "Id": "TralaleroTralala",
       "Name": "Tralalero Tralala",
-      "Passive": "30% de chance de surfar antes de bater, acertando todos os inimigos perto: o primeiro leva 1.5x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
+      "Passive": "30% de chance de o ataque ser uma onda que acerta todos os inimigos perto: o primeiro leva 1.75x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
       "PassiveByStars": [
-        "30% de chance de surfar antes de bater, acertando todos os inimigos perto: o primeiro leva 1.5x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
-        "45% de chance de surfar antes de bater, acertando todos os inimigos perto: o primeiro leva 2.25x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
-        "60% de chance de surfar antes de bater, acertando todos os inimigos perto: o primeiro leva 3x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
-        "75% de chance de surfar antes de bater, acertando todos os inimigos perto: o primeiro leva 3.75x do seu ataque e cada um a mais leva 40% a menos que o anterior."
+        "30% de chance de o ataque ser uma onda que acerta todos os inimigos perto: o primeiro leva 1.75x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
+        "45% de chance de o ataque ser uma onda que acerta todos os inimigos perto: o primeiro leva 2.62x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
+        "60% de chance de o ataque ser uma onda que acerta todos os inimigos perto: o primeiro leva 3.5x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
+        "75% de chance de o ataque ser uma onda que acerta todos os inimigos perto: o primeiro leva 4.38x do seu ataque e cada um a mais leva 40% a menos que o anterior."
       ],
       "Rarity": "Secret",
       "Role": "Speedy"
@@ -1367,10 +1367,10 @@
         6236969
       ],
       "TralaleroTralala": [
-        686543,
-        1873200,
-        4145573,
-        7006787
+        727131,
+        1983959,
+        4390704,
+        7421127
       ],
       "TungTungTungSahur": [
         795246,

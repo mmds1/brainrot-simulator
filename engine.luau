@@ -2448,7 +2448,7 @@ end
 -- Ataque extra sai? Com Every: garantido no 1º ataque e depois a cada Every ataques (1º, 4º, 7º... com Every 3;
 -- 13/11/2026, Orcalero), uma vez só; sem Every: sorteio de Chance (Chain = quantas vezes pode repetir)
 -- 15/11/2026 (pedido do usuário): o de Every é a habilidade do turno, NO LUGAR do ataque (skillTurn); aqui só o de Chance
-local function extraFires(state: State, _unit: Unit, effect: Effect, _before: boolean, _count: number): boolean
+local function extraFires(state: State, _unit: Unit, effect: Effect): boolean
 	if (effect :: any).Every then
 		return false
 	end
@@ -2456,7 +2456,7 @@ local function extraFires(state: State, _unit: Unit, effect: Effect, _before: bo
 end
 
 -- Golpe em área com queda (Falloff; Tralalero, 26/11/2026, pedido do usuário): o alvo de sempre primeiro com o
--- Multiplier inteiro e cada alvo a mais leva Falloff a menos que o anterior (1.5x → 0.9x → 0.54x com 0.4). Na Arena,
+-- Multiplier inteiro e cada alvo a mais leva Falloff a menos que o anterior (1.75x → 1.05x → 0.63x com 0.4). Na Arena,
 -- os outros pela distância de quem surfa (o mais perto primeiro)
 local function falloffOrder(unit: Unit, primary: Unit, list: { Unit }): { Unit }
 	local rest = {}
@@ -2492,19 +2492,23 @@ local function falloffOrder(unit: Unit, primary: Unit, list: { Unit }): { Unit }
 	return ordered
 end
 
-local function extraAttacks(state: State, unit: Unit, before: boolean)
+-- Ataque extra por Chance. replace = true: os que são o ataque do turno, no lugar do golpe (Replace; onda do Tralalero,
+-- 15/12/2026, pedido do usuário); false: os que saem depois do golpe. Retorna true se algum saiu
+local function extraAttacks(state: State, unit: Unit, replace: boolean): boolean
+	local fired = false
 	for _, effect in effects(unit, "ExtraAttack") do
 		local count = 0
 		while
-			(effect.Before == true) == before
+			((effect :: any).Replace == true) == replace
 			and count < (effect.Chain or 1)
-			and extraFires(state, unit, effect, before, count)
+			and extraFires(state, unit, effect)
 		do
 			count += 1
 			local target = targetOf(state, unit)
 			if not target or not unit.Alive then
-				return
+				return fired
 			end
+			fired = true
 			if effect.AllTargets then
 				-- Lista feita antes: quem cai no meio do bombardeio não muda os alvos
 				local targets = table.clone(areaOf(state, unit))
@@ -2537,6 +2541,7 @@ local function extraAttacks(state: State, unit: Unit, before: boolean)
 			end
 		end
 	end
+	return fired
 end
 
 -- Za Warudo sai neste ataque? Com First (Lirilì; 13/11/2026, pedido do usuário): no 1º ataque e depois a cada Every
@@ -2634,7 +2639,7 @@ local function everyExtra(state: State, unit: Unit): boolean
 	return fired
 end
 
--- Ação do turno: extra "antes" → ataque principal → extra "depois"
+-- Ação do turno: habilidade no lugar do golpe OU ataque principal → extra "depois"
 -- NUKE de novo a cada Every ataques (a função fica mais abaixo, em nuke)
 local nukeAgain: (State, Unit, any) -> ()
 local act: (State, Unit) -> ()
@@ -2679,7 +2684,6 @@ local function actInner(state: State, unit: Unit)
 	if (unit :: any).Shell then
 		return
 	end
-	extraAttacks(state, unit, true)
 	if not unit.Alive or not targetOf(state, unit) then
 		return
 	end
@@ -2736,6 +2740,10 @@ local function actInner(state: State, unit: Unit)
 		skillUsed = true
 	end
 	if everyExtra(state, unit) then
+		skillUsed = true
+	end
+	-- Onda do Tralalero (15/12/2026, pedido do usuário): quando sai, é o ataque do turno
+	if not skillUsed and extraAttacks(state, unit, true) then
 		skillUsed = true
 	end
 	if skillUsed then
@@ -5528,7 +5536,7 @@ end
 
 -- Igual ao motor (BattleEngine extraFires): com Every, garantido no 1º ataque e a cada Every; sem, sorteio de Chance
 -- 15/11/2026 (pedido do usuário): o de Every é a habilidade do turno, no lugar do golpe (everyExtra); aqui só o de Chance
-local function extraFires(ctx: any, _unit: any, effect: any, _before: boolean, _count: number): boolean
+local function extraFires(ctx: any, _unit: any, effect: any): boolean
 	if effect.Every then
 		return false
 	end
@@ -5611,15 +5619,15 @@ local function zaWarudo(ctx: any, unit: any, target: any?, deal: ((number) -> ()
 	return fired
 end
 
-local function extraAttacks(ctx: any, unit: any, target: any, before: boolean, now: number)
+-- replace (igual ao BattleEngine): true = os que são o ataque, no lugar do golpe (onda do Tralalero, 15/12/2026, pedido do
+-- usuário); false = os que saem depois. Retorna true se algum saiu
+local function extraAttacks(ctx: any, unit: any, target: any, replace: boolean, now: number): boolean
+	local fired = false
 	for _, effect in effects(unit, "ExtraAttack") do
 		local count = 0
-		while
-			(effect.Before == true) == before
-			and count < (effect.Chain or 1)
-			and extraFires(ctx, unit, effect, before, count)
-		do
+		while (effect.Replace == true) == replace and count < (effect.Chain or 1) and extraFires(ctx, unit, effect) do
 			count += 1
+			fired = true
 			if effect.AllTargets then
 				ctx.emit(unit, unit.PassiveName, effect.Fx)
 				local wave = {}
@@ -5648,6 +5656,7 @@ local function extraAttacks(ctx: any, unit: any, target: any, before: boolean, n
 			end
 		end
 	end
+	return fired
 end
 
 local function patternStep(unit: any): any?
@@ -5734,11 +5743,6 @@ shellCount = function(ctx: any, unit: any, now: number, attacker: any?, action: 
 end
 
 local function attackTurn(ctx: any, unit: any, target: any, now: number)
-	extraAttacks(ctx, unit, target, true, now)
-	if unit.Ko then
-		return
-	end
-
 	unit.Attacks += 1
 	for _, effect in effects(unit, "TeamShieldEvery") do
 		if unit.Attacks % (effect.Every or 1) == 0 then
@@ -5770,7 +5774,12 @@ local function attackTurn(ctx: any, unit: any, target: any, now: number)
 	end
 
 	-- Turno de habilidade (15/11/2026, pedido do usuário): Za Warudo e onda de Every SÃO o ataque, no lugar do golpe
-	if zaWarudo(ctx, unit, target) or everyExtra(ctx, unit, target, now) then
+	-- (15/12/2026: a onda do Tralalero também)
+	if
+		zaWarudo(ctx, unit, target)
+		or everyExtra(ctx, unit, target, now)
+		or extraAttacks(ctx, unit, target, true, now)
+	then
 		stackFury(ctx, unit)
 		local interval = BrawlSkills.attackInterval(unit, now)
 		if unit.InitiativeHits > 0 then
@@ -5903,25 +5912,27 @@ function BrawlSkills.bagAttack(
 			end
 		end
 	end
-	local function extras(before: boolean)
+	local function extras(replace: boolean): boolean
+		local fired = false
 		for _, effect in effects(unit, "ExtraAttack") do
 			local count = 0
 			while
-				(effect.Before == true) == before
+				(effect.Replace == true) == replace
 				and count < (effect.Chain or 1)
-				and extraFires(ctx, unit, effect, before, count)
+				and extraFires(ctx, unit, effect)
 			do
 				count += 1
+				fired = true
 				ctx.emit(unit, unit.PassiveName, effect.Fx)
 				deal(effect.Multiplier or 1)
 			end
 		end
+		return fired
 	end
-	extras(true)
 	unit.Attacks += 1
 	countHit(ctx, unit, true)
 	-- Turno de habilidade (15/11/2026): Za Warudo e onda de Every no lugar do golpe
-	if zaWarudo(ctx, unit, nil, deal) or everyExtra(ctx, unit, nil, now, deal) then
+	if zaWarudo(ctx, unit, nil, deal) or everyExtra(ctx, unit, nil, now, deal) or extras(true) then
 		stackFury(ctx, unit)
 		unit.Cooldown = BrawlSkills.attackInterval(unit, now) + hitDelay(unit, nil, 1)
 		unit.Hitting = true
@@ -8286,7 +8297,7 @@ local ArenaBattleConfig = {
 	StrikeGap = { Attack = 0.45, Blow = 0.32, Extra = 0.45, Counter = 0.3 },
 	-- Za Warudo: o tempo do mundo para; os golpes dele saem dentro desta parada
 	-- 13/11/2026 (pedido do usuário): 0,5 s parado, 4 golpes a cada 0,25 s e acaba em 1,5 s (era 1,1 / 0,45 / 0,5)
-	TimeStop = { Intro = 0.5, Gap = 0.25, Outro = 0.25 }, -- Intro de volta a 0,5 em 25/11/2026 (24/11 foi 0,25)
+	TimeStop = { Intro = 0.5, Gap = 0.2, Outro = 0.25 }, -- Intro de volta a 0,5 em 25/11/2026 (24/11 foi 0,25); Gap 0,25 >> 0,2 em 14/12/2026
 	MaxSeconds = 150, -- tempo máximo da luta (do mundo); chegou nele, vence o time com mais % de Vida
 	-- "1 turno" das habilidades = isto em segundos na Arena (13/11/2026, pedido do usuário): atordoamento, lentidão,
 	-- fraqueza e arrancada duram turnos × TurnSeconds; queimadura, cura por turno e fúria batem a cada TurnSeconds
@@ -9015,7 +9026,7 @@ local BattleFxConfig = {
 	TimeStop = {
 		Shout = "ZA WARUDO!",
 		-- Animação do modelo do Lirilì (14/11/2026, arquivo do usuário): tocada por cima do idle no grito; o relógio
-		-- ataca de 0,55 a 1 s, junto com os 4 golpes (0,5 s + 4 × 0,25). Quem não tem a animação fica igual
+		-- ataca de 0,55 a 1 s, junto com os 4 golpes (0,5 s + 4 × 0,2). Quem não tem a animação fica igual
 		Animation = "za_warudo",
 		SphereSize = 70,
 		SphereTime = 0.45,
@@ -10240,7 +10251,7 @@ local CombatConfig = {
 	TieEpsilon = 0.000001,
 
 	-- Za Warudo na briga do Coliseu (13/11/2026): o 1º golpe Delay s depois do "ZA WARUDO!" e os outros a cada Gap s
-	TimeStopHits = { Delay = 0.5, Gap = 0.25 }, -- 1º golpe aos 0,5 s (25/11/2026, pedido do usuário: voltou; 24/11 foi 0,25)
+	TimeStopHits = { Delay = 0.5, Gap = 0.2 }, -- 1º golpe aos 0,5 s (25/11/2026, pedido do usuário: voltou; 24/11 foi 0,25); Gap 0,25 >> 0,2 em 14/12/2026
 
 	-- Quanto tempo (s, na velocidade 1x) a tela gasta em cada evento do roteiro.
 	-- Eventos que não estão aqui aparecem junto do anterior (não gastam tempo).
@@ -10248,10 +10259,10 @@ local CombatConfig = {
 		Start = 1, -- entrada dos times
 		Attack = 0.6,
 		Extra = 0.45,
-		-- Za Warudo (13/11/2026, pedido do usuário): o tempo para; 0,5 s depois os alvos levam um golpe a cada 0,25 s
-		-- (4 golpes) e acaba: 1,5 s no total. Briga do Coliseu: CombatConfig.TimeStopHits; Arena: ArenaBattleConfig.TimeStop
+		-- Za Warudo (13/11/2026, pedido do usuário): o tempo para; 0,5 s depois os alvos levam um golpe a cada 0,2 s (era 0,25 até 14/12/2026)
+		-- (4 golpes) e acaba: 1,3 s no total. Briga do Coliseu: CombatConfig.TimeStopHits; Arena: ArenaBattleConfig.TimeStop
 		TimeStop = 0.5, -- "ZA WARUDO!" até o 1º golpe (25/11/2026, pedido do usuário: voltou para 0,5; 24/11 foi 0,25, antes 1,1)
-		TimeStopHit = 0.25, -- cada golpe com o tempo parado (todos os alvos do golpe juntos)
+		TimeStopHit = 0.2, -- cada golpe com o tempo parado (todos os alvos do golpe juntos); 14/12/2026 (pedido do usuário): era 0,25
 		TimeResume = 0, -- o tempo volta (era 0,5; o cinza some sozinho)
 		ShieldBreak = 0.35,
 		Blow = 0.2, -- cada golpe a mais do padrão (Tung)
@@ -10280,8 +10291,26 @@ local CombatConfig = {
 		Release = 1.8, -- ...espera as habilidades acabarem e o alvo volta andando para o lugar
 		LetGo = 0.6, -- ...ou, quase sozinho (SoloFinish, 28/11/2026), ele solta a mordida antes do ataque básico dele
 	},
+	-- Abertura da luta (15/12/2026, pedido do usuário): estes eventos do começo do roteiro (antes do 1º golpe) já estão na
+	-- tela quando os brainrots entram, antes do "LUTA!": cargas, escudos, espinhos, redução, acúmulos, lentidão...
+	-- (true = só o estado; "Announce" = também tem texto/efeito, que sai AnnounceAfter s depois, com o time já no chão)
+	Opening = {
+		AnnounceAfter = 0.5,
+		Events = {
+			Charges = true,
+			Charge = true,
+			Status = true,
+			Expire = true,
+			Slows = true,
+			Shield = "Announce",
+			Initiative = "Announce",
+			Debuff = "Announce",
+		} :: { [string]: any },
+	},
 	-- Banner de vitória/derrota no fim (fora da conta da duração)
 	ResultBannerTime = 2,
+	-- Luta pulada (Auto ou Pular; 14/12/2026, pedido do usuário): faixa mais curta, 0,25 s com os derrotados + isto = 1,4 s
+	SkippedBannerTime = 1.15,
 
 	-- Anti-pressa: o próximo "Lutar" do mesmo jogador só vale depois de duração × este fator
 	-- (0.5 = a duração da luta no 2x)
@@ -10785,6 +10814,8 @@ DungeonConfig.SecondChanceMax = 2
 	  Values = valor por raridade (só as raridades em que a carta existe)
 	  Text   = o que a carta mexe (linha do meio da carta); Base = valor de antes de qualquer carta (só a cura)
 	  Cap    = teto da soma (sem Cap = acumula para sempre); Extra = campos fixos do efeito
+	  Again  = valor de cada cópia depois da primeira, em qualquer raridade (DungeonRules.cardValue; Idade da pedra)
+	  Note   = explicação no meio da carta com números (e na mochila da luta)
 ]]
 -- Sons das cartas (10/12/2026, pedido do usuário): passar o mouse = o clique dos menus (Client/UI/ClickSound); pegar = Pick
 DungeonConfig.CardSounds = {
@@ -11080,17 +11111,19 @@ DungeonConfig.Cards = {
 	},
 	-- Só lendária (14/12/2026, pedido do usuário): o Lutador perde a habilidade (nem usa nem carrega; sem as bolinhas
 	-- de carga) e o multiplicador de Vida, Ataque e Velocidade de todas as cartas (de antes e de depois) × (1 + Value)
-	-- (DungeonRules.unitBonuses): 1000 +20% = 1200 → 1680; outra +20% = 1400 → 1960. Uma por masmorra
+	-- (DungeonRules.unitBonuses): 1000 +20% = 1200 → 2040 com +70%; outra +20% = 1400 → 2380.
+	-- 14/12/2026 (pedido do usuário): 70% (era 40%) e sai de novo sem teto; cada cópia depois da primeira soma Again
+	-- (+30%) no mesmo bônus (DungeonRules.cardValue): 1 = +70%, 2 = +100%, 3 = +130%
 	{
 		Id = "FighterStoneAge",
 		Name = "Idade da pedra",
 		Emoji = "🗿",
 		Target = "Fighter",
 		Kind = "StoneAge",
-		Flag = true,
-		Text = "Perde a habilidade\n+40% de Vida, Ataque e Velocidade",
-		Values = { Legendary = 0.4 },
-		Cap = 0.4,
+		Note = "Perde a habilidade",
+		Text = "Vida, Ataque e Velocidade",
+		Values = { Legendary = 0.7 },
+		Again = 0.3,
 	},
 	-- Só lendária (14/12/2026, pedido do usuário): cada golpe final do Assassino (qualquer dano: golpe, queimadura,
 	-- veneno, explosão...) = +1 acúmulo: Percent de Velocidade por acúmulo POR CIMA de tudo (BattleEngine speedOf) e
@@ -11119,7 +11152,15 @@ DungeonConfig.Cards = {
 		},
 		Flag = true,
 		Stacks = "ShrinkStacks", -- acúmulos guardados em Cards[Stacks] (mochila mostra "xN")
-		Text = "Golpe final: fica 5% menor\nPor acúmulo:\n+5% de Velocidade total\n+2% de Esquiva, até 60%\n-2% de dano\nMáximo de 20 acúmulos\nAo cair perde todos",
+		-- Text = a linha da mochila; Details = o texto da carta, em partes (15/12/2026, texto do usuário): Good em verde,
+		-- Bad em vermelho
+		Text = "Cada golpe final dá um acúmulo: +5% de velocidade total, +2% de esquiva e -2% de dano",
+		Details = {
+			Intro = "Ao dar o golpe final em um brainrot você ganhará um acúmulo.",
+			Title = "Cada acúmulo te dará:",
+			Good = { "+5% de velocidade total", "+2% de esquiva" },
+			Bad = { "-2% de dano" },
+		},
 		Values = { Legendary = 0.05 },
 		Cap = 0.05,
 	},
@@ -11433,15 +11474,17 @@ DungeonConfig.Keys = {
 }
 
 -- Estilhaços verdes (moeda da masmorra): todo Guardião vencido dá na hora, sem chave. N-ésimo Guardião = Base da
--- dificuldade × Growth^(N − 1), arredondado. Gastos na loja do portal (Shop)
+-- dificuldade × Growth^(N − 1) (GrowthBy da dificuldade, se tiver), arredondado. Gastos na loja do portal (Shop)
 DungeonConfig.Shards = {
 	Image = "rbxassetid://101418582242779", -- estilhaço do usuário (assets/ui/dungeon/Estilhaco.png)
 	Name = "Estilhaços",
 	Color = Color3.fromRGB(90, 235, 80),
 	Growth = 1.25,
 	-- 12/12/2026 (pedido do usuário): o teto da descida (Cap) só chega no Guardião da sala 80 (era 2/5/10; antes 4/8/16)
-	-- 14/12/2026 (pedido do usuário): o Difícil chega nos 1000 só no Guardião da sala 100 (era 7,25 = sala 80)
-	Base = { Easy = 1.1, Medium = 2.2, Hard = 2.92 },
+	-- 14/12/2026 (pedido do usuário): o Difícil chega nos 1000 só no Guardião da sala 100 pelo multiplicador próprio
+	-- (GrowthBy; com o Growth 1,25 chegava na sala 80)
+	GrowthBy = { Hard = 1.1755 },
+	Base = { Easy = 1.1, Medium = 2.2, Hard = 7.25 },
 	-- Teto por descida (10/12/2026, pedido do usuário, como o do baú): passou = os Guardiões seguintes não dão mais.
 	-- 10/12/2026: o Difícil também tem (era Fácil 70, Médio 140, Difícil sem)
 	Cap = { Easy = 150, Medium = 300, Hard = 1000 },
@@ -14024,7 +14067,7 @@ export type Effect = {
 	Percent: number?,
 	Stat: string?, -- Debuff: "Atk" ou "Spd"
 	AtStart: boolean?, -- Debuff: vale para todos os inimigos no início da luta
-	Before: boolean?, -- ExtraAttack: antes do ataque principal
+	Replace: boolean?, -- ExtraAttack com Chance: quando sai, é o ataque do turno, no lugar do golpe (Tralalero)
 	AllTargets: boolean?, -- ExtraAttack: acerta todos os inimigos
 	Falloff: number?, -- ExtraAttack com AllTargets: cada alvo além do primeiro leva essa fração a menos que o anterior
 	Fx: string?, -- ExtraAttack: animação especial na luta (ver BattleController)
@@ -14996,20 +15039,22 @@ local LIST: { Species } = {
 		Rarity = "Secret",
 		Role = "Speedy",
 		Description = "Tubarão azul de três pernas que corre pela praia de tênis azul e jura que é o dono da trend.",
-		Base = { Hp = 1560, Atk = 210, Spd = 210 },
+		-- 15/12/2026 (pedido do usuário): Vida 1750 (era 1560)
+		Base = { Hp = 1750, Atk = 210, Spd = 210 },
 		Growth = { Hp = 19.3, Atk = 21.2, Spd = 10.3 },
 		Passive = {
 			Name = "Surfe Tralalá",
-			-- 26/11/2026 (pedido do usuário): 1º alvo 1.5x, cada um a mais 40% a menos que o anterior (0.9x, 0.54x...)
-			Description = "{1.Chance} de chance de surfar em uma onda antes de atacar, acertando TODOS os inimigos: o primeiro leva {1.Multiplier} do seu ataque e cada um a mais leva {1.Falloff} a menos que o anterior.",
-			ArenaDescription = "{1.Chance} de chance de surfar antes de bater, acertando todos os inimigos perto: o primeiro leva {1.Multiplier} do seu ataque e cada um a mais leva {1.Falloff} a menos que o anterior.",
+			-- 26/11/2026 (pedido do usuário): cada alvo a mais leva 40% a menos que o anterior
+			-- 15/12/2026 (pedido do usuário): 1º alvo 1.75x (1.05x, 0.63x...) e a onda é o ataque do turno, sem golpe básico depois
+			Description = "{1.Chance} de chance de o ataque ser uma onda que acerta TODOS os inimigos: o primeiro leva {1.Multiplier} do seu ataque e cada um a mais leva {1.Falloff} a menos que o anterior.",
+			ArenaDescription = "{1.Chance} de chance de o ataque ser uma onda que acerta todos os inimigos perto: o primeiro leva {1.Multiplier} do seu ataque e cada um a mais leva {1.Falloff} a menos que o anterior.",
 			Effects = {
 				{
 					Type = "ExtraAttack",
 					Chance = 0.3, -- 19/11/2026 (pedido do usuário): era 0.35
-					Multiplier = 1.5, -- 26/11/2026 (pedido do usuário): era 1.25 em todos (antes 1.5, antes 0.7)
+					Multiplier = 1.75, -- 15/12/2026 (pedido do usuário): era 1.5 (antes 1.25 em todos, 1.5, 0.7)
 					Falloff = 0.4, -- 26/11/2026 (pedido do usuário): cada alvo a mais leva 40% a menos que o anterior
-					Before = true,
+					Replace = true, -- 15/12/2026 (pedido do usuário): no lugar do golpe (antes saía antes dele)
 					AllTargets = true,
 					Fx = "Wave",
 				},
@@ -16772,6 +16817,15 @@ function DungeonRules.rollOffer(rng: Random, state: OfferState): { any }
 	return offer
 end
 
+-- Quanto uma carta soma ao ser pega: o da raridade; com Again e já pega antes, Again (Idade da pedra: +70% na 1ª e
+-- +30% em cada uma depois, 14/12/2026, pedido do usuário)
+function DungeonRules.cardValue(card: any, rarity: string, cards: { [string]: number }): number
+	if card.Again and (cards[card.Id] or 0) > 0 then
+		return card.Again
+	end
+	return card.Values[rarity] or 0
+end
+
 local function percent(value: number): string
 	local scaled = value * 100
 	local rounded = math.floor(scaled + 0.5)
@@ -16794,14 +16848,22 @@ function DungeonRules.describe(
 	From: string?,
 	To: string?,
 	Target: string,
+	Details: any?, -- texto em partes (Intro, Title, Good, Bad), no lugar do Text na carta
 }
 	local card = DungeonConfig.card(entry.Id)
 	if not card then
 		return { Name = entry.Id, Emoji = "❔", Text = "", Target = "Run" }
 	end
-	local value = card.Values[entry.Rarity] or 0
+	local value = DungeonRules.cardValue(card, entry.Rarity, cards)
 	local current = cards[card.Id] or 0
-	local result = { Name = card.Name, Emoji = card.Emoji, Text = card.Text, Target = card.Target }
+	local result = {
+		Name = card.Name,
+		Emoji = card.Emoji,
+		Text = card.Text,
+		Target = card.Target,
+		Note = card.Note,
+		Details = card.Details,
+	}
 	if card.Kind == "Revive" then
 		if entry.Revive then
 			local name = names and names[entry.Revive] or "um aliado"
@@ -16909,7 +16971,8 @@ function DungeonRules.shardsFor(difficulty: number, room: number): number
 		return after.Shards -- passou da sala do teto: fixo
 	end
 	local base = DungeonConfig.Shards.Base[entry.Id] or 0
-	return math.max(1, math.floor(base * DungeonConfig.Shards.Growth ^ (DungeonRules.guardianNumber(room) - 1) + 0.5))
+	local growth = DungeonConfig.Shards.GrowthBy[entry.Id] or DungeonConfig.Shards.Growth
+	return math.max(1, math.floor(base * growth ^ (DungeonRules.guardianNumber(room) - 1) + 0.5))
 end
 
 -- Estilhaços que entram de verdade com o teto por descida da dificuldade (Shards.Cap; sem linha = sem limite)
@@ -17042,7 +17105,9 @@ function DungeonRules.cardBag(cards: { [string]: number }): Bag
 				Emoji = card.Emoji,
 				Name = card.Name,
 				Value = value,
-				Text = `{card.Text} · {targetTitle(card.Target)}`,
+				Text = if card.Note
+					then `{card.Text} · {card.Note} · {targetTitle(card.Target)}`
+					else `{card.Text} · {targetTitle(card.Target)}`,
 			})
 		end
 	end
@@ -17063,7 +17128,7 @@ function DungeonRules.cardBag(cards: { [string]: number }): Bag
 					Effect = card.Effect or card.Kind,
 					Field = card.Field,
 					Value = total,
-					Text = card.Text,
+					Text = if card.Note then `{card.Text} · {card.Note}` else card.Text,
 					Flag = card.Flag,
 					Count = card.Count,
 				})
@@ -17479,8 +17544,6 @@ export type BrainrotData = {
 	Size: number?, -- % a mais de tamanho, 0 a 400 (Config/SizeConfig; vem dos ovos do campo e de evento; sem = 0)
 	OriginalOwner: string?, -- nome de quem abriu o ovo (20/11/2026; Correio troca de dono, este fica)
 	OriginalOwnerId: number?,
-	LockedBy: { number }?, -- quem travou no rebirth (nunca mais usa nem compra; 21/11/2026)
-	SoldBy: { [string]: number }?, -- UserId em texto → hora da venda no Mercado (recompra só depois de uma semana)
 }
 
 export type ArenaData = {
@@ -17543,12 +17606,8 @@ export type PlayerData = {
 	Depot: { [string]: number }, -- Depósito: ovos guardados (Config/DepotConfig); voltam para a mochila pelo botão
 	DepotSizes: { [string]: { number } },
 	DepotBrainrots: { [string]: BrainrotData }, -- brainrots do Depósito (mochila cheia; voltam quando houver espaço)
-	EggTags: { [string]: { any } }, -- marcas de troca por unidade (Server/Data/TradeTags)
-	DepotEggTags: { [string]: { any } },
 	DepotItems: { [string]: number }?, -- itens do Depósito (21/11/2026)
-	DepotItemTags: { [string]: { any } }?,
 	DepotFlushed: boolean?, -- Depósito já esvaziado na mochila ao entrar (04/12/2026, uma vez só)
-	ItemTags: { [string]: { any } },
 	TradeUnlocked: boolean, -- pode comprar no Correio e doar/receber ovos
 	MarketListings: { [string]: any }, -- anúncios meus no Correio (MarketService): id → registro com o que foi anunciado
 	MarketPending: { [string]: any }, -- compras no meio do caminho: id do anúncio → { Price, At }
@@ -17572,6 +17631,8 @@ export type PlayerData = {
 	GymBrainrots: { [string]: string }, -- academia do terreno: máquina (GymConfig) → id do brainrot que treina nela
 	MineCarts: { [string]: string }, -- mina: carrinho ("1".."3", MineConfig) → id do brainrot dentro dele
 	MineExpedition: { [string]: any }, -- expedição da mina (MineService): {} = nenhuma
+	MineFragments: { [string]: number }, -- fragmentos de mapa da mina: raridade → quantos (MineConfig.FragmentsToUnlock)
+	MineDepth: number, -- profundidade da última expedição da mina
 	HouseLevel: number, -- nível da casa do terreno (HouseConfig; 1 a 10) = nível das 3 máquinas da academia
 	PatchSeen: number, -- último patch das notas de atualização já aberto (05/12/2026; bolinha até abrir o mais novo)
 	PlotName: string, -- nome do terreno escolhido pelo dono ("" = "Terreno de <nick>"; HouseService)
@@ -19591,7 +19652,7 @@ return function(requireGame: (string) -> any, clock: any?)
 			if used > 0 then
 				descent.Cards.Guardian = math.max(0, (descent.Cards.Guardian or 0) - used)
 			end
-			-- Máquina de encolhimento: acúmulos do fim da luta (caiu = metade)
+			-- Máquina de encolhimento: acúmulos do fim da luta (caiu = perde todos)
 			local assassinKey = nil
 			for slot, i in index do
 				if state.Members[i].Role == "Assassin" then
@@ -19653,7 +19714,7 @@ return function(requireGame: (string) -> any, clock: any?)
 						local card = DungeonConfig.card(entry.Id)
 						local key = entry.Id
 						if card then
-							local value = card.Values[entry.Rarity] or 0
+							local value = DungeonRules.cardValue(card, entry.Rarity, descent.Cards)
 							if card.Kind == "Revive" then
 								local target = entry.Revive and tonumber(entry.Revive)
 								if target and descent.Hp[target] == 0 then
