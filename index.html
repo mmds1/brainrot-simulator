@@ -925,7 +925,7 @@ function showPinata(box, res) {
     rows += `<tr class="sideA"><td>${u.Slot} ${name.innerHTML}</td>
       <td class="num">${fmt(u.Atk)}</td><td class="num">${fmt(u.Spd)}</td><td class="num">${fmt(u.Hits)}</td>
       <td class="num">${fmt(u.Basic)}</td><td class="num">${fmt(u.Skill)}</td>
-      <td class="num">${u.Goes ? fmt(u.Goes) : "-"}</td><td class="num">${u.Jakalopita ? fmt(u.Jakalopita) : "-"}</td>
+      <td class="num">${u.Goes ? fmt(u.Goes) : "-"}</td><td class="num">${u.Jakalopita ? fmt(u.Jakalopita) : "-"}</td><td class="num">${u.Poison ? fmt(u.Poison) : "-"}</td>
       <td class="num"><b>${fmt(u.Total)}</b></td><td><div class="bar"><i style="width:${u.Total / maxTotal * 100}%;background:var(--a)"></i></div></td>
       <td class="num">${fmt(u.Dps)}</td><td class="num">${pct(u.Total / team)}</td></tr>`;
   }
@@ -939,17 +939,17 @@ function showPinata(box, res) {
     </div>
     <div class="tablewrap"><table>
       <thead><tr><th>Brainrot</th><th class="num">Ataque</th><th class="num">Velocidade</th><th class="num">Golpes</th>
-      <th class="num">Básico</th><th class="num">Habilidade</th><th class="num">Goes</th><th class="num">Jakalopita</th>
+      <th class="num">Básico</th><th class="num">Habilidade</th><th class="num">Goes</th><th class="num">Jakalopita</th><th class="num">Veneno</th>
       <th class="num">Total</th><th></th><th class="num">Por segundo</th><th class="num">Do time</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
-    <p class="note">Média de ${fmt(res.Runs)} simulações. Goes = dano que as Chamas de Goes devolveram furando a redução.</p>
+    <p class="note">Média de ${fmt(res.Runs)} simulações. Goes = dano que as Chamas de Goes devolveram furando a redução. Veneno = habilidade do Pa Pa Pim Pa Pa Pum.</p>
     ${res.Failures ? `<div class="err">Simulações com erro: ${res.Failures}\n${res.Sample ? res.Sample.Error : ""}</div>` : ""}`;
 }
 
 document.getElementById("go").onclick = run;
 document.getElementById("swap").onclick = () => { const a = state.A; state.A = state.B; state.B = a; renderTeam("A"); renderTeam("B"); save(); };
 
-const ENGINE_VERSION = "1797310206"; // build_site troca pela hora do build
+const ENGINE_VERSION = "1797377257"; // build_site troca pela hora do build
 const USE_API = false; // server.py troca para true (lá a luta roda no Lune)
 let engine = null;
 async function boot() {

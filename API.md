@@ -20,9 +20,9 @@ resultado é o mesmo do jogo. Não tem servidor: tudo roda no navegador (ou no s
 - **Luta 3x3 do PvP** (Arena Ranqueada, em tempo real): time A contra time B, centenas de lutas com sementes diferentes.
 - **Piñata Absurda** (`Mode = "Pinata"`): dano do time A no burro do evento do Coliseu.
 
-- **Torre: Inferno** (`Mode = "Tower"`): a subida inteira do Inferno com os inimigos de 0 a 10 rebirths.
+- **Torre: Inferno** (`Mode = "Tower"`): a subida inteira do Inferno com os inimigos de 0 a 15 rebirths.
 - **Portal da Masmorra** (`Mode = "Dungeon"`): `Fights` lutas (padrão 5.000) da masmorra (Fácil, Médio ou Difícil), descida atrás de
-  descida, com as cartas do jogo escolhidas ao acaso: quais cartas levaram o seu time mais longe, quais inimigos te dão
+  descida, com as cartas do jogo escolhidas como um jogador (maior raridade primeiro): quais cartas levaram o seu time mais longe, quais inimigos te dão
   mais dano e o dano do seu time.
 - **Super chefe** (`Mode = "Super"`): o chefe do rodízio da Torre sozinho contra o seu time. O jogo sorteia o brainrot
   do chefe a cada rodízio (pelo `Random` do Roblox, que o site não repete): escolha a habilidade, o brainrot e a dificuldade.
@@ -96,7 +96,7 @@ Luta:
 
 `Dealt`/`Taken`/`Healed` = média por luta; `Survived` = fração das lutas em que ele terminou vivo.
 
-Piñata: `Total`, `Best`, `Worst`, `Dps`, `Goal`, `Goals` e `Units[]` (`Total`, `Basic`, `Skill`, `Goes`, `Jakalopita`, `Hits`, `Dps`).
+Piñata: `Total`, `Best`, `Worst`, `Dps`, `Goal`, `Goals` e `Units[]` (`Total`, `Basic`, `Skill`, `Goes`, `Jakalopita`, `Poison`, `Hits`, `Dps`).
 
 Torre: `Wins` (subidas que passaram), `Stops` (andar → quantas caíram nele) e `Climb` = a 1ª subida: `StoppedAt` (nil =
 passou), `Floors[]` (`Floor`, `Won`, `Hp` = fração da Vida de cada lugar depois do andar), `Units[]` (`Dealt`, `Taken`,

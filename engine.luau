@@ -3192,6 +3192,67 @@ local function shellTurn(state: State, unit: Unit): boolean
 	return true
 end
 
+-- Este turno vai ser perdido (atordoado, congelado ou preso na bolha)? Arena: só enquanto a hora não acabou
+local function losesTurn(state: State, unit: Unit, now: number): boolean
+	local bubble = (unit :: any).Bubble
+	if timed(state) then
+		return (unit.Stun > 0 and now < (unit.StunUntil or now))
+			or (bubble ~= nil and bubble.Until ~= nil and now < bubble.Until - 1e-6)
+	end
+	return unit.Stun > 0 or bubble ~= nil
+end
+
+-- Efeitos de começo do turno DELE (cura por turno, cura do aliado, Fúria, habilidades do 1º turno). 15/12/2026 (pedido
+-- do usuário): quem perde a vez não ativa nada disto, porque o turno dele nunca começou (as do 1º turno ficam para o
+-- primeiro turno que começar). Arena: batem a cada turnSeconds, não a cada ação
+local function startOfTurn(state: State, unit: Unit, now: number)
+	local seconds = timed(state)
+	local periodic = 1
+	if seconds then
+		periodic = dueTicks(unit.PeriodicAt or seconds, now, seconds, math.huge)
+		unit.PeriodicAt = (unit.PeriodicAt or seconds) + periodic * seconds
+	end
+	for _ = 1, periodic do
+		for _, effect in effects(unit, "HealPerTurn") do
+			-- Silent (Regeneração das cartas do Portal da Masmorra): sem o nome da habilidade do brainrot na tela
+			local silent = (effect :: any).Silent
+			heal(
+				state,
+				unit,
+				round((effect.Percent or 0) * unit.MaxHp),
+				nil,
+				nil,
+				nil,
+				silent,
+				if silent then "Regen" else nil
+			)
+		end
+		-- Começo do turno: cura o aliado com a menor fração de Vida, nunca ele mesmo, em Percent da Vida máxima DELE
+		-- (Giraffa Celeste, 17/11/2026, pedido do usuário)
+		for _, effect in effects(unit, "TurnHealAlly") do
+			local worst: Unit? = nil
+			for _, ally in state.sides[unit.Side] do
+				if
+					ally ~= unit
+					and not ally.Dummy
+					and ally.Alive
+					and ally.Hp < ally.MaxHp
+					and (not worst or ally.Hp / ally.MaxHp < worst.Hp / worst.MaxHp)
+				then
+					worst = ally
+				end
+			end
+			if worst then
+				heal(state, worst, round((effect.Percent or 0) * unit.MaxHp), unit)
+			end
+		end
+	end
+	for _ = 1, periodic do
+		stackFury(state, unit)
+	end
+	firstTurnSkills(state, unit)
+end
+
 local function playTurn(state: State, unit: Unit)
 	state.turns += 1
 	unit.LastAt = unit.Next
@@ -3227,15 +3288,16 @@ local function playTurn(state: State, unit: Unit)
 	if seconds then
 		expireTimed(state, unit, now)
 	end
-	-- Fúria que sobe a cada turno de qualquer um (EveryTurn)
+	-- Fúria que sobe a cada turno de qualquer um (EveryTurn); no turno que ele mesmo perde, a dele não sobe
+	local lost = losesTurn(state, unit, now)
 	for _, fighter in state.units do
-		if fighter.Alive then
+		if fighter.Alive and not (lost and fighter == unit) then
 			stackFury(state, fighter, true)
 		end
 	end
 
-	-- 1. Início do turno (acontece mesmo atordoado). Arena: a queimadura e os efeitos "por turno" batem a cada
-	-- turnSeconds, não a cada ação
+	-- 1. Queimadura e veneno (acontecem mesmo atordoado: não são dele, são de quem aplicou). Arena: batem a cada
+	-- turnSeconds, não a cada ação. Os efeitos de começo do turno DELE vêm depois, só se ele não perder a vez (startOfTurn)
 	-- Luta por turnos (13/12/2026, pedido do usuário: o Bombardiro queimava os 3 e cada um queimava no próprio turno, em
 	-- horas diferentes): igual ao veneno, bate em TODO queimado a cada turno que passa, de qualquer um, todos juntos
 	-- (a tela junta pelo DotBatch). Mesmo número de ticks (Turns), só mais cedo. Arena: no turno dele, por turnSeconds
@@ -3401,54 +3463,6 @@ local function playTurn(state: State, unit: Unit)
 			end
 		end
 	end
-	local periodic = 1
-	if seconds then
-		periodic = dueTicks(unit.PeriodicAt or seconds, now, seconds, math.huge)
-		unit.PeriodicAt = (unit.PeriodicAt or seconds) + periodic * seconds
-	end
-	for _ = 1, periodic do
-		for _, effect in effects(unit, "HealPerTurn") do
-			-- Silent (Regeneração das cartas do Portal da Masmorra): sem o nome da habilidade do brainrot na tela
-			local silent = (effect :: any).Silent
-			heal(
-				state,
-				unit,
-				round((effect.Percent or 0) * unit.MaxHp),
-				nil,
-				nil,
-				nil,
-				silent,
-				if silent then "Regen" else nil
-			)
-		end
-		-- Começo do turno: cura o aliado com a menor fração de Vida, nunca ele mesmo, em Percent da Vida máxima DELE
-		-- (Giraffa Celeste, 17/11/2026, pedido do usuário)
-		for _, effect in effects(unit, "TurnHealAlly") do
-			local worst: Unit? = nil
-			for _, ally in state.sides[unit.Side] do
-				if
-					ally ~= unit
-					and not ally.Dummy
-					and ally.Alive
-					and ally.Hp < ally.MaxHp
-					and (not worst or ally.Hp / ally.MaxHp < worst.Hp / worst.MaxHp)
-				then
-					worst = ally
-				end
-			end
-			if worst then
-				heal(state, worst, round((effect.Percent or 0) * unit.MaxHp), unit)
-			end
-		end
-	end
-	for _ = 1, periodic do
-		stackFury(state, unit)
-	end
-	firstTurnSkills(state, unit)
-	if not unit.Alive then
-		return
-	end
-
 	-- Bolha na Arena (26/11/2026, pedido do usuário): preso até bubble.Until (o próximo turno dele fica para essa hora,
 	-- castBubble); na hora estoura e tira PopBonus × todo o dano que ele levou dentro dela, em dano verdadeiro
 	local timedBubble = (unit :: any).Bubble
@@ -3456,6 +3470,7 @@ local function playTurn(state: State, unit: Unit)
 		if now < timedBubble.Until - 1e-6 then
 			emit(state, { T = "BubbleHold", U = unit.Key })
 			unit.Next = timedBubble.Until
+			own.TurnLost = true
 			return
 		end
 		(unit :: any).Bubble = nil
@@ -3497,8 +3512,10 @@ local function playTurn(state: State, unit: Unit)
 		-- O turno de antes da bolha ainda não tinha chegado: espera por ele
 		if (timedBubble.ResumeAt or 0) > now + 1e-6 then
 			unit.Next = timedBubble.ResumeAt
+			own.TurnLost = true
 			return
 		end
+		unit.PeriodicAt = math.max(unit.PeriodicAt or seconds, now) -- o que bateria dentro da bolha se perde
 	end
 
 	-- 2. Atordoado perde a ação e fica imune a novo atordoamento até agir. Arena: atordoado até StunUntil; o
@@ -3509,6 +3526,8 @@ local function playTurn(state: State, unit: Unit)
 			unit.StunImmune = true
 			emit(state, { T = "Skip", U = unit.Key, Reason = "Stun", Left = math.ceil((untilAt - now) / seconds) })
 			unit.Next = untilAt
+			unit.PeriodicAt = math.max(unit.PeriodicAt or seconds, untilAt) -- o que bateria atordoado se perde
+			own.TurnLost = true
 			return
 		end
 		unit.Stun, unit.StunUntil, unit.Vulnerable = 0, nil, 0
@@ -3522,14 +3541,23 @@ local function playTurn(state: State, unit: Unit)
 			unit.Vulnerable = 0
 			(unit :: any).Iced = nil
 		end
+		own.TurnLost = true
 		emit(state, { T = "Skip", U = unit.Key, Reason = "Stun", Left = unit.Stun })
 		-- Atordoado dentro do coco: continua no coco (só sai por ataques levados)
 	else
 		unit.StunImmune = false
 		if (unit :: any).Bubble then
 			-- Preso na bolha (Bubble): perde a vez até alguém acertar um golpe nele
+			own.TurnLost = true
 			emit(state, { T = "BubbleHold", U = unit.Key })
-		elseif shellReady(state, unit) then
+			endTurn(state, unit)
+			return
+		end
+		startOfTurn(state, unit, now)
+		if not unit.Alive then
+			return
+		end
+		if shellReady(state, unit) then
 			-- Cargas cheias da Casca de Coco: a habilidade é o turno dele (entra no coco, sem atacar)
 			shellEnter(state, unit, effects(unit, "CocoShell")[1])
 			syncCharge(state, unit)
@@ -3685,12 +3713,14 @@ castBubble = function(state: State, by: Unit, effect: any, spent: boolean?): boo
 	return true
 end
 
--- Um turno; o 1º de cada brainrot fica marcado enquanto dura (FirstTurnActive: Julgamento de Eyros, 14/11/2026)
+-- Um turno; o 1º de cada brainrot fica marcado enquanto dura (FirstTurnActive: Julgamento de Eyros, 14/11/2026). Turno
+-- perdido (TurnLost) não conta como o 1º: o bônus fica para o primeiro que começar (15/12/2026)
 local function takeTurn(state: State, unit: Unit)
 	local holder = unit :: any
 	holder.FirstTurnActive = not holder.TookTurn
-	holder.TookTurn = true
+	holder.TurnLost = nil
 	playTurn(state, unit)
+	holder.TookTurn = holder.TookTurn or not holder.TurnLost
 	holder.FirstTurnActive = nil
 	-- Casca de Coco: escudo quebrado = sai no fim deste turno (o ataque inteiro bate com a redução; 08/12/2026, era
 	-- depois de Turns ataques levados)
@@ -6088,6 +6118,10 @@ function BrawlSkills.tick(ctx: any, unit: any, dt: number, now: number)
 			damage(ctx, unit.BurnSource, unit, unit.BurnPercent * unit.MaxHp * steadyKept(unit), true)
 		end
 	end
+	-- Atordoado não ativa nada "por turno": o relógio dessas curas para (15/12/2026, pedido do usuário)
+	if BrawlSkills.isStunned(unit, now) then
+		return
+	end
 	local healing = effects(unit, "HealPerTurn")
 	if #healing > 0 and not unit.Ko then
 		unit.HealTimer += dt
@@ -7644,8 +7678,8 @@ SOURCES["src/shared/Brainrot/TowerRules.luau"] = [=[
 	calibrado, foi descartada): nível = número do andar (Inferno 200), talento de Talent.From a Talent.To da dificuldade, quantos
 	pelo EnemyCount. Andar comum: cada inimigo sorteia raridade (Rarities), estrelas (StarWeights; reta final FinalStarWeights) e tamanho (Sizes ±
 	SizeJitter) pelo andar dentro da dificuldade, com a semente do andar (mesmo resultado em qualquer servidor e na
-	tela); artefatos pelo ArtifactCount/ArtifactRarities, tipo pelo papel da espécie como os robôs do PvP (BattleTagConfig;
-	Inferno: BestArtifacts). Reta final (andares 25–29): Vida e
+	tela); artefatos pelo ArtifactCount/ArtifactRarities, tipo pelo papel da espécie como os robôs do PvP (BattleTagConfig),
+	em todas as dificuldades. Reta final (andares 25–29): Vida e
 	Ataque × 1,25. Mini chefe / chefe: o brainrot normal que ele é com o tamanho e os multiplicadores de
 	TowerConfig.MiniBossScaling / TowerConfig.BossScaling (Inferno: o time do chefe com os do mini chefe, AsMiniBoss).
 ]]
@@ -7765,53 +7799,9 @@ end
 -- papel da espécie, com os pesos dos robôs do PvP (BattleTagConfig.artifactWeights; 28/11/2026, pedido do usuário: nada
 -- de artefato de tanque em quem só dá dano). Ordem fixa pelo Id, para a semente dar o mesmo em qualquer lugar.
 -- Fixos da espécie primeiro (BattleTagConfig.fixedArtifacts: MultiHit = Jakalopita, 28/11/2026, pedido do usuário).
--- Inferno: uma das melhores duplas da espécie (TowerConfig.BestArtifacts), com os fixos no lugar dos que menos combinam
-local function withFixed(pair: { string }, speciesId: string, rarity: string): { string }
-	local fixed = BattleTagConfig.fixedArtifacts(speciesId)
-	if #fixed == 0 then
-		return pair
-	end
-	local weights = BattleTagConfig.artifactWeights(speciesId)
-	local result = {}
-	for _, base in fixed do
-		if #result < #pair and ArtifactConfig.get(`{base}_{rarity}`) then
-			table.insert(result, `{base}_{rarity}`)
-		end
-	end
-	-- O resto da dupla: os que mais combinam com o papel (empate = a ordem da dupla)
-	local rest = {}
-	for index, id in pair do
-		local artifact = ArtifactConfig.get(id)
-		if artifact and not table.find(fixed, artifact.Base) then
-			table.insert(rest, { Id = id, Weight = weights[artifact.Base] or 0, Index = index })
-		end
-	end
-	table.sort(rest, function(a, b)
-		if a.Weight ~= b.Weight then
-			return a.Weight > b.Weight
-		end
-		return a.Index < b.Index
-	end)
-	for _, entry in rest do
-		if #result < #pair then
-			table.insert(result, entry.Id)
-		end
-	end
-	return result
-end
-
--- Uma das melhores duplas da espécie (TowerConfig.BestArtifacts), com os fixos da espécie; nil = espécie sem dupla.
--- Também no Abismo (AbyssRules), com os dois artefatos Prismáticos
-function TowerRules.bestArtifacts(speciesId: string, rarity: string, rng: Random): { string }?
-	local best = TowerConfig.BestArtifacts[speciesId]
-	if not best or #best == 0 then
-		return nil
-	end
-	return withFixed(table.clone(best[rng:NextInteger(1, #best)]), speciesId, rarity)
-end
-
 -- `count` artefatos de tipos diferentes, tipo pelo papel da espécie (pesos dos robôs do PvP), fixos primeiro;
--- rarityOf() dá a raridade de cada um (chamada no começo de cada lugar). Também no Abismo (AbyssRules)
+-- rarityOf() dá a raridade de cada um (chamada no começo de cada lugar). Também no Abismo (AbyssRules) e na Masmorra
+-- (DungeonRules)
 function TowerRules.pickArtifacts(count: number, rarityOf: () -> string, speciesId: string, rng: Random): { string }
 	local roleWeights = BattleTagConfig.artifactWeights(speciesId)
 	local fixed = BattleTagConfig.fixedArtifacts(speciesId)
@@ -7819,7 +7809,8 @@ function TowerRules.pickArtifacts(count: number, rarityOf: () -> string, species
 	-- Fragrância de Luana: chance própria (BattleTagConfig.perfumeChance) no último lugar; fora do peso e do "qualquer um"
 	bases.Perfume = true
 	local slots = math.min(count, #ArtifactConfig.SlotFields)
-	local perfume = slots > 0 and rng:NextNumber() < BattleTagConfig.perfumeChance(speciesId)
+	-- Nunca no lugar de um artefato fixo (100%) da espécie
+	local perfume = slots > #fixed and rng:NextNumber() < BattleTagConfig.perfumeChance(speciesId)
 	for slot = 1, slots do
 		local rarity = rarityOf()
 		if perfume and slot == slots and ArtifactConfig.get(`Perfume_{rarity}`) then
@@ -7874,12 +7865,6 @@ local function rollArtifacts(stage: TowerConfig.Stage, speciesId: string, rng: R
 		return {}
 	end
 	local rarities = stage.ArtifactRarities or { "Common" }
-	if stage.BestArtifacts then
-		local pair = TowerRules.bestArtifacts(speciesId, rarities[#rarities], rng)
-		if pair then
-			return pair
-		end
-	end
 	return TowerRules.pickArtifacts(count, function()
 		return rarities[rng:NextInteger(1, #rarities)]
 	end, speciesId, rng)
@@ -9722,8 +9707,15 @@ BattleTagConfig.Artifacts = {
 -- tirada ANTES do sorteio dos outros: AoE 12% (o teto), qualquer outro que não seja Tank 6%, Tank nunca. No máximo uma
 -- por brainrot (o sorteio já não repete tipo)
 BattleTagConfig.PerfumeChance = { AoE = 0.12, Other = 0.06 }
+-- Chance própria da espécie, por cima da regra das etiquetas (Boneca = Tank + AoE: a única Tank que pode ter, com a
+-- chance de AoE; 15/12/2026, pedido do usuário)
+BattleTagConfig.PerfumeSpecies = { BonecaAmbalabu = 0.12 } :: { [string]: number }
 
 function BattleTagConfig.perfumeChance(speciesId: string?): number
+	local own = if speciesId then BattleTagConfig.PerfumeSpecies[speciesId] else nil
+	if own then
+		return own
+	end
 	if BattleTagConfig.has(speciesId, "Tank") then
 		return 0
 	end
@@ -9734,10 +9726,12 @@ function BattleTagConfig.perfumeChance(speciesId: string?): number
 end
 
 -- Artefatos que a espécie sempre leva (tipo, na raridade do brainrot), nos primeiros lugares, antes do sorteio dos outros
--- (28/11/2026, pedido do usuário: só esses dois garantidos; os outros MultiHit só têm mais chance)
+-- (28/11/2026, pedido do usuário: só os desta lista garantidos; os outros MultiHit só têm mais chance)
 BattleTagConfig.FixedArtifacts = {
 	LiriliLarila = { "Crystal" }, -- Jakalopita
 	BobritoBandito = { "Crystal" }, -- Jakalopita
+	BurbaloniLuliloli = { "Cactus" }, -- Cacto (15/12/2026, pedido do usuário)
+	FrigoCamelo = { "Chestplate" }, -- Peitoral de Gripp (15/12/2026, pedido do usuário)
 } :: { [string]: { string } }
 
 -- Peso a mais por espécie, quando a habilidade combina com um artefato (soma em cima da tabela da etiqueta)
@@ -10561,8 +10555,7 @@ DungeonConfig.EnemySize = { From = 250, To = 400, ToRoom = 20 }
 
 -- Artefatos dos inimigos (10/12/2026, pedido do usuário): dois em cada um, tipo pelo papel da espécie como na Torre,
 -- no Abismo e nos robôs do PvP (TowerRules.pickArtifacts). Raridade: a ArtifactRarity da dificuldade na sala 1; a cada
--- UpgradeEvery salas um dos dois sobe uma raridade (o 1º, depois o 2º, alternando) até Prismático. Os dois
--- Prismáticos = uma das melhores duplas da espécie (TowerConfig.BestArtifacts), como no Inferno e no Abismo
+-- UpgradeEvery salas um dos dois sobe uma raridade (o 1º, depois o 2º, alternando) até Prismático.
 DungeonConfig.EnemyArtifacts = { Count = 2, UpgradeEvery = 10 }
 
 -- Estrelas e mutações dos inimigos (10/12/2026, pedido do usuário: subir aos poucos). Cada inimigo sorteia (pela
@@ -15322,8 +15315,7 @@ SOURCES["src/shared/Config/TowerConfig.luau"] = [=[
 	    Sizes.From a Sizes.To (com um pouco de sorteio, SizeJitter). Talento de Talent.From a Talent.To (26/11/2026:
     Novato 10→20%, Fácil 20→30, Médio 30→40, Difícil 40→55, Muito difícil 55→70, Pesadelo 70→85, Inferno 85→100).
 	  - Artefatos: ArtifactCount por inimigo (Difícil 1, Muito difícil para cima 2) na raridade ArtifactRarities (sorteada
-	    por artefato quando são várias). Inferno: as melhores duplas de cada espécie (BestArtifacts, maiores vitórias no
-	    simulador: tools/battlesim/artifact_combos).
+	    por artefato quando são várias), tipo sorteado pela etiqueta da espécie (BattleTagConfig) em todas as dificuldades.
 	  - Reta final: os FinalStretch.Floors (5) andares antes do chefe com Vida e Ataque × (1 + FinalStretch.Bonus) (+25%).
 	  - Mini chefe (andares 10 e 20; MiniBossScaling): 400% de tamanho, Vida e Ataque × 2,5, Velocidade × 1,1.
 	    Chefe (30; BossScaling): 500% (tamanho só dos NPCs, SizeConfig.NpcMax), Vida e Ataque × 3,5, Velocidade × 1,2.
@@ -15414,7 +15406,6 @@ export type Stage = {
 	Guest: { Species: string, Floors: { number } }?,
 	ArtifactCount: number, -- artefatos em cada inimigo (andares e chefes; chefe com Artifacts fixos fica com os dele)
 	ArtifactRarities: { string }?, -- raridade de cada artefato (várias = sorteada por artefato)
-	BestArtifacts: boolean?, -- comuns com as melhores duplas da espécie (TowerConfig.BestArtifacts)
 	-- Vida e Ataque do chefe do 30 / dos mini chefes × isto, em cima do BossScaling/MiniBossScaling (nil = 1;
 	-- 26/11/2026, rebalanceio do Pesadelo e do Inferno)
 	BossStats: number?,
@@ -15765,7 +15756,7 @@ local TowerConfig = {
 				[9] = { Rainbow = 1 },
 			},
 			CardColors = { Color3.fromRGB(255, 190, 90), Color3.fromRGB(215, 70, 20) },
-			-- Só Míticos e Prismáticos com as melhores duplas de artefatos Prismáticos de cada espécie; 2★, e 3★ só nos 5
+			-- Só Míticos e Prismáticos com dois artefatos Prismáticos (tipo pela etiqueta da espécie); 2★, e 3★ só nos 5
 			-- andares antes do chefe e no chefe (24/11/2026, pedido do usuário: era 3★ em tudo). Reta final de 50% 3★ no
 			-- 25º a 100% no 29º (26/11/2026; era 100% em todos; continua mais 3★ que o Pesadelo, 50% → 80%)
 			Rarities = { { Rarity = "Mythic", From = 40, To = 25 }, { Rarity = "Secret", From = 60, To = 75 } },
@@ -15788,7 +15779,6 @@ local TowerConfig = {
 			Talent = { From = 85, To = 100 },
 			ArtifactCount = 2,
 			ArtifactRarities = { "Secret" },
-			BestArtifacts = true,
 			-- 2★ desde 04/12/2026 (pedido do usuário; era 3); as 3★ deles pelo ThreeStarsFrom
 			BossStars = 2,
 			MiniBossStars = 2,
@@ -15841,67 +15831,6 @@ local TowerConfig = {
 }
 
 TowerConfig.MaxFloor = #TowerConfig.Stages * TowerConfig.FloorsPerStage
-
--- Melhores duplas de artefatos Prismáticos de cada espécie (Inferno, BestArtifacts; 24/11/2026, pedido do usuário):
--- as 3 de mais vitórias no simulador (`lune run tools/battlesim/artifact_combos 200`: nível 200, 3★, 375%, 200 lutas 3x3
--- por dupla contra times de Míticos/Prismáticos). Cada inimigo usa uma delas, sorteada pelo andar
-TowerConfig.BestArtifacts = {
-	BallerinaCappuccina = {
-		{ "Heart_Secret", "Boots_Secret" },
-		{ "Heart_Secret", "Torch_Secret" },
-		{ "Heart_Secret", "Trident_Secret" },
-	},
-	BombardiroCrocodilo = {
-		{ "Heart_Secret", "Cactus_Secret" },
-		{ "Heart_Secret", "Judgment_Secret" },
-		{ "Heart_Secret", "Boots_Secret" },
-	},
-	BombombiniGusini = {
-		{ "Chestplate_Secret", "Cactus_Secret" },
-		{ "Heart_Secret", "Cactus_Secret" },
-		{ "Cactus_Secret", "Torch_Secret" },
-	},
-	BonecaAmbalabu = {
-		{ "Heart_Secret", "Boots_Secret" },
-		{ "Heart_Secret", "Crystal_Secret" },
-		{ "Heart_Secret", "Cactus_Secret" },
-	},
-	BrrBrrPatapim = {
-		{ "GoldenApple_Secret", "Cactus_Secret" },
-		{ "Chestplate_Secret", "Cactus_Secret" },
-		{ "Heart_Secret", "Cactus_Secret" },
-	},
-	BurbaloniLuliloli = {
-		{ "Heart_Secret", "Cactus_Secret" },
-		{ "Chestplate_Secret", "Cactus_Secret" },
-		{ "Wine_Secret", "Cactus_Secret" },
-	},
-	CappuccinoAssassino = {
-		{ "Arrow_Secret", "Trident_Secret" },
-		{ "Arrow_Secret", "Judgment_Secret" },
-		{ "Trident_Secret", "Judgment_Secret" },
-	},
-	FrigoCamelo = {
-		{ "Chestplate_Secret", "Cactus_Secret" },
-		{ "Wine_Secret", "Cactus_Secret" },
-		{ "Dagger_Secret", "Cactus_Secret" },
-	},
-	LiriliLarila = {
-		{ "Heart_Secret", "Judgment_Secret" },
-		{ "Judgment_Secret", "Wine_Secret" },
-		{ "Chestplate_Secret", "Judgment_Secret" },
-	},
-	TralaleroTralala = {
-		{ "Chestplate_Secret", "Heart_Secret" },
-		{ "Heart_Secret", "Judgment_Secret" },
-		{ "Heart_Secret", "Wine_Secret" },
-	},
-	TungTungTungSahur = {
-		{ "Boots_Secret", "Judgment_Secret" },
-		{ "GoldenApple_Secret", "Boots_Secret" },
-		{ "Heart_Secret", "Wine_Secret" },
-	},
-} :: { [string]: { { string } } }
 
 local generated: { [number]: Floor } = {}
 local pools: { [string]: { string } } = {} -- "dificuldade:raridade" → espécies, embaralhadas por dificuldade
@@ -16448,17 +16377,6 @@ end
 
 local function artifactsFor(difficulty: number, room: number, speciesId: string, rng: Random): { string }
 	local rarities = DungeonRules.artifactRarities(difficulty, room)
-	local topId = RarityConfig.List[#RarityConfig.List].Id
-	local allTop = true
-	for _, rarity in rarities do
-		allTop = allTop and rarity == topId
-	end
-	if allTop and #rarities == 2 then
-		local pair = TowerRules.bestArtifacts(speciesId, topId, rng)
-		if pair then
-			return pair
-		end
-	end
 	local slot = 0
 	return TowerRules.pickArtifacts(#rarities, function()
 		slot += 1
@@ -18741,6 +18659,7 @@ return function(requireGame: (string) -> any, clock: any?)
 				Skill = 0,
 				Goes = 0,
 				Jakalopita = 0,
+				Poison = 0,
 				Hits = 0,
 			}
 		end
@@ -18758,6 +18677,7 @@ return function(requireGame: (string) -> any, clock: any?)
 					row.Total += amount
 					runDamage += amount
 				end
+				local poisons = {} -- lugar → { Stacks, NextAt } (veneno do Pa Pa Pim, igual ao Pinata.onHit/tickPoison)
 				local function onHit(unit: any, multiplier: number, basic: boolean?)
 					local row = perUnit[unit.Index]
 					local variation = rng:NextNumber(CombatConfig.DamageMin, CombatConfig.DamageMax)
@@ -18779,6 +18699,16 @@ return function(requireGame: (string) -> any, clock: any?)
 					end
 					if share > 0 then
 						add(row, "Jakalopita", amount * share * ArtifactConfig.MaxHpHitPinataMultiplier)
+					end
+					for _, effect in unit.Effects.Poison or {} do
+						if effect.OnHit then
+							local entry = poisons[unit.Index]
+							if not entry then
+								entry = { Stacks = 0, NextAt = clock.now + config.Poison.Every }
+								poisons[unit.Index] = entry
+							end
+							entry.Stacks = math.min(effect.MaxStacks or 1, entry.Stacks + 1)
+						end
 					end
 				end
 				local ground = { X = 0, Y = 0, Z = 0 }
@@ -18845,6 +18775,13 @@ return function(requireGame: (string) -> any, clock: any?)
 						job.Fn(table.unpack(job.Args, 1, job.Args.n))
 					else
 						local now = tickAt
+						for slot, entry in poisons do
+							if now >= entry.NextAt then
+								entry.NextAt += config.Poison.Every
+								local row = perUnit[slot]
+								add(row, "Poison", row.Atk * config.Poison.AtkShare * entry.Stacks)
+							end
+						end
 						for _, unit in units do
 							unit.Hitting = false
 							unit.Cooldown -= dt
@@ -18874,7 +18811,7 @@ return function(requireGame: (string) -> any, clock: any?)
 		local units = {}
 		for _, item in entries do
 			local row = perUnit[item.Slot]
-			for _, field in { "Total", "Basic", "Skill", "Goes", "Jakalopita", "Hits" } do
+			for _, field in { "Total", "Basic", "Skill", "Goes", "Jakalopita", "Poison", "Hits" } do
 				row[field] = math.floor(row[field] / math.max(1, done) + 0.5)
 			end
 			row.Dps = math.floor(row.Total / duration + 0.5)
@@ -19339,7 +19276,7 @@ return function(requireGame: (string) -> any, clock: any?)
 	-- Descidas da masmorra como o DungeonService (11/12/2026, pedido do usuário): sempre Fights lutas no total (5000),
 	-- descida atrás de descida; formação 1 = Tanque, 2 = Lutador, 3 = Assassino; Vida passa de sala em sala, quem cai
 	-- fica caído, vitória cura a cura por sala; depois de cada Guardião as cartas do jogo (DungeonRules.rollOffer) e o
-	-- simulador escolhe UMA AO ACASO (para medir todas). Sem subir de nível no meio.
+	-- simulador escolhe como um jogador (chooseCard). Sem subir de nível no meio.
 	-- Cartas: quão longe foram as descidas que pegaram cada uma (média e máximo) e quantas salas a mais que as descidas
 	-- que chegaram no mesmo Guardião sem ela (dungeonReport).
 	-- Session (site): cada chamada luta até Step lutas e guarda o resto aqui; a última devolve o relatório
@@ -19706,6 +19643,7 @@ return function(requireGame: (string) -> any, clock: any?)
 					-- Escolha dupla (Prismática): pickCount cartas da mesma escolha, a pega sai da lista
 					local pool = table.clone(offer)
 					local took = 0
+					local offerHeal = 0 -- Fonte sagrada pega nesta escolha: cura também quem reviver depois
 					local picks = DungeonConfig.pickCount(descent.Cards) -- pega agora só vale na próxima escolha
 					while #pool > 0 and took < picks do
 						local entry = chooseCard(pool, descent, state, rng)
@@ -19718,13 +19656,19 @@ return function(requireGame: (string) -> any, clock: any?)
 							if card.Kind == "Revive" then
 								local target = entry.Revive and tonumber(entry.Revive)
 								if target and descent.Hp[target] == 0 then
-									descent.Hp[target] = DungeonConfig.RevivePercent
+									descent.Hp[target] = math.min(
+										1,
+										DungeonConfig.RevivePercent
+											+ DungeonRules.healPerRoom(descent.Cards)
+											+ offerHeal
+									)
 								else
 									key = "SecondChance"
 									descent.Cards.Guardian =
 										math.min(DungeonConfig.SecondChanceMax, (descent.Cards.Guardian or 0) + 1)
 								end
 							elseif card.Kind == "FullHeal" then
+								offerHeal += value
 								for i in state.Members do
 									if descent.Hp[i] ~= 0 then
 										descent.Hp[i] = math.min(1, (descent.Hp[i] or 1) + value)
