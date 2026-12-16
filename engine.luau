@@ -941,8 +941,24 @@ local function roll(state: State, chance: number?): boolean
 	return state.rng:NextNumber() < value
 end
 
+-- Congelado no bloco de gelo (carta Congelamento, até o atordoamento acabar). 16/12/2026 (pedido do usuário): todas as
+-- melhorias dele ficam desligadas: passiva, artefatos e bênçãos (effects devolve nada: esquiva, espinhos, redução, cura,
+-- reviver, Mártir...), a redução acumulada (Guard), a Pele de metal e o escudo (o golpe vai direto na Vida). Voltam
+-- quando o gelo acaba. 13/12/2026: era só esquiva e espinhos
+local function inIce(unit: Unit): boolean
+	return (unit :: any).Iced == true and unit.Stun > 0
+end
+
 local function effects(unit: Unit, kind: string): { Effect }
+	if inIce(unit) then
+		return NO_EFFECTS
+	end
 	return unit.Effects[kind] or NO_EFFECTS
+end
+
+-- Redução de dano acumulada (AttackStacking GuardPerTurn); congelado não tem
+local function guardOf(unit: Unit): number
+	return if inIce(unit) then 0 else unit.Guard or 0
 end
 
 -- Penetração (Chamas de Goes, efeito Pierce; 15/11/2026): soma do campo `field` ("ShieldPierce" ou "ReductionPierce")
@@ -1133,7 +1149,7 @@ local function hurt(unit: Unit, amount: number, pierce: number?, pure: number?):
 	if bubble and bubble.Until and amount > 0 then
 		bubble.Taken += math.max(amount, pure or 0)
 	end
-	if unit.Shield > 0 then
+	if unit.Shield > 0 and not inIce(unit) then
 		-- Maior escudo que já teve (Quebra-escudo do Tung, ShieldBreak): o escudo só cai aqui, então o pico é o valor antes
 		local holder = unit :: any
 		holder.ShieldPeak = math.max(holder.ShieldPeak or 0, unit.Shield)
@@ -1172,7 +1188,7 @@ local function steadyKept(unit: Unit): number
 			kept *= 1 - (guard.Percent or 0)
 		end
 	end
-	return math.max(1 - CombatConfig.MaxDamageReduction, kept * (1 - (unit.Guard or 0)))
+	return math.max(1 - CombatConfig.MaxDamageReduction, kept * (1 - guardOf(unit)))
 end
 
 -- name = de onde vem a cura quando não é a passiva (artefato): a tela mostra na hora da pancada
@@ -1666,11 +1682,6 @@ local function tryStun(
 	})
 end
 
--- Congelado no bloco de gelo (Congelamento; 13/12/2026, pedido do usuário): não esquiva nem devolve espinhos
-local function inIce(unit: Unit): boolean
-	return (unit :: any).Iced == true and unit.Stun > 0
-end
-
 -- Enterrado pelo THUMP do Morangofanto (16/12/2026, pedido do usuário: completamente paralisado): não esquiva
 local function isBuried(unit: Unit): boolean
 	return (unit :: any).BuriedStun == true and unit.Stun > 0
@@ -1884,7 +1895,7 @@ local function chargeInfo(unit: Unit): ChargeRules.Info?
 	if holder.ChargeInfo == nil then
 		local list = {}
 		for _, kind in ChargeRules.Kinds do
-			for _, effect in effects(unit, kind) do
+			for _, effect in unit.Effects[kind] or NO_EFFECTS do -- direto na lista: fica guardado, o gelo não conta
 				table.insert(list, effect)
 			end
 		end
@@ -2123,7 +2134,7 @@ local function rollDamage(
 	-- Caçador de Escudos (chefe da Torre): muito mais dano em quem está sem escudo, bem menos em quem tem
 	local hunter, hunterName = 1, nil
 	for _, effect in effects(attacker, "ShieldHunter") do
-		if target.Shield > 0 then
+		if target.Shield > 0 and not inIce(target) then
 			hunter *= effect.ShieldMultiplier or 1
 		else
 			hunter *= effect.NoShieldMultiplier or 1
@@ -2132,7 +2143,7 @@ local function rollDamage(
 	end
 	local shatter = target.Stun > 0 and target.Vulnerable > 0
 	-- Penetração de redução de dano (Chamas de Goes, 15/11/2026): tira esta fração da redução que sobrou depois do teto
-	local unpierced = math.max(1 - CombatConfig.MaxDamageReduction, reduction * (1 - (target.Guard or 0))) -- teto de 90%
+	local unpierced = math.max(1 - CombatConfig.MaxDamageReduction, reduction * (1 - guardOf(target))) -- teto de 90%
 	local guarded = unpierced + (1 - unpierced) * pierceOf(attacker, "ReductionPierce")
 	if options.True then -- dano verdadeiro: nenhuma redução vale
 		unpierced, guarded, shownReduction = 1, 1, false
@@ -2168,7 +2179,7 @@ end
 -- do dano que passa e se este golpe é o que quebra a pele (MetalBreak no evento: a tela tira o metal na pancada)
 function BattleEngine.metalHit(attacker: Unit, target: Unit): (number, boolean?)
 	local skin = (target :: any).MetalSkin
-	if not skin or (skin.By and skin.By ~= attacker) then
+	if not skin or inIce(target) or (skin.By and skin.By ~= attacker) then
 		return 1, nil -- sem pele, ou outro atacante no mesmo turno (aliados na mordida do Glorbo): já gastou
 	end
 	local first = skin.By == nil
@@ -2434,7 +2445,7 @@ local function strike(
 	-- Quebra-escudo (ShieldBreak, Tung; 08/12/2026, pedido do usuário): todo golpe que acerta tira Percent do MAIOR escudo
 	-- que o alvo já teve, ANTES do dano (o dano já bate no escudo que sobrou)
 	local shieldBroken = 0
-	if target.Shield > 0 then
+	if target.Shield > 0 and not inIce(target) then
 		local share = 0
 		for _, effect in effects(attacker, "ShieldBreak") do
 			share += effect.Percent or 0
@@ -2474,7 +2485,7 @@ local function strike(
 	local function pierceHurt(amount: number, pure: number?): (number, number)
 		local shieldBefore, hpNow = target.Shield, target.Hp
 		local blocked, over = hurt(target, amount, shieldPierce, pure)
-		if shieldBefore > 0 and not options.True then
+		if shieldBefore > 0 and not options.True and not inIce(target) then
 			pierced += math.min(amount - blocked, shieldBefore, hpNow)
 		end
 		return blocked, over
@@ -2571,7 +2582,7 @@ local function strike(
 	-- Espinhos não são chance: com qualquer % sempre devolvem, no mínimo 1 de dano.
 	-- Pré-mitigação (18/11/2026, pedido do usuário): a % vale sobre o dano que o golpe daria SEM a redução de dano de
 	-- quem tem os espinhos (unreduced), então ter redução e espinhos juntos não se atrapalha
-	if not inIce(target) then -- congelado não devolve espinhos
+	if not inIce(target) then -- congelado não devolve espinhos (effects)
 		-- 14/12/2026 (pedido do usuário): várias fontes de espinhos (passiva, Cacto, árvore) somam num número só
 		local percent, named = 0, false
 		for _, effect in effects(target, "Reflect") do
@@ -2662,6 +2673,9 @@ local function strike(
 		end
 	end
 
+	-- Veneno de quem bateu: o golpe saiu antes de ele congelar no passo 6, então este ainda envenena
+	local poisons = effects(attacker, "Poison")
+
 	-- 6. Efeitos de acerto (só se o alvo continua de pé; o contra-ataque não aplica)
 	if kind ~= "Counter" and target.Hp > 0 then
 		applyOnHit(state, attacker, target, options.StunTurns, options.Bury)
@@ -2733,7 +2747,7 @@ local function strike(
 
 	-- 6c. Veneno (Poison): todo golpe de quem tem envenena o alvo (OnHit); levar um ATAQUE BÁSICO envenena quem bateu
 	-- (OnHurt; 07/12/2026, pedido do usuário: golpe de habilidade não conta mais)
-	for _, effect in effects(attacker, "Poison") do
+	for _, effect in poisons do
 		if (effect :: any).OnHit then
 			addPoison(state, attacker, target, effect)
 		end
@@ -11510,6 +11524,7 @@ DungeonConfig.SecondChanceMax = 2
 	  Cap    = teto da soma (sem Cap = acumula para sempre); Extra = campos fixos do efeito
 	  Again  = valor de cada cópia depois da primeira, em qualquer raridade (DungeonRules.cardValue; Idade da pedra)
 	  Note   = explicação no meio da carta com números (e na mochila da luta)
+	  Footnote = letra pequena e cinza embaixo do Text, uma linha pulada (só em carta com números; 16/12/2026)
 ]]
 -- Sons das cartas (10/12/2026, pedido do usuário): passar o mouse = o clique dos menus (Client/UI/ClickSound); pegar = Pick
 DungeonConfig.CardSounds = {
@@ -11774,6 +11789,7 @@ DungeonConfig.Cards = {
 		Field = "Chance",
 		Extra = { Turns = 3, Ice = true, Name = "Congelamento" },
 		Text = "Chance de congelar por 3 turnos quem te ataca com ataque básico",
+		Footnote = "Inimigos congelados têm suas melhorias desligadas",
 		Values = { Legendary = 0.4 }, -- 11/12/2026 (pedido do usuário): 40% (era 25%)
 		Cap = 0.4,
 	},
@@ -12578,6 +12594,7 @@ local EventConfig = {
 					RingTime = 0.25,
 				},
 				ReportWindow = 1.5,
+				Damage = 99, -- 16/12/2026 (pedido do usuário): dano de quem não pulou (era o PlayerDamage, 40)
 				Label = "PULE!",
 				LabelColor = Color3.fromRGB(255, 70, 70),
 			},
@@ -13549,7 +13566,6 @@ local EventConfig = {
 			-- na mesma escala (PickRadius × eggScale)
 			VisualSize = 250,
 			PickRadius = 4, -- encostar no ovo solto (studs, no chão), para um ovo de 0%; o de verdade = × eggScale(VisualSize)
-			PrizeMinSize = 250, -- o ovo ganho no evento vem com pelo menos este tamanho (14/11/2026; Bombardiro continua 80%)
 			-- Encostar em quem carrega rouba o ovo na hora (08/11/2026, pedido do usuário). Hitbox afinada em 12/11/2026
 			-- (pedido do usuário; era raio 4, compensação 0,3 s e altura sem limite): raio no chão entre as raízes...
 			StealRadius = 3.38, -- 14/11/2026 (pedido do usuário): +30% (era 2,6; antes 2)
@@ -17645,6 +17661,7 @@ function DungeonRules.describe(
 	Emoji: string,
 	Text: string,
 	Note: string?,
+	Footnote: string?, -- letra pequena embaixo do Text
 	From: string?,
 	To: string?,
 	Target: string,
@@ -17662,6 +17679,7 @@ function DungeonRules.describe(
 		Text = card.Text,
 		Target = card.Target,
 		Note = card.Note,
+		Footnote = card.Footnote,
 		Details = card.Details,
 	}
 	if card.Kind == "Revive" then
