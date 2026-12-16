@@ -63,7 +63,7 @@ Não entram: árvore de skills do dono na luta 3x3 e na Piñata, Abismo.
 | `Artifact`, `Artifact2` | `data.json` → `Artifacts[].Id` (ex.: `Heart_Secret` = Carapaça de Dziga Prismática) |
 
 Torre (Inferno, andares 181–210): `{ "Mode": "Tower", "Rebirths": 10, "Runs": 1, "Skills": true, "Seed": 123, "Teams": { "A": { ... } } }`
-(`Rebirths` 0–15 = os inimigos daquele número de rebirths; `Runs` 1–50 subidas; `Skills` = árvore de skills de combate
+(`Rebirths` 0–15 = exatamente os mesmos inimigos do jogo naquele número de rebirths; `Runs` 1–50 subidas; `Skills` = árvore de skills de combate
 inteira, padrão `true`; `Seed` opcional; brainrots também aceitam `Size` 0–400). Vida passa de um andar para o outro e
 cada vitória cura 15% (50% depois do mini chefe), igual ao jogo.
 

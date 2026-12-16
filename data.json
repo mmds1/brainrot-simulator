@@ -681,7 +681,7 @@
         "Id": "Hard",
         "Index": 3,
         "Name": "Difícil",
-        "Recommended": 683030
+        "Recommended": 685392
       }
     ],
     "Fights": 5000,
@@ -832,19 +832,19 @@
         "Spd": 160
       },
       "BrawlPassiveByStars": [
-        "+10% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.4x do seu ataque\n\nEm Super chefes, o revide causa metade do dano.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
-        "+15% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.6x do seu ataque\n\nEm Super chefes, o revide causa metade do dano.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
-        "+20% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.8x do seu ataque\n\nEm Super chefes, o revide causa metade do dano.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
-        "+25% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1x do seu ataque\n\nEm Super chefes, o revide causa metade do dano.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar."
+        "+10% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.3x do seu ataque\n\nEm Super chefes, o revide causa metade do dano.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+15% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.45x do seu ataque\n\nEm Super chefes, o revide causa metade do dano.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+20% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.6x do seu ataque\n\nEm Super chefes, o revide causa metade do dano.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+25% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.75x do seu ataque\n\nEm Super chefes, o revide causa metade do dano.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar."
       ],
       "Id": "CappuccinoAssassino",
       "Name": "Cappuccino Assassino",
-      "Passive": "+10% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.4x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+      "Passive": "+10% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.3x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
       "PassiveByStars": [
-        "+10% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.4x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
-        "+15% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.6x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
-        "+20% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.8x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
-        "+25% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar."
+        "+10% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.3x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+15% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.45x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+20% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.6x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "+25% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 0.75x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar."
       ],
       "Rarity": "Secret",
       "Role": "Attacker",
@@ -855,7 +855,7 @@
     {
       "Base": {
         "Atk": 160,
-        "Hp": 3340,
+        "Hp": 3540,
         "Spd": 100
       },
       "BrawlPassiveByStars": [
@@ -1482,10 +1482,10 @@
         7215492
       ],
       "Morangofanto": [
-        604932,
-        1650754,
-        3653596,
-        6175014
+        622782,
+        1699460,
+        3761396,
+        6357209
       ],
       "PaPaPimPaPaPum": [
         570031,

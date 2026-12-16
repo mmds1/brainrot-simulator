@@ -8163,7 +8163,7 @@ export type Enemy = {
 	Kind: string?, -- "MiniBoss" | "Boss" (nil = inimigo comum)
 	Scale: number, -- tamanho do modelo na luta
 	Size: number, -- % de tamanho (balão de stats da luta)
-	-- Efeitos a mais na luta (UnitSpec.ExtraEffects): escudo de chefe da dificuldade (TowerConfig BossShield)
+	-- Efeitos a mais na luta (UnitSpec.ExtraEffects): escudo de início (TowerConfig.startShield)
 	ExtraEffects: { any }?,
 }
 
@@ -8517,7 +8517,8 @@ local function bossPlan(number: number, boss: TowerConfig.Boss): Plan
 	-- (mini chefe com Stats próprio: × isto também; Inferno, 26/11/2026)
 	local own = if boss.Kind == "Boss" then stage.BossStats else stage.MiniBossStats
 	local single = if boss.Kind == "MiniBoss" then boss.Stats else nil
-	return { Slots = slots, Factor = numbers.Stats * (own or 1) * (single or 1), SpeedFactor = numbers.Speed }
+	local speed = if boss.Kind == "Boss" then stage.BossSpeed else nil
+	return { Slots = slots, Factor = numbers.Stats * (own or 1) * (single or 1), SpeedFactor = speed or numbers.Speed }
 end
 
 local function planOf(number: number): Plan
@@ -8541,7 +8542,7 @@ function TowerRules.enemies(number: number, rebirths: number?): { Enemy }
 	local boss = TowerConfig.bossOf(number)
 	local stageIndex = TowerConfig.stageOf(number)
 	local extra = TowerConfig.extraStats(stageIndex, rebirths)
-	local bossShield = if boss then TowerConfig.Stages[stageIndex].BossShield else nil
+	local shield = TowerConfig.startShield(stageIndex, boss ~= nil, rebirths)
 	-- Sem rebirth, estrelas cortadas por raridade (Inferno: Prismático no máximo 2★, chefes também; 02/12/2026)
 	local starCap = if math.floor(tonumber(rebirths) or 0) <= 0
 		then TowerConfig.Stages[stageIndex].NoRebirthMaxStars
@@ -8552,6 +8553,13 @@ function TowerRules.enemies(number: number, rebirths: number?): { Enemy }
 	for index, slot in plan.Slots do
 		-- 3★ pelos rebirths (Inferno: TowerConfig.ThreeStarsFrom; 04/12/2026)
 		local stars = TowerConfig.starsByRebirth(stageIndex, number, slot.Species, rebirths) or slot.Stars
+		-- Andar comum sem lista: 3★ aos poucos (Inferno 181–204 do 11º ao 15º; 16/12/2026)
+		local listed = TowerConfig.Stages[stageIndex].ThreeStarsFrom
+		if not boss and not (listed and listed[number]) then
+			if TowerConfig.commonThreeStars(stageIndex, number, index, rebirths) then
+				stars = math.max(stars, 3)
+			end
+		end
 		local species = starCap and SpeciesConfig.get(slot.Species)
 		local maxStars = species and (starCap :: any)[species.Rarity]
 		if maxStars then
@@ -8582,8 +8590,15 @@ function TowerRules.enemies(number: number, rebirths: number?): { Enemy }
 			Kind = if boss then boss.Kind else nil,
 			Scale = SizeConfig.battleModelScale(slot.Size),
 			Size = slot.Size, -- % mostrado no balão de stats da luta
-			ExtraEffects = if bossShield and bossShield > 0
-				then { { Type = "Shield", Percent = bossShield, Silent = true, Name = "Escudo do chefe" } }
+			ExtraEffects = if shield > 0
+				then {
+					{
+						Type = "Shield",
+						Percent = shield,
+						Silent = true,
+						Name = if boss then "Escudo do chefe" else "Escudo",
+					},
+				}
 				else nil,
 		})
 	end
@@ -15537,7 +15552,7 @@ local LIST: { Species } = {
 		Rarity = "Secret",
 		Role = "Tank",
 		Description = "Elefante de morango que pula feito filhote e esquece que pesa três toneladas de fruta.",
-		Base = { Hp = 3340, Atk = 160, Spd = 100 }, -- Vida 3240 → 3340 em 16/12/2026 (pedido do usuário)
+		Base = { Hp = 3540, Atk = 160, Spd = 100 }, -- Vida 3240 → 3340 → 3540 em 16/12/2026 (pedido do usuário)
 		Growth = { Hp = 40.4, Atk = 20.8, Spd = 4.2 },
 		Passive = {
 			Name = "Esmagão",
@@ -15726,8 +15741,8 @@ local LIST: { Species } = {
 				{
 					Type = "DodgeRiposte",
 					-- 11/12/2026 (pedido do usuário): +50% (era 0.5) e dano normal (era dano verdadeiro)
-					-- 14/12/2026 (pedido do usuário): 40% (era 0.75)
-					Multiplier = 0.4, -- 18/11/2026 (pedido do usuário): era 1.25 (sem estrelas; cada estrela soma +50%)
+					-- 14/12/2026 (pedido do usuário): 40% (era 0.75); 16/12/2026 (pedido do usuário): 30%
+					Multiplier = 0.3, -- 18/11/2026 (pedido do usuário): era 1.25 (sem estrelas; cada estrela soma +50%)
 					Limit = 3,
 					-- 18/11/2026 (pedido do usuário): sem StunTurns, nunca atordoa (normal = só congela no visual; Arena = ArenaFreeze)
 					SuperBossShare = 0.5,
@@ -16113,7 +16128,13 @@ export type Stage = {
 	-- 0 por rebirth; os stats sobem (1 + PerRebirth × rebirths)^(2/3), porque o Poder é √(Vida × Ataque × Velocidade))
 	-- (Inferno, 24/11/2026; TowerConfig.extraStats). First (04/12/2026): o 1º rebirth soma First no lugar do PerRebirth
 	-- (Inferno: +20% no 1º, +7,5% em cada um depois, para sempre)
-	ExtraStats: { Base: number, PerRebirth: number, First: number? }?,
+	-- Late (16/12/2026): do rebirth From + 1 em diante cada um soma Late.PerRebirth no lugar do PerRebirth
+	ExtraStats: {
+		Base: number,
+		PerRebirth: number,
+		First: number?,
+		Late: { From: number, PerRebirth: number }?,
+	}?,
 	-- Mutação dos chefes pelos rebirths do jogador (Inferno, 24/11/2026): a de maior From que ele já tem (From = quantos
 	-- rebirths). MiniBoss = os dois mini chefes, Boss = o chefe do 30. Member = só aquele do time do chefe (nº no
 	-- Boss.Team; nil = todos; 26/11/2026). Soma nos stats como num brainrot
@@ -16129,6 +16150,9 @@ export type Stage = {
 	-- também); quem não está na lista do andar fica no máximo 2★
 	-- Andar comum com lista: os inimigos SÃO os três da lista (TowerRules commonPlan; 16/12/2026)
 	ThreeStarsFrom: { [number]: { [string]: number } }?,
+	-- 3★ nos andares comuns SEM lista no ThreeStarsFrom (Inferno 181–204, 16/12/2026): rebirth → fração que fica 3★ (vale
+	-- a de maior rebirth que o jogador já tem). Número fixo por inimigo: quem virou 3★ continua 3★
+	CommonThreeStars: { [number]: number }?,
 	CardColors: { Color3 }?, -- fundo do quadro liberado (nil = o azul de sempre)
 
 	-- Inimigos dos andares comuns (24/11/2026, regras do usuário)
@@ -16155,8 +16179,12 @@ export type Stage = {
 	-- 26/11/2026, rebalanceio do Pesadelo e do Inferno)
 	BossStats: number?,
 	MiniBossStats: number?,
+	BossSpeed: number?, -- Velocidade do chefe do 30 × isto, no lugar da do Scaling (nil = a do Scaling; 16/12/2026)
 	-- Escudo de início nos mini chefes e no chefe (fração da Vida máxima de cada um; nil = sem; Inferno 5%, 26/11/2026)
 	BossShield: number?,
+	-- Escudo de início para quem já tem From rebirths, no lugar do BossShield: Common = inimigos comuns, Boss = mini chefes
+	-- e chefe (16/12/2026; TowerConfig.startShield)
+	LateShield: { From: number, Common: number, Boss: number }?,
 	FinalBonus: number?, -- Vida e Ataque a mais na reta final (nil = TowerConfig.FinalStretch.Bonus)
 	BossStars: number, -- estrelas do chefe (e dos mini chefes, sem MiniBossStars)
 	MiniBossStars: number?, -- estrelas dos mini chefes (nil = BossStars)
@@ -16465,7 +16493,11 @@ local TowerConfig = {
 			-- no máximo; ~+10% de Poder no rebirth 0, stats × 1,1^(2/3))
 			-- 04/12/2026 (pedido do usuário): Poder +20% do de rebirth 0 no 1º rebirth e +7,5% em cada um depois, para
 			-- sempre (era +20% em todos); as 3★ e mutações por rebirth vêm por cima (ThreeStarsFrom, CommonMutations)
-			ExtraStats = { Base = 0.8, PerRebirth = 0.055, First = 0.2 },
+			-- 16/12/2026 (pedido do usuário: do 10º ao 15º subia só ~3% cada, porque as 3★ e mutações acabavam no 10º):
+			-- +8% em cada um do 11º em diante (Late), junto com as 3★ dos andares 181–204 (CommonThreeStars). Com +10%
+			-- e todos 3★, nenhum dos 455 trios perfeitos passava o 15º
+			ExtraStats = { Base = 0.8, PerRebirth = 0.055, First = 0.2, Late = { From = 10, PerRebirth = 0.08 } },
+			-- O Trio Infernal segue o mesmo Late (16/12/2026, pedido do usuário: saiu o aumento próprio dele, +12% e depois +16%)
 			-- Sem rebirth, Prismático no máximo 2★, chefes também (02/12/2026, pedido do usuário: Inferno impossível no
 			-- rebirth 0); do 1º rebirth em diante, 3★ como antes
 			NoRebirthMaxStars = { Secret = 2 },
@@ -16478,9 +16510,14 @@ local TowerConfig = {
 			-- 0,315 desde 26/11/2026 (talento novo 85→100%: o Trio ficou no Poder de antes, ~1,07M; era 0,36). 0,45 desde
 			-- 02/12/2026 (pedido do usuário)
 			-- 0,5 desde 16/12/2026 (recalibragem: o time chega mais inteiro no Trio). Time perfeito: ~45% no 9º rebirth
-			BossStats = 0.5,
+			-- 0,8 desde 16/12/2026, mais tarde (pedido do usuário): Trio com 2x de Vida e Ataque (2,5 do mini chefe × 0,8; era
+			-- 1,25x) e 1,3x de Velocidade (BossSpeed; era 1,1x)
+			BossStats = 0.8,
+			BossSpeed = 1.3,
 			-- Mini chefes e os três do Trio Infernal começam com escudo de 5% da Vida máxima (26/11/2026, pedido do usuário)
 			BossShield = 0.05,
+			-- Do 10º rebirth em diante (16/12/2026, pedido do usuário): todos os comuns 5%, mini chefes e Trio 15%
+			LateShield = { From = 10, Common = 0.05, Boss = 0.15 },
 			-- Mutações (04/12/2026, pedido do usuário: Dourado desde o 2º rebirth, Arco-íris desde o 5º, tudo Arco-íris
 			-- no 9º). Mini chefes Dourados no 2º e Arco-íris no 5º (era 4º). Trio Infernal um por vez: Dourado no 2º
 			-- (Tralalero), 3º (Tung) e 4º (Patapim); Arco-íris no 5º, 7º e 9º, na mesma ordem (era Dourado 4/5/6 e
@@ -16516,7 +16553,7 @@ local TowerConfig = {
 			StarWeights = { { Stars = 2, From = 100, To = 100 } },
 			-- 3★ aos poucos (04/12/2026, pedido do usuário: o 1º rebirth com 3★ só no Patapim do 205, Bombardiro do 207,
 			-- Tung do 208 e o 209 inteiro; +1 a 2 por rebirth; chefes 3★ até o 9º; reta final toda 3★ no 10º). Quem não
-			-- está aqui fica 2★. Os andares comuns 181–204 ficam 2★ sempre
+			-- está aqui fica 2★. Os andares comuns 181–204: CommonThreeStars
 			ThreeStarsFrom = {
 				[190] = { BurbaloniLuliloli = 3 }, -- mini chefe
 				[200] = { BombardiroCrocodilo = 7 }, -- mini chefe
@@ -16527,6 +16564,8 @@ local TowerConfig = {
 				[209] = { BonecaAmbalabu = 0, BombombiniGusini = 0, TralaleroTralala = 1 },
 				[210] = { TralaleroTralala = 4, TungTungTungSahur = 6, BrrBrrPatapim = 8 }, -- Trio Infernal
 			},
+			-- Andares 181–204: 3★ aos poucos do 11º ao 15º rebirth (16/12/2026, pedido do usuário; eram 2★ para sempre)
+			CommonThreeStars = { [11] = 0.1, [12] = 0.2, [13] = 0.3, [14] = 0.4, [15] = 0.5 },
 			Sizes = { From = 350, To = 400 },
 			Talent = { From = 85, To = 100 },
 			ArtifactCount = 2,
@@ -16699,11 +16738,30 @@ function TowerConfig.extraStats(stageIndex: number, rebirths: number?): number
 	local count = math.max(0, math.floor(tonumber(rebirths) or 0))
 	-- Poder = √(Vida × Ataque × Velocidade): stats × f dá Poder × f^1,5; para o Poder subir em linha reta, f = alvo^(2/3)
 	-- First: o 1º rebirth soma ele; os outros, PerRebirth cada (nil = PerRebirth em todos)
-	local grow = if count <= 0
+	-- Late: os rebirths depois do From somam Late.PerRebirth
+	local late = if extra.Late then math.max(0, count - extra.Late.From) else 0
+	local normal = count - late
+	local grow = if normal <= 0
 		then 0
-		elseif extra.First then extra.First + extra.PerRebirth * (count - 1)
-		else extra.PerRebirth * count
+		elseif extra.First then extra.First + extra.PerRebirth * (normal - 1)
+		else extra.PerRebirth * normal
+	if extra.Late then
+		grow += extra.Late.PerRebirth * late
+	end
 	return extra.Base * (1 + grow) ^ (2 / 3)
+end
+
+-- Escudo com que o inimigo começa a luta (fração da Vida máxima dele; 0 = sem). isBoss = mini chefe ou chefe do 30
+function TowerConfig.startShield(stageIndex: number, isBoss: boolean, rebirths: number?): number
+	local stage = TowerConfig.Stages[stageIndex]
+	if not stage then
+		return 0
+	end
+	local late = stage.LateShield
+	if late and math.floor(tonumber(rebirths) or 0) >= late.From then
+		return if isBoss then late.Boss else late.Common
+	end
+	return if isBoss then stage.BossShield or 0 else 0
 end
 
 -- 3★ pelo ThreeStarsFrom da dificuldade: nil = o andar não tem lista (estrelas de sempre); senão 3 ou 2
@@ -16716,6 +16774,24 @@ function TowerConfig.starsByRebirth(stageIndex: number, floor: number, species: 
 	local count = math.max(0, math.floor(tonumber(rebirths) or 0))
 	local from = list[species]
 	return if from and count >= from then 3 else 2
+end
+
+-- Este inimigo comum (andar `floor`, nº `index`) já ficou 3★ pelo CommonThreeStars?
+function TowerConfig.commonThreeStars(stageIndex: number, floor: number, index: number, rebirths: number?): boolean
+	local stage = TowerConfig.Stages[stageIndex]
+	local shares = stage and stage.CommonThreeStars
+	if not shares then
+		return false
+	end
+	local count = math.max(0, math.floor(tonumber(rebirths) or 0))
+	local best, share = -1, 0
+	for n, value in shares do
+		if n <= count and n > best then
+			best, share = n, value
+		end
+	end
+	-- Número fixo do inimigo, diferente do da mutação
+	return share > 0 and Random.new(floor * 6271 + index * 197 + 11):NextNumber() < share
 end
 
 -- Mutação de um inimigo comum (andar `floor`, nº `index` no andar) pelo CommonMutations; nil = nenhuma
@@ -18292,6 +18368,7 @@ export type PlayerData = {
 	TowerResumeFloor: number, -- sem uso desde 13/11/2026
 	TowerStages: number, -- dificuldades da Torre completas (TowerConfig.Stages)
 	Rebirths: number, -- rebirths feitos (Config/RebirthConfig; temporário, 15/11/2026)
+	RebirthRollback: { From: number?, To: number?, Diamonds: number? }, -- aviso da volta única ao rebirth 10 (16/12/2026)
 	TowerBoss: { Period: number, Cleared: number }, -- Chefão da Torre: rodízio e maior dificuldade vencida
 	Abyss: { -- Abismo (05/12/2026; AbyssService)
 		Record: number,
@@ -18834,6 +18911,53 @@ end
 
 Runtime.Random = { new = makeRandom }
 
+-- O Random do Roblox de verdade (16/12/2026; morava no game_random.luau). O math.random do Luau usa o mesmo gerador
+-- (PCG32): conferido no Studio, mesma semente = mesmos números. Cada Random refaz a sequência dele desde a semente, então é
+-- lento para muitos sorteios: só no que é fixo por semente (inimigos dos andares da Torre), não nas lutas
+local GameRandom = {}
+GameRandom.__index = GameRandom
+
+-- Volta ao ponto da sequência em que este Random estava
+function GameRandom:_resume(draws: number)
+	math.randomseed(self._seed)
+	for _ = 1, self._used do
+		math.random(1, 2) -- gasta um número de 32 bits
+	end
+	self._used += draws
+end
+
+function GameRandom:NextNumber(min: number?, max: number?): number
+	self:_resume(2) -- dois de 32 bits
+	local low, high = min or 0, max or 1
+	return low + (high - low) * math.random()
+end
+
+function GameRandom:NextInteger(min: number, max: number): number
+	self:_resume(1)
+	return math.random(min, max)
+end
+
+function GameRandom:Clone()
+	return setmetatable({ _seed = self._seed, _used = self._used }, GameRandom)
+end
+
+local function makeGameRandom(seed: number)
+	return setmetatable({ _seed = math.floor(seed), _used = 0 }, GameRandom)
+end
+
+-- Roda fn com o Random.new dos módulos do jogo = o de verdade e devolve o resultado
+function Runtime.withGameRandom<T>(fn: () -> T): T
+	local old = Runtime.Random.new
+	Runtime.Random.new = makeGameRandom :: any
+	local ok, result = pcall(fn)
+	Runtime.Random.new = old
+	math.randomseed(math.floor(os.clock() * 1e6) % 2147483647) -- o math.random não fica preso na última semente
+	if not ok then
+		error(result, 0)
+	end
+	return result
+end
+
 -- task: o motor de luta não espera nada; só o básico para nenhum módulo quebrar
 Runtime.task = {
 	spawn = function(fn, ...)
@@ -18853,6 +18977,7 @@ Runtime.task = {
 -- task.delay vai para clock.pending (o simcore roda na hora certa). Sem ele, os.clock é o de verdade e o delay não faz nada
 local function makeClock()
 	local clock = { now = nil :: number?, pending = nil :: { any }?, Random = Runtime.Random }
+	clock.withGameRandom = Runtime.withGameRandom
 	local fakeOs = setmetatable({
 		clock = function()
 			return clock.now or os.clock()
@@ -19747,7 +19872,11 @@ return function(requireGame: (string) -> any, clock: any?)
 			local cached = enemyCache[floor]
 			if not cached then
 				cached = {}
-				for _, enemy in TowerRules.enemies(floor, rebirths) do
+				-- Com o Random do Roblox de verdade: os mesmos inimigos do jogo (16/12/2026; antes eram outros parecidos)
+				local enemies = clock.withGameRandom(function()
+					return TowerRules.enemies(floor, rebirths)
+				end)
+				for _, enemy in enemies do
 					local b = enemy.Brainrot
 					table.insert(cached, {
 						Species = b.Species,
