@@ -23,6 +23,8 @@ SOURCES["src/server/Combat/ArenaEngine.luau"] = [=[
 	    no inimigo parado com MENOS Vida atual. Quem tem ele como alvo vai para uma vaga em volta dele (Layout.guardPoints).
 	  - Troca de alvo: quem leva SwitchAfterHits golpes de alguém que não é o alvo dele, com MENOS Vida atual que o alvo,
 	    passa a bater nele (se estiver colado; provoke, 15/11/2026)
+	  - Empate (16/12/2026, pedido do usuário): times agindo no mesmo instante = sorteio de quem vai primeiro (untie);
+	    alvos empatados = o TieRoll de cada um, sorteado no começo. Nunca a ordem da lista nem a letra do time.
 	  - Golpe em área pega os inimigos até AreaRadius de quem bate; o enfraquecimento do início, quem vai lutar perto.
 	Fim: um time de pé (ou nenhum) ou MaxSeconds (vence quem tem a maior fração de Vida). Result.Placement = os times
 	do 1º ao último (quem caiu depois fica na frente).
@@ -108,6 +110,8 @@ function ArenaEngine.run(teams: { TeamInput }, options: { Seed: number? }): { [s
 				unit.Target = nil
 				unit.MovingUntil = 0
 				unit.ThinkAt = nil
+				-- Alvos empatados: quem tem o menor número (16/12/2026; era a letra do time, e todos batiam no A primeiro)
+				unit.TieRoll = state.rng:NextNumber()
 				table.insert(state.sides[team.Side], unit)
 				table.insert(state.units, unit)
 				byKey[unit.Key] = unit
@@ -188,7 +192,7 @@ function ArenaEngine.run(teams: { TeamInput }, options: { Seed: number? }): { [s
 			if math.abs(shareA - shareB) > 1e-6 then
 				return shareA < shareB
 			end
-			return a.Key < b.Key
+			return a.TieRoll < b.TieRoll
 		end)
 		return list
 	end
@@ -536,7 +540,7 @@ function ArenaEngine.run(teams: { TeamInput }, options: { Seed: number? }): { [s
 			if math.abs(distanceA - distanceB) > 0.01 then
 				return distanceA < distanceB
 			end
-			return a.Key < b.Key
+			return a.TieRoll < b.TieRoll
 		end)
 		for _, enemy in enemies do
 			local best, bestDistance = nil, math.huge
@@ -620,6 +624,38 @@ function ArenaEngine.run(teams: { TeamInput }, options: { Seed: number? }): { [s
 		end
 	end
 
+	-- Times diferentes agindo no mesmo instante: sorteia qual vai primeiro (16/12/2026, pedido do usuário; antes ia sempre
+	-- quem estava antes na lista: Tung contra Tung dava 93% para o A). Os outros agem logo depois, na mesma hora
+	local function untie(chosen: any, thinking: boolean, time: number): (any, boolean, number)
+		local tied: { string } = {}
+		local first: { [string]: { Unit: any, Thinking: boolean, At: number } } = {}
+		local function add(unit: any, isThinking: boolean, at: number)
+			if at - time >= CombatConfig.TieEpsilon then
+				return
+			end
+			local best = first[unit.Side]
+			if not best then
+				table.insert(tied, unit.Side)
+			end
+			if not best or at < best.At then
+				first[unit.Side] = { Unit = unit, Thinking = isThinking, At = at }
+			end
+		end
+		for _, unit in state.units do
+			if unit.Alive then
+				add(unit, false, unit.Next)
+				if unit.ThinkAt then
+					add(unit, true, unit.ThinkAt)
+				end
+			end
+		end
+		if #tied <= 1 then
+			return chosen, thinking, time
+		end
+		local pick = first[tied[state.rng:NextInteger(1, #tied)]]
+		return pick.Unit, pick.Thinking, pick.At
+	end
+
 	local reason = "KO"
 	local steps = 0
 	local overtimeShown = 0
@@ -643,6 +679,7 @@ function ArenaEngine.run(teams: { TeamInput }, options: { Seed: number? }): { [s
 		if not chosen then
 			break
 		end
+		chosen, thinking, time = untie(chosen, thinking, time)
 		if time > config.MaxSeconds then
 			reason = "TimeLimit"
 			break
