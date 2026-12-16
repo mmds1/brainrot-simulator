@@ -14,6 +14,10 @@ resultado é o mesmo do jogo. Não tem servidor: tudo roda no navegador (ou no s
 > 3. **Local (no browser):** download `engine.luau` and `cli.luau`, install [Lune](https://lune-org.github.io/docs),
 >    then `lune run cli.luau run request.json`.
 > Request/response format below. Species and artifact ids come from `data.json`.
+>
+> **Roles ("only tanks", "AoE team"...):** filter species by `Species[].Tags` (`Tank`, `AoE`, `SingleTarget`, `MultiHit`,
+> `Ranged`; meanings in the top-level `Tags[]`). A species can have several tags; `["None"]` = no role. Do NOT use `Species[].Role`: it is
+> an old field and does not match the real roles.
 
 ## O que ele simula
 
@@ -116,9 +120,28 @@ Erro: `{ "Error": "mensagem" }`.
 ## Dados (`data`)
 
 `data.json` (ou `api.html?cmd=data`, ou `lune run cli.luau data`):
-`Species[]` (Id, Name, Rarity, Role, Base, `PassiveByStars` = texto da habilidade com 0..3★), `Artifacts[]`
+`Species[]` (Id, Name, Rarity, `Tags`, Role, Base, `PassiveByStars` = texto da habilidade com 0..3★), `Artifacts[]`
 (Id, Name, Rarity, Value, Description), `Mutations[]`, `Rarities[]`, `MaxLevel`, `MaxStars`, `MaxTalent`, `Pinata`, `Dungeon` (`Difficulties[]` com `Recommended`,
 `Roles[]`, `Fights`), `Super` (`Skills[]`, `Species[]`, `Difficulties[]`, `Powers` = espécie → Poder do chefe em cada dificuldade).
+
+### Papéis na luta (`Tags`)
+
+"Só com tanks", "time de dano em área"... = filtrar `Species[].Tags` (nomes e descrições em `Tags[]` do `data.json`):
+
+| Tag | O que é |
+|---|---|
+| `Tank` | Tanque: aguenta pancada (muita Vida, redução, escudo, espinhos ou cura) |
+| `AoE` | Área: dano em vários inimigos |
+| `SingleTarget` | Alvo único: dano forte num alvo só |
+| `MultiHit` | Vários golpes num ataque; combina com a Jakalopita |
+| `Ranged` | À distância: fica no lugar `"3"` e só usa artefato de dano |
+
+- Um brainrot pode ter mais de uma tag (Boneca Ambalabu = `Tank` + `AoE`) ou nenhuma (`["None"]`).
+- As tags não mudam dano nem Vida. Dizem o papel de cada um.
+- Na luta 3x3 nada é escolhido pelas tags: os lugares e artefatos são os do pedido.
+- Nos inimigos da Torre e da Masmorra, elas decidem a fila e os artefatos, igual ao jogo.
+- `Role` é um campo antigo e **não** serve para isso: nele o Bombardiro é `Tank` (o papel dele é `AoE`) e o Blueberrini é
+  `Fighter` (o papel dele é `Tank`).
 
 ## Exemplo de link
 

@@ -247,7 +247,6 @@ body.super .skills-row { display: flex; }
 <script type="module">
 import { LuauState } from "./vendor/luau-web/index.js";
 const LEVEL_STEP = 25;
-const ROLES = { Tank: "Tanque", Fighter: "Lutador", Attacker: "Atacante", Speedy: "Veloz" };
 let DATA = null;
 const state = { A: [], B: [] };
 const rarityById = {};
@@ -298,7 +297,7 @@ function picker(items, value, placeholder, onPick) {
     rows.appendChild(none);
     let group = null;
     for (const item of items) {
-      if (q && !item.label.toLowerCase().includes(q)) continue;
+      if (q && !`${item.label} ${item.words ? item.hint + " " + item.words : ""}`.toLowerCase().includes(q)) continue;
       if (item.rarity !== group) {
         group = item.rarity;
         const g = document.createElement("div");
@@ -337,7 +336,12 @@ function passiveFor(species, stars) {
   return (list && list[stars || 0]) || species.Passive || "";
 }
 function speciesItems() {
-  return DATA.Species.map(s => ({ id: s.Id, label: s.Name, rarity: s.Rarity, hint: ROLES[s.Role] || s.Role, title: s.Passive || "" }));
+  // Etiquetas de papel (Tags, do BattleTagConfig): aparecem do lado do nome e a busca acha por elas ("tanque", "tank")
+  const tagName = id => (DATA.Tags.find(t => t.Id === id) || { Name: id }).Name;
+  return DATA.Species.map(s => {
+    const tags = (s.Tags || []).filter(t => t !== "None");
+    return { id: s.Id, label: s.Name, rarity: s.Rarity, hint: tags.map(tagName).join(" · "), words: tags.join(" "), title: s.Passive || "" };
+  });
 }
 function artifactItems() {
   const order = DATA.Rarities.map(r => r.Id).reverse();
@@ -949,7 +953,7 @@ function showPinata(box, res) {
 document.getElementById("go").onclick = run;
 document.getElementById("swap").onclick = () => { const a = state.A; state.A = state.B; state.B = a; renderTeam("A"); renderTeam("B"); save(); };
 
-const ENGINE_VERSION = "1797407084"; // build_site troca pela hora do build
+const ENGINE_VERSION = "1797408963"; // build_site troca pela hora do build
 const USE_API = false; // server.py troca para true (lá a luta roda no Lune)
 let engine = null;
 async function boot() {

@@ -20,7 +20,7 @@ SOURCES["src/server/Combat/ArenaEngine.luau"] = [=[
 	    sem andar; inimigo vindo para perto → espera; senão vai para a vaga livre mais perto dele que fica colada no
 	    inimigo mais perto (reservada na hora: ninguém mais vai para lá).
 	  - Indo Ali (BackShot; 16/12/2026, pedido do usuário): nunca anda, nem no começo; luta no lugar da formação e atira
-	    no inimigo parado mais longe. Quem tem ele como alvo vai para uma vaga em volta dele (Layout.guardPoints).
+	    no inimigo parado com MENOS Vida atual. Quem tem ele como alvo vai para uma vaga em volta dele (Layout.guardPoints).
 	  - Troca de alvo: quem leva SwitchAfterHits golpes de alguém que não é o alvo dele, com MENOS Vida atual que o alvo,
 	    passa a bater nele (se estiver colado; provoke, 15/11/2026)
 	  - Golpe em área pega os inimigos até AreaRadius de quem bate; o enfraquecimento do início, quem vai lutar perto.
@@ -304,17 +304,17 @@ function ArenaEngine.run(teams: { TeamInput }, options: { Seed: number? }): { [s
 	end
 
 	-- Pedrada de trás (BackShot, Indo Ali; 16/12/2026, pedido do usuário): não sai do lugar da formação, atira de lá no
-	-- inimigo vivo mais LONGE da Arena inteira (ninguém apanha andando: só os parados)
+	-- inimigo vivo com MENOS Vida atual da Arena inteira (ninguém apanha andando: só os parados); empate = o mais longe
 	local function shooter(unit: any): boolean
 		return unit.Effects.BackShot ~= nil
 	end
-	local function farthest(unit: any): any?
-		local best, bestDistance = nil, -1
+	local function weakest(unit: any): any?
+		local best, bestHp, bestDistance = nil, math.huge, -1
 		for _, other in state.units do
 			if other.Side ~= unit.Side and other.Alive and settled(other) then
 				local distance = flatDistance(unit.Pos3, other.Pos3)
-				if distance > bestDistance + 0.01 then
-					best, bestDistance = other, distance
+				if other.Hp < bestHp or (other.Hp == bestHp and distance > bestDistance + 0.01) then
+					best, bestHp, bestDistance = other, other.Hp, distance
 				end
 			end
 		end
@@ -347,7 +347,7 @@ function ArenaEngine.run(teams: { TeamInput }, options: { Seed: number? }): { [s
 
 	state.targetOf = function(unit: any): any?
 		if shooter(unit) then
-			unit.Target = farthest(unit)
+			unit.Target = weakest(unit)
 			return unit.Target
 		end
 		local target = unit.Target
@@ -14014,7 +14014,7 @@ local SizeConfig = {
 	-- Espécie comprida demais para a fila (16/12/2026, pedido do usuário: o Tralalero novo ficava dentro dos vizinhos):
 	-- studs a mais na frente (focinho) e atrás (cauda) dela, × a escala na luta. Só vale quando há vizinho daquele lado
 	BattleRoom = {
-		TralaleroTralala = { Front = 0.8, Back = 2.4 },
+		TralaleroTralala = { Front = 0.8, Back = 1.7 }, -- Back era 2.4 (16/12/2026, pedido do usuário: empurrava demais)
 	} :: { [string]: { Front: number, Back: number } },
 	-- Time que segue o jogador (Client/FollowController; 12/11/2026, pedido do usuário): com algum brainrot do time de
 	-- AtLeast% de tamanho para cima, os lugares da esquerda e da direita se afastam Extra (0.6 = 60% mais longe do meio),
@@ -15480,7 +15480,7 @@ local LIST: { Species } = {
 		Passive = {
 			Name = "Pedrada",
 			Description = "Sempre atira no último inimigo da fila.\n\nCausa {1.Percent} a mais de dano para cada brainrot entre ele e o alvo.",
-			ArenaDescription = "Não sai do lugar e sempre atira no inimigo mais longe.\n\nCausa {1.FarPercent} a mais de dano em quem não está perto dele.\n\nCausa mais {1.Percent} para cada brainrot entre ele e o alvo.",
+			ArenaDescription = "Não sai do lugar e sempre atira no inimigo com menos Vida.\n\nCausa {1.FarPercent} a mais de dano em quem não está perto dele.\n\nCausa mais {1.Percent} para cada brainrot entre ele e o alvo.",
 			Fx = "Slingshot",
 			Effects = {
 				-- FarPercent: só na Arena, em quem está fora do alcance de um golpe comum (AttackRange)
@@ -18942,6 +18942,7 @@ return function(requireGame: (string) -> any, clock: any?)
 	local BrainrotConfig = requireGame("shared/Config/BrainrotConfig")
 	local CombatConfig = requireGame("shared/Config/CombatConfig")
 	local MutationConfig = requireGame("shared/Config/MutationConfig")
+	local BattleTagConfig = requireGame("shared/Config/BattleTagConfig")
 	local BrainrotStats = requireGame("shared/Brainrot/BrainrotStats")
 	local BattleDamage = requireGame("shared/Brainrot/BattleDamage")
 	local PassiveText = requireGame("shared/Brainrot/PassiveText")
@@ -18949,6 +18950,29 @@ return function(requireGame: (string) -> any, clock: any?)
 	local ArenaEngine = requireGame("server/Combat/ArenaEngine")
 
 	local MIN_RARITY = "Epic"
+
+	-- Etiquetas de papel de luta (BattleTagConfig), para a API e a lista do site (16/12/2026, pedido do usuário): "só com
+	-- tanks" = Tags com "Tank". O Role do SpeciesConfig é antigo e não bate com elas (Bombardiro, Blueberrini)
+	local TAGS = {
+		{
+			Id = "Tank",
+			Name = "Tanque",
+			Description = "Aguenta pancada: muita Vida, redução de dano, escudo, espinhos ou cura.",
+		},
+		{ Id = "AoE", Name = "Área", Description = "Dano em área: acerta vários inimigos." },
+		{ Id = "SingleTarget", Name = "Alvo único", Description = "Dano forte num alvo só." },
+		{
+			Id = "MultiHit",
+			Name = "Vários golpes",
+			Description = "Bate várias vezes num ataque; combina com a Jakalopita.",
+		},
+		{
+			Id = "Ranged",
+			Name = "À distância",
+			Description = "Atira de longe: fica no último lugar do time (3) e só usa artefato de dano.",
+		},
+		{ Id = "None", Name = "Sem papel", Description = "Nenhum papel definido." },
+	}
 
 	local function hex(color: any): string
 		return string.format(
@@ -18983,10 +19007,13 @@ return function(requireGame: (string) -> any, clock: any?)
 					brawl[stars + 1] = if okBrawl then brawlText else ""
 				end
 				local ok, text = true, arena[1]
+				-- Sem etiqueta = { "None" }: lista vazia viraria {} no JSON e quebraria o Tags.includes de quem usa a API
+				local tags = BattleTagConfig.of(species.Id)
 				table.insert(list, {
 					Id = species.Id,
 					Name = species.Name,
 					Rarity = species.Rarity,
+					Tags = if #tags > 0 then tags else { "None" },
 					Role = species.Role,
 					Base = species.Base,
 					Passive = if ok then text else nil,
@@ -19106,6 +19133,7 @@ return function(requireGame: (string) -> any, clock: any?)
 		end
 		return {
 			Species = speciesList(),
+			Tags = TAGS,
 			Mutations = mutations,
 			Artifacts = artifacts,
 			Rarities = rarities,

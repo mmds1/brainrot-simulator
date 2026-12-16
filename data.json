@@ -793,7 +793,10 @@
         "Começa o combate com 3 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será uma NUKE em todos os inimigos da Arena com 7.5x do seu ataque."
       ],
       "Rarity": "Secret",
-      "Role": "Tank"
+      "Role": "Tank",
+      "Tags": [
+        "AoE"
+      ]
     },
     {
       "Base": {
@@ -817,7 +820,10 @@
         "Recebe 50% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s."
       ],
       "Rarity": "Secret",
-      "Role": "Tank"
+      "Role": "Tank",
+      "Tags": [
+        "Tank"
+      ]
     },
     {
       "Base": {
@@ -841,7 +847,10 @@
         "+25% de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de 1x do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar."
       ],
       "Rarity": "Secret",
-      "Role": "Attacker"
+      "Role": "Attacker",
+      "Tags": [
+        "SingleTarget"
+      ]
     },
     {
       "Base": {
@@ -865,7 +874,10 @@
         "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será um pulo bem alto que esmaga o alvo: quebra todo o escudo dele, causa 32.5% da própria Vida máxima como dano e atordoa o alvo por 2.5 s."
       ],
       "Rarity": "Secret",
-      "Role": "Tank"
+      "Role": "Tank",
+      "Tags": [
+        "Tank"
+      ]
     },
     {
       "Base": {
@@ -889,7 +901,10 @@
         "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando 6.25x do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa metade do dano.\n\nVeneno: o alvo sofre 1.5% da Vida máxima a cada 2.5 s como dano verdadeiro, podendo acumular até 5 vezes."
       ],
       "Rarity": "Secret",
-      "Role": "Fighter"
+      "Role": "Fighter",
+      "Tags": [
+        "SingleTarget"
+      ]
     },
     {
       "Base": {
@@ -913,7 +928,10 @@
         "Começa o combate com 4 cargas.\n\nAo ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 4 cargas, o seu próximo ataque será uma habilidade que prende o primeiro inimigo numa bolha com 2.5x do seu ataque por 5 s: ele fica atordoado. No fim a bolha estoura e causa mais 100% de todo o dano que ele levou dentro dela, sem contar a redução de dano dele, em dano verdadeiro. Bolha em quem já está numa bolha estoura a antiga na hora."
       ],
       "Rarity": "Secret",
-      "Role": "Tank"
+      "Role": "Tank",
+      "Tags": [
+        "Tank"
+      ]
     },
     {
       "Base": {
@@ -937,7 +955,11 @@
         "75% de chance de o ataque ser uma onda que acerta todos os inimigos perto: o primeiro leva 4.38x do seu ataque e cada um a mais leva 40% a menos que o anterior."
       ],
       "Rarity": "Secret",
-      "Role": "Speedy"
+      "Role": "Speedy",
+      "Tags": [
+        "AoE",
+        "SingleTarget"
+      ]
     },
     {
       "Base": {
@@ -961,7 +983,11 @@
         "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será 3 pancadas no alvo; a última dá 6.88x do seu ataque.\n\nTodo ataque destrói 37.5% do escudo máximo do alvo antes do dano."
       ],
       "Rarity": "Secret",
-      "Role": "Attacker"
+      "Role": "Attacker",
+      "Tags": [
+        "SingleTarget",
+        "MultiHit"
+      ]
     },
     {
       "Base": {
@@ -985,7 +1011,10 @@
         "Ao ser atacada, recebe uma carga.\n\nCom 1 carga, o seu próximo ataque dá 6.88x do seu ataque e ainda pode ser crítico."
       ],
       "Rarity": "Mythic",
-      "Role": "Speedy"
+      "Role": "Speedy",
+      "Tags": [
+        "SingleTarget"
+      ]
     },
     {
       "Base": {
@@ -1009,7 +1038,10 @@
         "No começo da luta, solta um napalm no inimigo com menos Vida: 6.25x do seu ataque. Ao cair, explode em quem o derrubou: 5x do seu ataque."
       ],
       "Rarity": "Mythic",
-      "Role": "Speedy"
+      "Role": "Speedy",
+      "Tags": [
+        "SingleTarget"
+      ]
     },
     {
       "Base": {
@@ -1033,7 +1065,11 @@
         "Começa o combate com 3 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será atropelar todos os inimigos perto: 2.5x do seu ataque e −30% de Velocidade por 5 s."
       ],
       "Rarity": "Mythic",
-      "Role": "Tank"
+      "Role": "Tank",
+      "Tags": [
+        "Tank",
+        "AoE"
+      ]
     },
     {
       "Base": {
@@ -1057,7 +1093,10 @@
         "Ao atacar ou ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, se enfia no coco na hora e ganha 5% da Vida máxima como escudo: recebe 90% menos dano, mas não ataca.\n\nSai do coco quando o escudo quebra."
       ],
       "Rarity": "Mythic",
-      "Role": "Tank"
+      "Role": "Tank",
+      "Tags": [
+        "Tank"
+      ]
     },
     {
       "Base": {
@@ -1081,7 +1120,10 @@
         "No começo da luta, dá a todo o time um escudo de 25% da Vida máxima do Frigo.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque também dá ao time mais 5% da Vida máxima dele de escudo."
       ],
       "Rarity": "Mythic",
-      "Role": "Tank"
+      "Role": "Tank",
+      "Tags": [
+        "Tank"
+      ]
     },
     {
       "Base": {
@@ -1097,15 +1139,19 @@
       ],
       "Id": "IndoAli",
       "Name": "Indo Ali",
-      "Passive": "Não sai do lugar e sempre atira no inimigo mais longe.\n\nCausa 20% a mais de dano em quem não está perto dele.\n\nCausa mais 10% para cada brainrot entre ele e o alvo.",
+      "Passive": "Não sai do lugar e sempre atira no inimigo com menos Vida.\n\nCausa 20% a mais de dano em quem não está perto dele.\n\nCausa mais 10% para cada brainrot entre ele e o alvo.",
       "PassiveByStars": [
-        "Não sai do lugar e sempre atira no inimigo mais longe.\n\nCausa 20% a mais de dano em quem não está perto dele.\n\nCausa mais 10% para cada brainrot entre ele e o alvo.",
-        "Não sai do lugar e sempre atira no inimigo mais longe.\n\nCausa 30% a mais de dano em quem não está perto dele.\n\nCausa mais 15% para cada brainrot entre ele e o alvo.",
-        "Não sai do lugar e sempre atira no inimigo mais longe.\n\nCausa 40% a mais de dano em quem não está perto dele.\n\nCausa mais 20% para cada brainrot entre ele e o alvo.",
-        "Não sai do lugar e sempre atira no inimigo mais longe.\n\nCausa 50% a mais de dano em quem não está perto dele.\n\nCausa mais 25% para cada brainrot entre ele e o alvo."
+        "Não sai do lugar e sempre atira no inimigo com menos Vida.\n\nCausa 20% a mais de dano em quem não está perto dele.\n\nCausa mais 10% para cada brainrot entre ele e o alvo.",
+        "Não sai do lugar e sempre atira no inimigo com menos Vida.\n\nCausa 30% a mais de dano em quem não está perto dele.\n\nCausa mais 15% para cada brainrot entre ele e o alvo.",
+        "Não sai do lugar e sempre atira no inimigo com menos Vida.\n\nCausa 40% a mais de dano em quem não está perto dele.\n\nCausa mais 20% para cada brainrot entre ele e o alvo.",
+        "Não sai do lugar e sempre atira no inimigo com menos Vida.\n\nCausa 50% a mais de dano em quem não está perto dele.\n\nCausa mais 25% para cada brainrot entre ele e o alvo."
       ],
       "Rarity": "Mythic",
-      "Role": "Speedy"
+      "Role": "Speedy",
+      "Tags": [
+        "SingleTarget",
+        "Ranged"
+      ]
     },
     {
       "Base": {
@@ -1129,7 +1175,11 @@
         "Começa o combate com 4 cargas.\n\nAo atacar, recebe uma carga.\n\nCom 4 cargas, o seu próximo ataque será o Za Warudo: para o tempo e dá 4 golpes de 1.25x do seu ataque em TODOS os inimigos da Arena."
       ],
       "Rarity": "Mythic",
-      "Role": "Fighter"
+      "Role": "Fighter",
+      "Tags": [
+        "AoE",
+        "MultiHit"
+      ]
     },
     {
       "Base": {
@@ -1153,7 +1203,11 @@
         "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será uma rajada de 5 balas no alvo, cada uma com 1x do seu ataque."
       ],
       "Rarity": "Legendary",
-      "Role": "Attacker"
+      "Role": "Attacker",
+      "Tags": [
+        "SingleTarget",
+        "MultiHit"
+      ]
     },
     {
       "Base": {
@@ -1177,7 +1231,11 @@
         "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será pular 3 vezes na cabeça do alvo, com 1.88x do seu ataque cada."
       ],
       "Rarity": "Legendary",
-      "Role": "Fighter"
+      "Role": "Fighter",
+      "Tags": [
+        "SingleTarget",
+        "MultiHit"
+      ]
     },
     {
       "Base": {
@@ -1201,7 +1259,10 @@
         "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será uma mordida com 1.88x do seu ataque, que atordoa o alvo por 2.5 s."
       ],
       "Rarity": "Legendary",
-      "Role": "Fighter"
+      "Role": "Fighter",
+      "Tags": [
+        "SingleTarget"
+      ]
     },
     {
       "Base": {
@@ -1225,7 +1286,10 @@
         "Ganha +25% de Ataque a cada 2.5 s, até +150%."
       ],
       "Rarity": "Legendary",
-      "Role": "Attacker"
+      "Role": "Attacker",
+      "Tags": [
+        "SingleTarget"
+      ]
     },
     {
       "Base": {
@@ -1249,7 +1313,10 @@
         "Uma vez por luta, ao cair, volta com 75% da Vida e +30% de Ataque."
       ],
       "Rarity": "Legendary",
-      "Role": "Speedy"
+      "Role": "Speedy",
+      "Tags": [
+        "None"
+      ]
     },
     {
       "Base": {
@@ -1273,7 +1340,10 @@
         "Começa a partida com 50% de redução de dano até levar o primeiro golpe.\n\nO primeiro golpe que levar na partida, revida com 2.5x do seu ataque e atordoa o atacante por 5 s."
       ],
       "Rarity": "Epic",
-      "Role": "Fighter"
+      "Role": "Fighter",
+      "Tags": [
+        "Tank"
+      ]
     },
     {
       "Base": {
@@ -1297,7 +1367,10 @@
         "A cada 2.5 s, cura o aliado mais ferido em 37.5% da Vida máxima dela. Não cura a si mesma."
       ],
       "Rarity": "Epic",
-      "Role": "Fighter"
+      "Role": "Fighter",
+      "Tags": [
+        "None"
+      ]
     },
     {
       "Base": {
@@ -1321,7 +1394,10 @@
         "Os inimigos da sua linha começam a luta 62.5% mais lentos por 7.5 s."
       ],
       "Rarity": "Epic",
-      "Role": "Tank"
+      "Role": "Tank",
+      "Tags": [
+        "Tank"
+      ]
     },
     {
       "Base": {
@@ -1345,7 +1421,10 @@
         "Ao atacar, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque também cura 75% da Vida."
       ],
       "Rarity": "Epic",
-      "Role": "Speedy"
+      "Role": "Speedy",
+      "Tags": [
+        "None"
+      ]
     }
   ],
   "Super": {
@@ -1493,5 +1572,37 @@
         "Name": "Tung Tung Tung Sahur"
       }
     ]
-  }
+  },
+  "Tags": [
+    {
+      "Description": "Aguenta pancada: muita Vida, redução de dano, escudo, espinhos ou cura.",
+      "Id": "Tank",
+      "Name": "Tanque"
+    },
+    {
+      "Description": "Dano em área: acerta vários inimigos.",
+      "Id": "AoE",
+      "Name": "Área"
+    },
+    {
+      "Description": "Dano forte num alvo só.",
+      "Id": "SingleTarget",
+      "Name": "Alvo único"
+    },
+    {
+      "Description": "Bate várias vezes num ataque; combina com a Jakalopita.",
+      "Id": "MultiHit",
+      "Name": "Vários golpes"
+    },
+    {
+      "Description": "Atira de longe: fica no último lugar do time (3) e só usa artefato de dano.",
+      "Id": "Ranged",
+      "Name": "À distância"
+    },
+    {
+      "Description": "Nenhum papel definido.",
+      "Id": "None",
+      "Name": "Sem papel"
+    }
+  ]
 }
