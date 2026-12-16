@@ -1086,7 +1086,8 @@ end
 
 -- Dano direto (queimadura, espinhos, golpe). Escudo (07/11/2026, pedido do usuário): com qualquer escudo, o golpe
 -- inteiro bate só no escudo (tira até o escudo todo e o que sobra se perde); a Vida só cai no golpe seguinte.
--- Retorna quanto do golpe o escudo segurou.
+-- Retorna quanto do golpe o escudo segurou e quanto disso passou do escudo que tinha (Over nos eventos: o número da
+-- tela mostra só o que o escudo perdeu; 16/12/2026, pedido do usuário).
 -- pierce = penetração de escudo de quem bateu (Chamas de Goes, 15/11/2026): do que passa do escudo, esta fração chega
 -- na Vida (1001 de dano em 1 de escudo com 50% = 500 na Vida)
 -- pure = o mesmo golpe sem a redução de dano de quem leva (só para a bolha da Arena; nil = amount)
@@ -1099,7 +1100,7 @@ local function hpFloor(unit: Unit): number
 	return if holder.Undying then 1 elseif holder.Immortal then BattleEngine.ImmortalFloor else 0
 end
 
-local function hurt(unit: Unit, amount: number, pierce: number?, pure: number?): number
+local function hurt(unit: Unit, amount: number, pierce: number?, pure: number?): (number, number)
 	-- Bolha na Arena (26/11/2026, pedido do usuário): soma TODO o dano que ele leva dentro dela (estoura no fim do tempo).
 	-- 11/12/2026 (pedido do usuário): golpe conta SEM a redução de dano dele (pure), como o estouro por turnos
 	local bubble = (unit :: any).Bubble
@@ -1113,15 +1114,27 @@ local function hurt(unit: Unit, amount: number, pierce: number?, pure: number?):
 		-- Penetração de escudo (Chamas de Goes, 16/11/2026, pedido do usuário): esta fração do golpe vai direto na Vida e
 		-- o resto bate no escudo (40% = 40% na Vida, 60% no escudo; o que passar do escudo se perde, como sempre)
 		local through = if (pierce or 0) > 0 then round(amount * math.min(1, pierce :: number)) else 0
-		unit.Shield = math.max(0, unit.Shield - (amount - through))
+		local blocked = amount - through
+		local over = math.max(0, blocked - unit.Shield)
+		unit.Shield = math.max(0, unit.Shield - blocked)
 		if through > 0 then
 			unit.Hp = math.max(hpFloor(unit), unit.Hp - through)
 		end
-		return amount - through
+		return blocked, over
 	end
 	-- Fúria berserk (LastStand): enquanto dá os golpes de pé, nada derruba ele
 	unit.Hp = math.max(hpFloor(unit), unit.Hp - amount)
-	return 0
+	return 0, 0
+end
+
+-- Over do evento (16/12/2026, pedido do usuário: 70K num escudo de 1K mostra 1K): quanto de cada número passou do escudo
+-- e se perdeu. Só para o número flutuante (Client/UI/HurtText.amount); Dmg continua o golpe inteiro, que é o que roubo de
+-- vida, espinhos, estilhaços e a tabela de dano usam. nil = nada se perdeu
+function BattleEngine.over(dmg: number, maxHpHit: number?, firstStrike: number?): { [string]: number }?
+	if dmg <= 0 and (maxHpHit or 0) <= 0 and (firstStrike or 0) <= 0 then
+		return nil
+	end
+	return { Dmg = dmg, MaxHpHit = maxHpHit, FirstStrike = firstStrike }
 end
 
 -- Fração do dano que passa pela redução que vale sempre (DamageReduction de Chance 1 + Guard), com o teto de 90%:
@@ -1433,12 +1446,13 @@ local function checkDown(state: State, unit: Unit, killer: Unit?, credit: Unit?)
 	for _, effect in blasts do
 		if killer and killer.Alive and killer.Hp > 0 then
 			local blast = capHit(killer, math.max(1, round((effect.Multiplier or 1) * attackOf(unit))))
-			hurt(killer, blast)
+			local _, over = hurt(killer, blast)
 			emit(state, {
 				T = "DeathBlast",
 				U = unit.Key,
 				Target = killer.Key,
 				Dmg = blast,
+				Over = BattleEngine.over(over),
 				Hp = killer.Hp,
 				Shield = killer.Shield,
 				Passive = unit.PassiveName,
@@ -2196,14 +2210,14 @@ local function splashFrom(state: State, source: Unit, target: Unit, damage: numb
 		if foe ~= target and foe.Side ~= source.Side and foe.Alive and foe.Hp > 0 then
 			-- Inabalável: o raio e a Jakalopita juntos não passam do teto
 			local amount = capHit(foe, full)
-			hurt(foe, amount, shieldPierce)
-			local extra = 0
+			local _, over = hurt(foe, amount, shieldPierce)
+			local extra, extraOver = 0, 0
 			local share2 = hpShare * ((foe :: any).MaxHpHitShare or 1)
 			if share2 > 0 and foe.Hp > 0 then
 				extra = math.max(1, round(share2 * foe.MaxHp))
 				extra = capHit(foe, amount + extra) - amount
 				if extra > 0 then
-					hurt(foe, extra, shieldPierce)
+					_, extraOver = hurt(foe, extra, shieldPierce)
 				end
 			end
 			stolen += amount
@@ -2213,6 +2227,7 @@ local function splashFrom(state: State, source: Unit, target: Unit, damage: numb
 				From = target.Key, -- quem levou o dano que espalhou (o raio sai dele; 10/12/2026)
 				Target = foe.Key,
 				Dmg = amount,
+				Over = BattleEngine.over(over, extraOver),
 				MaxHpHit = if extra > 0 then extra else nil, -- Jakalopita à parte (a tela soma; a tabela de dano separa)
 				Hp = foe.Hp,
 				Shield = foe.Shield,
@@ -2377,19 +2392,19 @@ local function strike(
 	-- Penetração de escudo: o que passou do escudo e foi na Vida (sem ela o escudo seguraria o golpe inteiro) também é
 	-- dano a mais das Chamas de Goes (Pierced no evento, só para a tabela de dano). 16/11/2026 (pedido do usuário): conta
 	-- no máximo o escudo que sobrava (e a Vida): 1 de escudo e 1000 de golpe com 40% = só 1 das Chamas
-	local function pierceHurt(amount: number, pure: number?): number
+	local function pierceHurt(amount: number, pure: number?): (number, number)
 		local shieldBefore, hpNow = target.Shield, target.Hp
-		local blocked = hurt(target, amount, shieldPierce, pure)
+		local blocked, over = hurt(target, amount, shieldPierce, pure)
 		if shieldBefore > 0 and not options.True then
 			pierced += math.min(amount - blocked, shieldBefore, hpNow)
 		end
-		return blocked
+		return blocked, over
 	end
-	local absorbed = pierceHurt(damage, unreduced)
+	local absorbed, over = pierceHurt(damage, unreduced)
 	-- Jakalopita (artefato, 13/11/2026, pedido do usuário; efeito MaxHpHit): todo golpe que acerta tira mais Percent da
 	-- Vida MÁXIMA do alvo, separado (a tela mostra um número roxo à parte; MaxHpHit no evento). Não conta para roubo de
 	-- vida nem espinhos
-	local maxHpHit = 0
+	local maxHpHit, maxHpOver = 0, 0
 	if target.Hp > 0 then
 		local share = 0
 		for _, effect in effects(attacker, "MaxHpHit") do
@@ -2399,14 +2414,14 @@ local function strike(
 		share *= (target :: any).MaxHpHitShare or 1
 		if share > 0 then
 			maxHpHit = math.max(1, round(share * target.MaxHp))
-			pierceHurt(maxHpHit)
+			_, maxHpOver = pierceHurt(maxHpHit)
 		end
 	end
 	-- Julgamento de Eyros (artefato, 14/11/2026, pedido do usuário; efeito FirstStrike): durante o PRIMEIRO TURNO do
 	-- brainrot (FirstTurnActive, marcado no takeTurn), todo golpe que ele acerta tira mais Percent × o Ataque dele, à
 	-- parte (número amarelo; FirstStrike no evento). Ataque básico num alvo só: o extra inteiro; golpe de habilidade (padrão,
 	-- extra, NUKE, Za Warudo...) ou em área (options.Wave): ArtifactConfig.FirstStrikeAreaShare (33%) da força
-	local firstStrike = 0
+	local firstStrike, firstOver = 0, 0
 	if target.Hp > 0 and (attacker :: any).FirstTurnActive then
 		local share = 0
 		for _, effect in effects(attacker, "FirstStrike") do
@@ -2416,7 +2431,7 @@ local function strike(
 			local full = kind == "Attack" and options.Basic == true and options.Wave == nil
 			local efficacy = if full then 1 else ArtifactConfig.FirstStrikeAreaShare
 			firstStrike = math.max(1, round(share * efficacy * attackOf(attacker)))
-			pierceHurt(firstStrike)
+			_, firstOver = pierceHurt(firstStrike)
 		end
 	end
 	-- Bolha (Bubble, 26/11/2026, pedido do usuário): o golpe que estourou a bolha tira mais Bonus × o dano dele em DANO
@@ -2435,6 +2450,7 @@ local function strike(
 		Target = target.Key,
 		Hit = hit,
 		Dmg = damage,
+		Over = BattleEngine.over(over, maxHpOver, firstOver), -- o que passou do escudo (o número da tela tira)
 		MaxHpHit = if maxHpHit > 0 then maxHpHit else nil,
 		FirstStrike = if firstStrike > 0 then firstStrike else nil,
 		Pierced = if pierced > 0 then pierced else nil, -- dano a mais das Chamas de Goes (já dentro de Dmg e dos extras)
@@ -2492,12 +2508,13 @@ local function strike(
 			end
 			if back > 0 and attacker.Alive and attacker.Hp > 0 then
 				back = capHit(attacker, back)
-				hurt(attacker, back)
+				local _, backOver = hurt(attacker, back)
 				emit(state, {
 					T = "Reflect",
 					U = target.Key,
 					Target = attacker.Key,
 					Dmg = back,
+					Over = BattleEngine.over(backOver),
 					Hp = attacker.Hp,
 					Shield = attacker.Shield,
 					Passive = if named then target.PassiveName else nil,
@@ -2542,12 +2559,13 @@ local function strike(
 				-- 16/11/2026 (pedido do usuário): fração da Vida MÁXIMA de quem tinha o escudo (era × Ataque)
 				if (effect.BreakHpDamage or 0) > 0 then
 					local blast = capHit(attacker, math.max(1, round((effect.BreakHpDamage or 0) * target.MaxHp)))
-					hurt(attacker, blast)
+					local _, blastOver = hurt(attacker, blast)
 					emit(state, {
 						T = "ShieldBreak",
 						U = target.Key,
 						Target = attacker.Key,
 						Dmg = blast,
+						Over = BattleEngine.over(blastOver),
 						Hp = attacker.Hp,
 						Shield = attacker.Shield,
 						Passive = target.PassiveName,
@@ -3618,12 +3636,13 @@ local function playTurn(state: State, unit: Unit)
 			-- Redução de dano vale na queimadura; o escudo segura ela como um golpe (hurt) (11/12/2026, pedido do usuário)
 			local damage = capHit(victim, math.max(1, round(burn.Percent * victim.MaxHp * steadyKept(victim))))
 			burn.Turns -= 1
-			hurt(victim, damage)
+			local _, over = hurt(victim, damage)
 			emit(state, {
 				T = "Burn",
 				U = victim.Key,
 				By = burn.By,
 				Dmg = damage,
+				Over = BattleEngine.over(over),
 				Hp = victim.Hp,
 				Shield = victim.Shield,
 				Left = burn.Turns,
@@ -3664,12 +3683,13 @@ local function playTurn(state: State, unit: Unit)
 				continue
 			end
 			local damage = capHit(victim, math.max(1, round(scorch.Stacks * scorch.PerStack * steadyKept(victim))))
-			hurt(victim, damage)
+			local _, over = hurt(victim, damage)
 			emit(state, {
 				T = "Scorch",
 				U = victim.Key,
 				By = scorch.By,
 				Dmg = damage,
+				Over = BattleEngine.over(over),
 				Hp = victim.Hp,
 				Shield = victim.Shield,
 				Stacks = scorch.Stacks,
@@ -3926,11 +3946,11 @@ castBubble = function(state: State, by: Unit, effect: any, spent: boolean?): boo
 	if not target then
 		return false
 	end
-	local damage, crit, unreduced = 0, 1, 0
+	local damage, crit, unreduced, over = 0, 1, 0, 0
 	if (effect.Multiplier or 0) > 0 then
 		local rolled = table.pack(rollDamage(state, by, target, { Multiplier = effect.Multiplier }))
 		damage, crit, unreduced = rolled[1], rolled[2], rolled[9]
-		hurt(target, damage, pierceOf(by, "ShieldPierce"), unreduced)
+		_, over = hurt(target, damage, pierceOf(by, "ShieldPierce"), unreduced)
 	end
 	-- Já estava numa bolha (26/11/2026, pedido do usuário): a bolha nova estoura a antiga, que tira mais o Bonus DELA ×
 	-- o dano da bolha nova (sem a redução do alvo) em dano verdadeiro (Pop/PopTrue no evento). Arena: estoura agora, com o Bonus × todo o dano
@@ -3972,6 +3992,7 @@ castBubble = function(state: State, by: Unit, effect: any, spent: boolean?): boo
 		Passive = by.PassiveName,
 		Fx = effect.Fx,
 		Dmg = if damage > 0 then damage else nil,
+		Over = BattleEngine.over(over),
 		Crit = if crit > 1 then true else nil,
 		Pop = if old then true else nil, -- estourou a bolha que ele já tinha
 		PopTrue = if popTrue > 0 then popTrue else nil, -- extra da bolha antiga em dano verdadeiro (fora de Dmg)
@@ -15338,7 +15359,8 @@ local LIST: { Species } = {
 			Effects = {
 				-- 13/11/2026 (pedido do usuário): a cura de 3% por turno saiu; lentidão por ataque; prender 10% → 25%
 				-- 14/11/2026 (pedido do usuário): o prender (Trap, 25% de quem bate nele perder o turno) saiu
-				{ Type = "DamageReduction", Percent = 0.2 },
+				-- 16/12/2026 (pedido do usuário): 20% → 10% no 0★ (cresce +50% por estrela: 10/15/20/25%; era 20/30/40/50%)
+				{ Type = "DamageReduction", Percent = 0.1 },
 				-- 14/11/2026 (pedido do usuário): a lentidão era dele atacando; agora é em quem bate nele com ataque básico
 				-- (habilidade não conta; RetaliateDebuff no BattleEngine e no BrawlSkills)
 				{ Type = "RetaliateDebuff", Stat = "Spd", Percent = 0.25, Turns = 1, Chance = 1 },
@@ -15427,7 +15449,7 @@ local LIST: { Species } = {
 		Rarity = "Secret",
 		Role = "Tank",
 		Description = "Elefante de morango que pula feito filhote e esquece que pesa três toneladas de fruta.",
-		Base = { Hp = 3240, Atk = 160, Spd = 100 },
+		Base = { Hp = 3340, Atk = 160, Spd = 100 }, -- Vida 3240 → 3340 em 16/12/2026 (pedido do usuário)
 		Growth = { Hp = 40.4, Atk = 20.8, Spd = 4.2 },
 		Passive = {
 			Name = "Esmagão",

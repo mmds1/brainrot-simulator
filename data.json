@@ -681,7 +681,7 @@
         "Id": "Hard",
         "Index": 3,
         "Name": "Difícil",
-        "Recommended": 681821
+        "Recommended": 683030
       }
     ],
     "Fights": 5000,
@@ -805,19 +805,19 @@
         "Spd": 120
       },
       "BrawlPassiveByStars": [
+        "Recebe 10% menos dano e quem bate nele com ataque básico fica 25% mais lento por 1 turno.",
+        "Recebe 15% menos dano e quem bate nele com ataque básico fica 25% mais lento por 1 turno.",
         "Recebe 20% menos dano e quem bate nele com ataque básico fica 25% mais lento por 1 turno.",
-        "Recebe 30% menos dano e quem bate nele com ataque básico fica 25% mais lento por 1 turno.",
-        "Recebe 40% menos dano e quem bate nele com ataque básico fica 25% mais lento por 1 turno.",
-        "Recebe 50% menos dano e quem bate nele com ataque básico fica 25% mais lento por 1 turno."
+        "Recebe 25% menos dano e quem bate nele com ataque básico fica 25% mais lento por 1 turno."
       ],
       "Id": "BrrBrrPatapim",
       "Name": "Brr Brr Patapim",
-      "Passive": "Recebe 20% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s.",
+      "Passive": "Recebe 10% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s.",
       "PassiveByStars": [
+        "Recebe 10% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s.",
+        "Recebe 15% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s.",
         "Recebe 20% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s.",
-        "Recebe 30% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s.",
-        "Recebe 40% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s.",
-        "Recebe 50% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s."
+        "Recebe 25% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s."
       ],
       "Rarity": "Secret",
       "Role": "Tank",
@@ -855,7 +855,7 @@
     {
       "Base": {
         "Atk": 160,
-        "Hp": 3240,
+        "Hp": 3340,
         "Spd": 100
       },
       "BrawlPassiveByStars": [
@@ -1482,10 +1482,10 @@
         7215492
       ],
       "Morangofanto": [
-        595810,
-        1625854,
-        3598486,
-        6081870
+        604932,
+        1650754,
+        3653596,
+        6175014
       ],
       "PaPaPimPaPaPum": [
         570031,
