@@ -1073,17 +1073,6 @@ local function intervalOf(unit: Unit): number
 	return unit.ActionTime / speedOf(unit)
 end
 
--- Teto de dano de uma vez (HitCap, carta Inabalável da Masmorra): nenhum dano, de QUALQUER fonte (golpe, explosão,
--- espalhado, bolha, espinhos, queimadura, veneno), tira mais que Percent da Vida máxima de quem leva (12/12/2026,
--- pedido do usuário: "tudo tem que limitar"; antes só o golpe do rollDamage). O menor teto vale. Quem mostra o número
--- passa o dano por aqui antes do hurt
-local function capHit(unit: Unit, amount: number): number
-	for _, effect in effects(unit, "HitCap") do
-		amount = math.min(amount, math.max(1, round((effect.Percent or 1) * unit.MaxHp)))
-	end
-	return amount
-end
-
 -- Dano direto (queimadura, espinhos, golpe). Escudo (07/11/2026, pedido do usuário): com qualquer escudo, o golpe
 -- inteiro bate só no escudo (tira até o escudo todo e o que sobra se perde); a Vida só cai no golpe seguinte.
 -- Retorna quanto do golpe o escudo segurou e quanto disso passou do escudo que tinha (Over nos eventos: o número da
@@ -1363,7 +1352,7 @@ local function checkDown(state: State, unit: Unit, killer: Unit?, credit: Unit?)
 			local full = math.max(1, round(burstShare * unit.MaxHp))
 			for _, foe in areaOf(state, unit) do
 				if foe.Alive and foe.Hp > 0 then
-					local amount = capHit(foe, full)
+					local amount = full
 					hurt(foe, amount, 1)
 					emit(state, {
 						T = "DeathBlast",
@@ -1445,7 +1434,7 @@ local function checkDown(state: State, unit: Unit, killer: Unit?, credit: Unit?)
 	local blasted = false
 	for _, effect in blasts do
 		if killer and killer.Alive and killer.Hp > 0 then
-			local blast = capHit(killer, math.max(1, round((effect.Multiplier or 1) * attackOf(unit))))
+			local blast = math.max(1, round((effect.Multiplier or 1) * attackOf(unit)))
 			local _, over = hurt(killer, blast)
 			emit(state, {
 				T = "DeathBlast",
@@ -2124,9 +2113,6 @@ local function rollDamage(
 	-- Dano fixo a mais (Mãos pesadas: % da Vida máxima de quem bate; 10/12/2026): passa pela redução, sem crítico
 	raw += (flat or 0) * guarded
 	local damage = math.max(1, round(raw))
-	-- Teto de dano por golpe (HitCap, carta Inabalável da Masmorra; 10/12/2026, pedido do usuário): nenhum golpe tira
-	-- mais que Percent da Vida máxima de quem leva, nem crítico nem dano verdadeiro (o menor teto vale)
-	damage = capHit(target, damage)
 	-- Dano a mais só pela penetração de redução (tabela de dano: pedaço "Chamas de Goes"; 15/11/2026, pedido do usuário)
 	local pierced = if guarded > unpierced
 		then math.max(0, math.min(damage, round(raw)) - math.max(1, round(raw * unpierced / guarded)))
@@ -2135,6 +2121,60 @@ local function rollDamage(
 	-- usuário: espinhos são pré-mitigação, redução de dano não diminui o que volta)
 	local unreduced = if guarded > 0 then math.max(1, round(raw / guarded)) else damage
 	return damage, crit, critByPassive, executed, shownReduction, hunterName, shatter, pierced, unreduced
+end
+
+-- Pele de metal (MetalSkin, carta Lendária do Tanque na Masmorra; 16/12/2026, pedido do usuário): já começa a luta
+-- ligada; o próximo ataque que ele levar causa Percent a menos no dano FINAL: depois das reduções dele, e vale também para
+-- dano verdadeiro, Jakalopita, Julgamento e estouro da bolha. Gastou = volta depois de Every turnos GERAIS (de qualquer
+-- brainrot, perdidos também). "Ataque" = todos os golpes do mesmo brainrot no mesmo turno (rajada do Bobrito inteira).
+-- Veneno, queimadura, espinhos, raio e explosão de quem caiu não são ataque: não gastam nem diminuem. Devolve a fração
+-- do dano que passa e se este golpe é o que quebra a pele (MetalBreak no evento: a tela tira o metal na pancada)
+function BattleEngine.metalHit(attacker: Unit, target: Unit): (number, boolean?)
+	local skin = (target :: any).MetalSkin
+	if not skin or (skin.By and skin.By ~= attacker) then
+		return 1, nil -- sem pele, ou outro atacante no mesmo turno (aliados na mordida do Glorbo): já gastou
+	end
+	local first = skin.By == nil
+	skin.By = attacker
+	return 1 - skin.Percent, first or nil
+end
+
+-- Pele pronta: no começo da luta (startBattle) e na volta (metalTurn)
+function BattleEngine.metalReady(state: State, unit: Unit)
+	local effect = effects(unit, "MetalSkin")[1]
+	if not effect then
+		return
+	end
+	(unit :: any).MetalSkin = { Percent = effect.Percent or 0 }
+	emit(state, {
+		T = "Status",
+		U = unit.Key,
+		Target = unit.Key,
+		Status = "MetalSkin",
+		Pct = effect.Percent or 0,
+		Turns = 0,
+		Quiet = true,
+	})
+end
+
+-- Fim de cada turno, de qualquer brainrot: acaba a pele que levou um ataque nele, e volta a gasta há Every turnos
+function BattleEngine.metalTurn(state: State)
+	for _, unit in state.units do
+		local holder = unit :: any
+		local skin = holder.MetalSkin
+		if skin and skin.By then
+			holder.MetalSkin = nil
+			holder.MetalSpent = state.turns
+			if unit.Alive then
+				emit(state, { T = "Expire", U = unit.Key, Status = "MetalSkin" })
+			end
+		elseif not skin and holder.MetalSpent and unit.Alive then
+			local effect = effects(unit, "MetalSkin")[1] :: any
+			if effect and state.turns - holder.MetalSpent >= (effect.Every or 1) then
+				BattleEngine.metalReady(state, unit)
+			end
+		end
+	end
 end
 
 -- Um golpe: "Attack" (principal), "Extra", "Blow" (golpe a mais do padrão) ou "Counter". Devolve se acertou (false =
@@ -2208,17 +2248,13 @@ local function splashFrom(state: State, source: Unit, target: Unit, damage: numb
 	local stolen = 0
 	for _, foe in areaOf(state, source) do
 		if foe ~= target and foe.Side ~= source.Side and foe.Alive and foe.Hp > 0 then
-			-- Inabalável: o raio e a Jakalopita juntos não passam do teto
-			local amount = capHit(foe, full)
+			local amount = full
 			local _, over = hurt(foe, amount, shieldPierce)
 			local extra, extraOver = 0, 0
 			local share2 = hpShare * ((foe :: any).MaxHpHitShare or 1)
 			if share2 > 0 and foe.Hp > 0 then
 				extra = math.max(1, round(share2 * foe.MaxHp))
-				extra = capHit(foe, amount + extra) - amount
-				if extra > 0 then
-					_, extraOver = hurt(foe, extra, shieldPierce)
-				end
+				_, extraOver = hurt(foe, extra, shieldPierce)
 			end
 			stolen += amount
 			emit(state, {
@@ -2380,6 +2416,12 @@ local function strike(
 	-- do Cappuccino): atravessa 100% da redução de dano e do escudo
 	local damage, crit, critByPassive, executed, shownReduction, hunterName, shatter, pierced, unreduced =
 		rollDamage(state, attacker, target, options, nil, heavyHands(attacker, kind))
+	-- Pele de metal: corta o dano final e os extras do golpe. Os espinhos continuam pelo golpe cheio (unreduced)
+	local metal, metalBreak = BattleEngine.metalHit(attacker, target)
+	if metal < 1 then
+		damage = math.max(1, round(damage * metal))
+		pierced = math.min(damage, round(pierced * metal))
+	end
 	-- Bolha: este golpe estoura ela (Pop no evento → a tela estoura e mostra "POP!"); o extra em dano verdadeiro vem depois
 	if bubbled and not timedBubble then
 		(target :: any).Bubble = nil
@@ -2413,7 +2455,7 @@ local function strike(
 		-- Chefão do rodízio (15/11/2026, pedido do usuário): só ArtifactConfig.MaxHpHitBossShare (40%; 60% menos desde 20/11/2026) de eficácia
 		share *= (target :: any).MaxHpHitShare or 1
 		if share > 0 then
-			maxHpHit = math.max(1, round(share * target.MaxHp))
+			maxHpHit = math.max(1, round(share * target.MaxHp * metal))
 			_, maxHpOver = pierceHurt(maxHpHit)
 		end
 	end
@@ -2430,7 +2472,7 @@ local function strike(
 		if share > 0 then
 			local full = kind == "Attack" and options.Basic == true and options.Wave == nil
 			local efficacy = if full then 1 else ArtifactConfig.FirstStrikeAreaShare
-			firstStrike = math.max(1, round(share * efficacy * attackOf(attacker)))
+			firstStrike = math.max(1, round(share * efficacy * attackOf(attacker) * metal))
 			_, firstOver = pierceHurt(firstStrike)
 		end
 	end
@@ -2441,7 +2483,7 @@ local function strike(
 	local popTrue = 0
 	local mark = #state.events -- o evento deste golpe (cargas do Glorbo: Charge nele)
 	if bubble and not timedBubble and target.Hp > 0 and (bubble.Bonus or 0) > 0 then
-		popTrue = capHit(target, math.max(1, round(bubble.Bonus * unreduced)))
+		popTrue = math.max(1, round(bubble.Bonus * unreduced * metal))
 		hurt(target, popTrue, 1)
 	end
 	emit(state, {
@@ -2471,6 +2513,7 @@ local function strike(
 		Between = between,
 		Execute = executed or nil,
 		Shatter = shatter or nil,
+		MetalBreak = metalBreak, -- quebrou a Pele de metal
 		Pop = (bubbled and not timedBubble) or nil, -- estourou a bolha (Bubble)
 		PopTrue = if popTrue > 0 then popTrue else nil, -- extra da bolha em dano verdadeiro (fora de Dmg)
 		Chain = options.Chain,
@@ -2502,12 +2545,16 @@ local function strike(
 			-- No máximo a Vida que quem tem os espinhos tinha antes do golpe (100 de Vida e 400% de espinhos levando
 			-- 1000 devolve 100, não 4000; pedido do usuário, 07/11/2026)
 			local back = if percent > 0 then math.max(1, math.min(round(percent * unreduced), hpBefore)) else 0
+			-- Habilidade em área (onda do Tralalero e do Orcalero, Za Warudo do Lirilì, NUKE, pneu...) leva só
+			-- ThornsAreaShare dos espinhos de cada alvo (16/12/2026, pedido do usuário)
+			if back > 0 and options.Wave then
+				back = math.max(1, round(back * CombatConfig.ThornsAreaShare))
+			end
 			-- Espinhos passam pela redução de dano de quem bateu (19/11/2026, pedido do usuário; teto de 90%)
 			if back > 0 then
 				back = math.max(1, round(back * steadyKept(attacker)))
 			end
 			if back > 0 and attacker.Alive and attacker.Hp > 0 then
-				back = capHit(attacker, back)
 				local _, backOver = hurt(attacker, back)
 				emit(state, {
 					T = "Reflect",
@@ -2558,7 +2605,7 @@ local function strike(
 			for _, effect in effects(target, "Shield") do
 				-- 16/11/2026 (pedido do usuário): fração da Vida MÁXIMA de quem tinha o escudo (era × Ataque)
 				if (effect.BreakHpDamage or 0) > 0 then
-					local blast = capHit(attacker, math.max(1, round((effect.BreakHpDamage or 0) * target.MaxHp)))
+					local blast = math.max(1, round((effect.BreakHpDamage or 0) * target.MaxHp))
 					local _, blastOver = hurt(attacker, blast)
 					emit(state, {
 						T = "ShieldBreak",
@@ -3634,7 +3681,7 @@ local function playTurn(state: State, unit: Unit)
 				break
 			end
 			-- Redução de dano vale na queimadura; o escudo segura ela como um golpe (hurt) (11/12/2026, pedido do usuário)
-			local damage = capHit(victim, math.max(1, round(burn.Percent * victim.MaxHp * steadyKept(victim))))
+			local damage = math.max(1, round(burn.Percent * victim.MaxHp * steadyKept(victim)))
 			burn.Turns -= 1
 			local _, over = hurt(victim, damage)
 			emit(state, {
@@ -3682,7 +3729,7 @@ local function playTurn(state: State, unit: Unit)
 			if scorch.Stacks <= 0 then
 				continue
 			end
-			local damage = capHit(victim, math.max(1, round(scorch.Stacks * scorch.PerStack * steadyKept(victim))))
+			local damage = math.max(1, round(scorch.Stacks * scorch.PerStack * steadyKept(victim)))
 			local _, over = hurt(victim, damage)
 			emit(state, {
 				T = "Scorch",
@@ -3738,8 +3785,7 @@ local function playTurn(state: State, unit: Unit)
 			if not victim.Alive or victim.Poison ~= poison then
 				break -- caiu, ou caiu e levantou sem o veneno, num tick de antes
 			end
-			local damage =
-				capHit(victim, math.max(1, round(poison.Percent * poison.Share * poison.Stacks * victim.MaxHp)))
+			local damage = math.max(1, round(poison.Percent * poison.Share * poison.Stacks * victim.MaxHp))
 			hurt(victim, damage, 1)
 			emit(state, {
 				T = "Poison",
@@ -3793,7 +3839,6 @@ local function playTurn(state: State, unit: Unit)
 			then math.max(1, round(timedBubble.Bonus * timedBubble.Taken))
 			else 0
 		if popTrue > 0 then
-			popTrue = capHit(unit, popTrue)
 			hurt(unit, popTrue, 1)
 		end
 		emit(state, {
@@ -3947,9 +3992,12 @@ castBubble = function(state: State, by: Unit, effect: any, spent: boolean?): boo
 		return false
 	end
 	local damage, crit, unreduced, over = 0, 1, 0, 0
+	local metal, metalBreak = 1, nil
 	if (effect.Multiplier or 0) > 0 then
 		local rolled = table.pack(rollDamage(state, by, target, { Multiplier = effect.Multiplier }))
 		damage, crit, unreduced = rolled[1], rolled[2], rolled[9]
+		metal, metalBreak = BattleEngine.metalHit(by, target) -- a bolha é um ataque: gasta a Pele de metal
+		damage = math.max(1, round(damage * metal))
 		_, over = hurt(target, damage, pierceOf(by, "ShieldPierce"), unreduced)
 	end
 	-- Já estava numa bolha (26/11/2026, pedido do usuário): a bolha nova estoura a antiga, que tira mais o Bonus DELA ×
@@ -3962,7 +4010,7 @@ castBubble = function(state: State, by: Unit, effect: any, spent: boolean?): boo
 		-- por turnos: o dano da bolha nova SEM a redução do alvo (11/12/2026, como o golpe que estoura)
 		local base = if old.Until then old.Taken or 0 else unreduced
 		if target.Alive and target.Hp > 0 and (old.Bonus or 0) > 0 and base > 0 then
-			popTrue = capHit(target, math.max(1, round(old.Bonus * base)))
+			popTrue = math.max(1, round(old.Bonus * base * metal))
 			hurt(target, popTrue, 1)
 		end
 	end
@@ -3996,6 +4044,7 @@ castBubble = function(state: State, by: Unit, effect: any, spent: boolean?): boo
 		Crit = if crit > 1 then true else nil,
 		Pop = if old then true else nil, -- estourou a bolha que ele já tinha
 		PopTrue = if popTrue > 0 then popTrue else nil, -- extra da bolha antiga em dano verdadeiro (fora de Dmg)
+		MetalBreak = metalBreak, -- quebrou a Pele de metal
 		Hp = target.Hp,
 		Shield = target.Shield,
 		Trapped = trapped,
@@ -4041,6 +4090,7 @@ local function takeTurn(state: State, unit: Unit)
 	playTurn(state, unit)
 	holder.TookTurn = holder.TookTurn or not holder.TurnLost
 	holder.FirstTurnActive = nil
+	BattleEngine.metalTurn(state)
 	-- Casca de Coco: escudo quebrado = sai no fim deste turno (o ataque inteiro bate com a redução; 08/12/2026, era
 	-- depois de Turns ataques levados)
 	-- Todos os vivos no coco = ninguém bateria mais: saem todos (senão a luta trava até o limite de turnos)
@@ -4352,6 +4402,7 @@ local function startBattle(state: State)
 				Quiet = true,
 			})
 		end
+		BattleEngine.metalReady(state, unit) -- Pele de metal: já começa ligada
 		-- Escudo (Músculo de Frappé e árvore) e escudo do time (Câmara Fria): antes de todos agirem (16/11/2026, pedido
 		-- do usuário; de 14 a 16/11 saíam no 1º turno de cada um)
 		for _, effect in effects(unit, "Shield") do
@@ -8413,6 +8464,20 @@ local function commonPlan(number: number): Plan
 	if guest and inStageOf(number) == guestFloorOf(stageIndex, guest) and #slots > 0 then
 		slots[rng:NextInteger(1, #slots)].Species = guest.Species
 	end
+	-- Andar com lista de 3★ (ThreeStarsFrom, Inferno 205–209): os brainrots são os da lista, nunca os do sorteio. Com o
+	-- sorteio, espécie nova no jogo trocava quem caía aqui e os nomes da lista sumiam: 4 de 15 com 3★ no 9º rebirth, em vez
+	-- de 14 (16/12/2026)
+	local listed = stage.ThreeStarsFrom and stage.ThreeStarsFrom[number]
+	if listed then
+		local names = {}
+		for species in listed do
+			table.insert(names, species)
+		end
+		table.sort(names)
+		for index, slot in slots do
+			slot.Species = names[index] or slot.Species
+		end
+	end
 	for _, slot in slots do
 		slot.Artifacts = rollArtifacts(stage, slot.Species, rng)
 	end
@@ -10120,6 +10185,24 @@ BattleFxConfig.HealCut = {
 	Speed = 1.2, -- voltas da imagem por segundo, descendo
 }
 
+-- Pele de metal (carta do Tanque na Masmorra; 16/12/2026, pedido do usuário): degradê de aço azulado andando pelo corpo
+-- como o do Arco-íris, um pouco mais forte (o arco-íris usa Transparency 0,55), enquanto a carta está pronta
+-- (Client/UI/MetalSkinFx); quebra na pancada com os cacos do ShieldBreak e o BreakSound. Imagens por tools/paint_metal_stripes.py (assets/ui/mutations/MetalSum/Diff.png); vazias =
+-- sem efeito
+BattleFxConfig.MetalSkin = {
+	Sum = "",
+	Diff = "",
+	Direction = Vector3.new(1, 1, 0.5),
+	Spread = 1,
+	Transparency = 0.28,
+	Speed = 0.35, -- voltas da imagem por segundo
+	Every = 1 / 20, -- s entre os passos do degradê
+	FadeIn = 0.35,
+	BreakSound = table.clone(BattleFxConfig.ShieldHitSounds),
+}
+-- O som de bater em escudo, 40% mais alto (pedido do usuário)
+BattleFxConfig.MetalSkin.BreakSound.Volume *= 1.4
+
 BattleFxConfig.ShieldBreak = {
 	Side = 0.3, -- o número anda esta fração da largura dele para a direita (um pouco mais para o lado que os outros)
 	Shards = {
@@ -10893,6 +10976,8 @@ local CombatConfig = {
 	-- Teto UNIVERSAL da redução de dano (15/11/2026, pedido do usuário): somando tudo (passiva, árvore, artefato, Fúria
 	-- sem fim do Chefão), um golpe nunca perde mais que 90% (BattleEngine.rollDamage e BrawlSkills)
 	MaxDamageReduction = 0.9,
+	-- Espinhos (🌵: Cacto, cartas, passivas) em quem bate com habilidade em área (16/12/2026, pedido do usuário): só 33%
+	ThornsAreaShare = 0.33,
 	-- Dano verdadeiro (17/11/2026, pedido do usuário): atravessa redução e escudo; número rosa choque
 	TrueDamageColor = Color3.fromRGB(230, 30, 140),
 
@@ -11607,20 +11692,23 @@ DungeonConfig.Cards = {
 		Values = { Legendary = 1 },
 		Cap = 1,
 	},
-	-- Só lendária (10/12/2026, pedido do usuário): nenhum golpe tira mais que 20% (era 25%) da Vida máxima do Tanque (HitCap no
-	-- BattleEngine.rollDamage, vale até para crítico e dano verdadeiro); sai uma vez só (Cap)
+	-- Só lendária (16/12/2026, pedido do usuário; no lugar da Inabalável, o teto de 20% da Vida por golpe): já
+	-- começa ligada e volta Every turnos gerais depois de gasta; o próximo ataque que ele levar tem o dano FINAL cortado
+	-- em Percent (MetalSkin no BattleEngine; corpo de metal na tela enquanto está pronta, Client/UI/MetalSkinFx); sai uma
+	-- vez só (Cap)
 	{
-		Id = "TankHitCap",
-		Name = "Inabalável",
-		Emoji = "🗿",
+		Id = "TankMetalSkin",
+		Name = "Pele de metal",
+		Emoji = "🦾",
 		Target = "Tank",
 		Kind = "Effect",
-		Effect = "HitCap",
+		Effect = "MetalSkin",
 		Field = "Percent",
+		Extra = { Every = 3 },
 		Flag = true,
-		Text = "Não sofre mais que 20% da Vida máxima de uma vez",
-		Values = { Legendary = 0.2 }, -- 12/12/2026 (pedido do usuário; era 25%)
-		Cap = 0.2,
+		Text = "Começa a luta ativa: o próximo ataque que você tomar causa 90% menos dano. Volta depois de 3 turnos",
+		Values = { Legendary = 0.9 },
+		Cap = 0.9,
 	},
 	-- 11/12/2026 (pedido do usuário): quem bate no Tanque com ataque básico tem Chance de ficar congelado Turns turnos
 	-- (efeito Trap do BattleEngine, atordoado; Ice = bloco de gelo com vapor na tela, Client/UI/IceBlock)
@@ -16039,6 +16127,7 @@ export type Stage = {
 	CommonMutations: { [number]: { Golden: number?, Rainbow: number? } }?,
 	-- 3★ pelos rebirths (Inferno, 04/12/2026): andar → espécie → rebirth em que ela fica 3★ naquele andar (chefes
 	-- também); quem não está na lista do andar fica no máximo 2★
+	-- Andar comum com lista: os inimigos SÃO os três da lista (TowerRules commonPlan; 16/12/2026)
 	ThreeStarsFrom: { [number]: { [string]: number } }?,
 	CardColors: { Color3 }?, -- fundo do quadro liberado (nil = o azul de sempre)
 
@@ -16383,10 +16472,13 @@ local TowerConfig = {
 			-- 26/11/2026 (rebalanceio): reta final sem o +25% (as 3★ já sobem) e o Trio Infernal com 36% da Vida e do
 			-- Ataque do mini chefe (era a parede: 0% mesmo com a Vida cheia). Reta final +20% desde 26/11/2026 (pedido do
 			-- usuário: acima da do Pesadelo; com 0 ficava ~929K contra ~1,09M, agora ~1,12M)
-			FinalBonus = 0.2,
+			-- 0 desde 16/12/2026 (pedido do usuário: recalibrar depois de consertar as 3★ do 205 ao 209, que sozinhas já
+			-- deixam a reta final acima do Pesadelo; com 0,2 o melhor time perfeito passava 13% no 9º rebirth)
+			FinalBonus = 0,
 			-- 0,315 desde 26/11/2026 (talento novo 85→100%: o Trio ficou no Poder de antes, ~1,07M; era 0,36). 0,45 desde
 			-- 02/12/2026 (pedido do usuário)
-			BossStats = 0.45,
+			-- 0,5 desde 16/12/2026 (recalibragem: o time chega mais inteiro no Trio). Time perfeito: ~45% no 9º rebirth
+			BossStats = 0.5,
 			-- Mini chefes e os três do Trio Infernal começam com escudo de 5% da Vida máxima (26/11/2026, pedido do usuário)
 			BossShield = 0.05,
 			-- Mutações (04/12/2026, pedido do usuário: Dourado desde o 2º rebirth, Arco-íris desde o 5º, tudo Arco-íris
