@@ -19,6 +19,8 @@ SOURCES["src/server/Combat/ArenaEngine.luau"] = [=[
 	  - Alvo: o marcado enquanto estiver colado (AttackRange). Se cair (ou sair de perto): inimigo colado → bate nele
 	    sem andar; inimigo vindo para perto → espera; senão vai para a vaga livre mais perto dele que fica colada no
 	    inimigo mais perto (reservada na hora: ninguém mais vai para lá).
+	  - Indo Ali (BackShot; 16/12/2026, pedido do usuário): nunca anda, nem no começo; luta no lugar da formação e atira
+	    no inimigo parado mais longe. Quem tem ele como alvo vai para uma vaga em volta dele (Layout.guardPoints).
 	  - Troca de alvo: quem leva SwitchAfterHits golpes de alguém que não é o alvo dele, com MENOS Vida atual que o alvo,
 	    passa a bater nele (se estiver colado; provoke, 15/11/2026)
 	  - Golpe em área pega os inimigos até AreaRadius de quem bate; o enfraquecimento do início, quem vai lutar perto.
@@ -301,22 +303,26 @@ function ArenaEngine.run(teams: { TeamInput }, options: { Seed: number? }): { [s
 		return true
 	end
 
-	-- Pedrada de trás (BackShot, Indo Ali; 16/12/2026, pedido do usuário): não persegue ninguém, atira do lugar dele no
-	-- inimigo vivo mais LONGE da Arena inteira (parado antes de andando)
+	-- Pedrada de trás (BackShot, Indo Ali; 16/12/2026, pedido do usuário): não sai do lugar da formação, atira de lá no
+	-- inimigo vivo mais LONGE da Arena inteira (ninguém apanha andando: só os parados)
 	local function shooter(unit: any): boolean
 		return unit.Effects.BackShot ~= nil
 	end
 	local function farthest(unit: any): any?
-		local best, bestDistance, bestSettled = nil, -1, false
+		local best, bestDistance = nil, -1
 		for _, other in state.units do
-			if other.Side ~= unit.Side and other.Alive then
-				local distance, still = flatDistance(unit.Pos3, other.Pos3), settled(other)
-				if (still and not bestSettled) or (still == bestSettled and distance > bestDistance + 0.01) then
-					best, bestDistance, bestSettled = other, distance, still
+			if other.Side ~= unit.Side and other.Alive and settled(other) then
+				local distance = flatDistance(unit.Pos3, other.Pos3)
+				if distance > bestDistance + 0.01 then
+					best, bestDistance = other, distance
 				end
 			end
 		end
 		return best
+	end
+	-- Longe = onde ele não alcançaria com um golpe comum (FarPercent)
+	state.farFrom = function(unit: any, target: any): boolean
+		return flatDistance(unit.Pos3, target.Pos3) > config.AttackRange
 	end
 	-- Brainrots vivos no caminho reto entre quem atira e o alvo (até ShotLane studs para os lados)
 	state.betweenOf = function(unit: any, target: any): number
@@ -373,12 +379,58 @@ function ArenaEngine.run(teams: { TeamInput }, options: { Seed: number? }): { [s
 		return found
 	end
 
+	-- Lugar do começo de cada um: o do par; quem tem o Indo Ali como alvo vai até ele (a vaga em volta mais perto);
+	-- o Indo Ali fica onde está (sem entrada aqui)
+	local startPoint: { [any]: number } = {}
+	local function startSpot(unit: any): Vector3
+		return if startPoint[unit] then Layout.Points[startPoint[unit]] else unit.Pos3
+	end
+	do
+		local visitors = {}
+		for _, unit in state.units do
+			local side, slot = Layout.opponent(unit.Side, unit.Slot)
+			unit.Target = byKey[side .. slot]
+			if shooter(unit) then
+				continue
+			end
+			startPoint[unit] = Layout.fightPoint(unit.Side, unit.Slot)
+			if unit.Target and shooter(unit.Target) then
+				table.insert(visitors, unit)
+			end
+		end
+		for _, unit in visitors do
+			startPoint[unit] = nil
+		end
+		for _, unit in visitors do
+			local best, bestDistance = Layout.fightPoint(unit.Side, unit.Slot), math.huge
+			for _, index in Layout.guardPoints(unit.Target.Side, unit.Target.Slot) do
+				local point, free = Layout.Points[index], true
+				for _, other in state.units do
+					-- (quem ainda não tem lugar vai sair da formação: não ocupa nada)
+					if
+						other ~= unit
+						and (startPoint[other] or shooter(other))
+						and flatDistance(startSpot(other), point) < config.GuardSpots.MinGap
+					then
+						free = false
+						break
+					end
+				end
+				local distance = flatDistance(unit.Pos3, point)
+				if free and distance < bestDistance then
+					best, bestDistance = index, distance
+				end
+			end
+			startPoint[unit] = best
+		end
+	end
+
 	-- Enfraquecimento do início (Gravidade): quem vai lutar perto dele (pelos lugares do começo)
 	state.startFoes = function(unit: any): { any }
-		local mine = Layout.Points[Layout.fightPoint(unit.Side, unit.Slot)]
+		local mine = startSpot(unit)
 		local found = {}
 		for _, other in state.units do
-			local theirs = Layout.Points[Layout.fightPoint(other.Side, other.Slot)]
+			local theirs = startSpot(other)
 			if other.Side ~= unit.Side and flatDistance(mine, theirs) <= config.AreaRadius then
 				table.insert(found, other)
 			end
@@ -417,14 +469,39 @@ function ArenaEngine.run(teams: { TeamInput }, options: { Seed: number? }): { [s
 		local arrive = start + flatDistance(unit.Pos3, destination) / config.WalkSpeed
 		unit.Pos3 = destination
 		unit.MovingUntil = arrive
-		-- Estilingue: chega, mira e só então a pedra acerta
-		unit.Next = math.max(unit.Next, arrive + config.SettleTime + (if shooter(unit) then config.ShotAim else 0))
+		unit.Next = math.max(unit.Next, arrive + config.SettleTime)
 		core.emit(state, { T = "Move", U = unit.Key, To = index, Arrive = round2(arrive) })
+	end
+
+	-- Vaga tomada por alguém fora dos 24 lugares (o Indo Ali e quem está em volta dele)? As vagas em volta dele olham todo
+	-- mundo que está de pé
+	local function crowded(unit: any, index: number): boolean
+		for _, other in state.units do
+			if
+				other ~= unit
+				and other.Alive
+				and (index > Layout.BasePoints or not other.Point or other.Point > Layout.BasePoints)
+				and flatDistance(other.Pos3, Layout.Points[index]) < config.GuardSpots.MinGap
+			then
+				return true
+			end
+		end
+		return false
 	end
 
 	-- "attack" (alvo colado), "wait", hora (alguém vem para perto, ou não há vaga), "move", lugar
 	local function decide(unit: any): (string, number?)
 		local now = clock + cursor
+		-- Indo Ali: nunca anda; todo mundo andando = espera o primeiro chegar
+		if shooter(unit) then
+			local arrival = math.huge
+			for _, other in state.units do
+				if other.Side ~= unit.Side and other.Alive and not settled(other) then
+					arrival = math.min(arrival, other.MovingUntil)
+				end
+			end
+			return "wait", if arrival < math.huge then arrival + config.SettleTime else now + config.RetryTime
+		end
 		local close = adjacent(unit)
 		if close[1] then
 			unit.Target = close[1]
@@ -463,12 +540,18 @@ function ArenaEngine.run(teams: { TeamInput }, options: { Seed: number? }): { [s
 		end)
 		for _, enemy in enemies do
 			local best, bestDistance = nil, math.huge
+			local guards = if shooter(enemy) then Layout.guardPoints(enemy.Side, enemy.Slot) else nil
 			for index, point in Layout.Points do
+				-- Vagas em volta da formação: só para ir no Indo Ali que está nela
+				if index > Layout.BasePoints and not (guards and table.find(guards, index)) then
+					continue
+				end
 				local owner = holder[index]
 				if
 					(owner == nil or not owner.Alive)
 					and index ~= unit.Point
 					and flatDistance(point, enemy.Pos3) <= config.AttackRange
+					and not crowded(unit, index)
 				then
 					local distance = flatDistance(unit.Pos3, point)
 					if distance < bestDistance then
@@ -527,9 +610,11 @@ function ArenaEngine.run(teams: { TeamInput }, options: { Seed: number? }): { [s
 	-- Começo (escudos, arrancada, Gravidade) e todos andam até o lugar do par, já com o alvo marcado
 	core.startBattle(state)
 	for _, unit in state.units do
-		local side, slot = Layout.opponent(unit.Side, unit.Slot)
-		unit.Target = byKey[side .. slot]
-		moveTo(unit, Layout.fightPoint(unit.Side, unit.Slot))
+		if shooter(unit) then
+			unit.Next = math.max(unit.Next, config.ShotAim) -- fica no lugar: mira e atira de lá
+			continue
+		end
+		moveTo(unit, startPoint[unit])
 		if not unit.Target then
 			unit.ThinkAt = unit.MovingUntil + config.SettleTime
 		end
@@ -775,6 +860,7 @@ type State = {
 	-- Ganchos da Arena (ver o cabeçalho); nil = luta de 2 lados
 	targetOf: ((Unit) -> Unit?)?,
 	betweenOf: ((Unit, Unit) -> number)?, -- Arena: brainrots no caminho da pedra (BackShot)
+	farFrom: ((Unit, Unit) -> boolean)?, -- Arena: alvo fora do alcance de um golpe comum (FarPercent do BackShot)
 	areaOf: ((Unit) -> { Unit })?,
 	startFoes: ((Unit) -> { Unit })?,
 	onDeath: ((Unit) -> ())?,
@@ -1091,6 +1177,13 @@ local function heal(
 	end
 end
 
+-- "Atacar" do treino (16/12/2026, pedido do usuário: só o ataque básico, sempre): state.basicOnly = quem está dando esse
+-- ataque. A habilidade da espécie que troca o ataque, sai junto dele ou depende de chance não sai (nem gasta as cargas);
+-- artefato (Name) e árvore de skills (Silent) valem
+local function basicHolds(state: State, unit: Unit, effect: any): boolean
+	return state.basicOnly == unit and effect.Name == nil and not effect.Silent
+end
+
 -- Maçã (artefato): conta os golpes que acertaram, dados ou levados; a cada Every, cura Percent da Vida máxima.
 -- Com Dealt (Trulimero, 14/11/2026): só os golpes que ELE deu contam. dealt = este golpe foi dele
 local function countHit(state: State, unit: Unit, dealt: boolean)
@@ -1100,12 +1193,29 @@ local function countHit(state: State, unit: Unit, dealt: boolean)
 	end
 	local holder = unit :: any
 	holder.HitCount = (holder.HitCount or 0) + 1
+	-- "Atacar" do treino: só o golpe, sem a cura das Nadadeiras; a carga cheia espera (basicHolds)
+	local held = false
 	if dealt then
-		holder.DealtCount = (holder.DealtCount or 0) + 1
+		for _, effect in list do
+			local every = effect.Every or 0
+			if
+				(effect :: any).Dealt
+				and every > 0
+				and ((holder.DealtCount or 0) + 1) % every == 0
+				and basicHolds(state, unit, effect)
+			then
+				held = true
+			end
+		end
+		if not held then
+			holder.DealtCount = (holder.DealtCount or 0) + 1
+		end
 	end
 	for _, effect in list do
 		local every = effect.Every or 0
-		local count = if (effect :: any).Dealt then (if dealt then holder.DealtCount else 0) else holder.HitCount
+		local count = if (effect :: any).Dealt
+			then (if dealt and not held then holder.DealtCount else 0)
+			else holder.HitCount
 		if every > 0 and count > 0 and count % every == 0 then
 			-- Com Name = artefato (Maçã Dourada); sem = habilidade (Trulimero)
 			local name = (effect :: any).Name
@@ -1532,12 +1642,12 @@ local function applyOnHit(state: State, attacker: Unit, target: Unit, patternStu
 		tryStun(state, attacker, target, patternStun, attacker.PassiveName, nil, nil, nil, bury)
 	end
 	for _, effect in effects(attacker, "Stun") do
-		if roll(state, effect.Chance) then
+		if not basicHolds(state, attacker, effect) and roll(state, effect.Chance) then
 			tryStun(state, attacker, target, effect.Turns or 1, attacker.PassiveName, effect.Vulnerable)
 		end
 	end
 	for _, effect in effects(attacker, "Burn") do
-		if roll(state, effect.Chance) then
+		if not basicHolds(state, attacker, effect) and roll(state, effect.Chance) then
 			local turns = effect.Turns or 1
 			local current = target.Burn
 			local seconds = timed(state)
@@ -1606,7 +1716,12 @@ local function applyOnHit(state: State, attacker: Unit, target: Unit, patternStu
 		})
 	end
 	for _, effect in effects(attacker, "Debuff") do
-		if not effect.AtStart and roll(state, effect.Chance or 1) and applyDebuff(state, attacker, target, effect) then
+		if
+			not effect.AtStart
+			and not basicHolds(state, attacker, effect)
+			and roll(state, effect.Chance or 1)
+			and applyDebuff(state, attacker, target, effect)
+		then
 			emit(state, {
 				T = "Status",
 				U = attacker.Key,
@@ -1921,10 +2036,17 @@ local function ambushOf(attacker: Unit): number
 	return 1 + bonus
 end
 
--- Pedrada de trás (BackShot): Percent a mais por brainrot no caminho até o alvo
+-- Pedrada de trás (BackShot): Percent a mais por brainrot no caminho até o alvo; na Arena, mais FarPercent em quem não
+-- está perto (16/12/2026, pedido do usuário). Os dois somam
 local function backShotOf(state: State, attacker: Unit, target: Unit): number
 	local shot = effects(attacker, "BackShot")[1]
-	return if shot then 1 + (shot.Percent or 0) * betweenOf(state, attacker, target) else 1
+	if not shot then
+		return 1
+	end
+	local far = state.farFrom ~= nil and state.farFrom(attacker, target)
+	return 1
+		+ (shot.Percent or 0) * betweenOf(state, attacker, target)
+		+ (if far then (shot :: any).FarPercent or 0 else 0)
 end
 
 local function rollDamage(
@@ -2816,7 +2938,33 @@ local function grab(state: State, unit: Unit, target: Unit, soloFinish: number?)
 	emit(state, { T = "Release", U = unit.Key, Target = target.Key })
 end
 
+-- O ataque do "Atacar" do treino (state.basicOnly): um golpe básico e mais nada. A conta de ataques para uma antes da
+-- habilidade (cargas cheias ficam cheias: ela sai na varinha ou na simulação)
+local function basicAttack(state: State, unit: Unit)
+	local target = targetOf(state, unit)
+	if not unit.Alive or not target then
+		return
+	end
+	local info = chargeInfo(unit)
+	local full = info ~= nil and info.Kind == "Period" and chargeCount(unit, info) >= info.Need
+	local step = patternStep(unit, unit.Attacks + 1)
+	if not full and (step == nil or next(step :: any) == nil) then
+		unit.Attacks += 1
+	end
+	local bonus = unit.PendingBonus
+	unit.PendingBonus = 0
+	strike(state, unit, target, "Attack", 1, {
+		Multiplier = 1 + bonus,
+		Passive = if bonus > 0 then unit.PassiveName else nil,
+		Basic = true,
+	})
+end
+
 local function actInner(state: State, unit: Unit)
+	if state.basicOnly == unit then
+		basicAttack(state, unit)
+		return
+	end
 	-- Dentro do coco (Casca de Coco) não ataca, nem pela mordida do Glorbo
 	if (unit :: any).Shell then
 		return
@@ -3697,7 +3845,17 @@ local function playTurn(state: State, unit: Unit)
 		if not unit.Alive then
 			return
 		end
-		if shellReady(state, unit) then
+		if state.basicOnly == unit then
+			-- "Atacar" do treino: sempre o golpe básico. Dentro do coco sai dele antes; a carga da Casca de Coco acende,
+			-- mas ele não entra no coco
+			shellLeave(state, unit)
+			act(state, unit)
+			if unit.Alive and unit.Hp > 0 then
+				shellCount(state, unit);
+				(unit :: any).ShellPending = nil
+				syncCharge(state, unit)
+			end
+		elseif shellReady(state, unit) then
 			-- Cargas cheias da Casca de Coco: a habilidade é o turno dele (entra no coco, sem atacar)
 			shellEnter(state, unit, effects(unit, "CocoShell")[1])
 			syncCharge(state, unit)
@@ -4199,13 +4357,16 @@ local function startBattle(state: State)
 		for _, effect in effects(unit, "Debuff") do
 			if effect.AtStart then
 				local foes = if state.startFoes then state.startFoes(unit) else state.sides[other(unit.Side)]
+				local keys = {}
 				for _, foe in foes do
 					applyDebuff(state, unit, foe, effect)
+					table.insert(keys, foe.Key)
 				end
 				emit(state, {
 					T = "Debuff",
 					U = unit.Key,
 					Targets = "All",
+					Foes = if state.startFoes then keys else nil, -- Arena: quem foi pego
 					Stat = effect.Stat,
 					Pct = effect.Percent,
 					Turns = debuffTurns(effect),
@@ -4452,7 +4613,9 @@ end
 	vez dele, nem com Dano).
 
 		BattleEngine.openTraining(time, coco, efeitos)  → sessão, eventos do começo
-		BattleEngine.trainingStep(sessão, chave?)       → eventos (chave = esse brainrot age agora; nil = o próximo da fila)
+		BattleEngine.trainingStep(sessão, chave?)       → eventos (chave = esse brainrot dá um ataque básico agora, nunca a
+		                                                  habilidade; nil = o turno normal do próximo da fila)
+		BattleEngine.trainingOrder(sessão, chaves)      → muda a formação do seu time (1ª chave = frente)
 		BattleEngine.trainingSkill(sessão, chave, golpe) → eventos (a varinha: esse brainrot usa a habilidade agora)
 		BattleEngine.trainingDummy(sessão, mudança)     → eventos (Vida, escudo, stats e efeitos do coco)
 		BattleEngine.trainingTeamUp(sessão)             → alguém do seu time ainda está de pé?
@@ -4641,10 +4804,34 @@ function BattleEngine.trainingStep(session: Training, key: string?): { { [string
 		unit = pickNext(state)
 	end
 	if unit then
+		state.basicOnly = if key then unit else nil
 		trainingTurn(session, unit)
+		state.basicOnly = nil
 	end
 	dummyClock(state, session.dummy)
 	return takeEvents(state)
+end
+
+-- Formação mudada arrastando (16/12/2026, pedido do usuário): chaves na ordem nova; quem não veio (caído) vai para o fim
+function BattleEngine.trainingOrder(session: Training, keys: { string })
+	local side = session.state.sides.A
+	local order: { Unit } = {}
+	for _, key in keys do
+		for _, unit in side do
+			if unit.Key == key and not table.find(order, unit) then
+				table.insert(order, unit)
+			end
+		end
+	end
+	for _, unit in side do
+		if not table.find(order, unit) then
+			table.insert(order, unit)
+		end
+	end
+	for pos, unit in order do
+		unit.Pos = pos
+		side[pos] = unit
+	end
 end
 
 -- Varinha do treino (13/12/2026, pedido do usuário): o brainrot usa a habilidade AGORA, e o coco nunca joga. Só a
@@ -6355,7 +6542,8 @@ SOURCES["src/shared/Arena/BotFormation.luau"] = [=[
 	brainrot para o lugar novo no "Fight" (ArenaBattleController), como quando o jogador arrasta.
 
 	Regras (etiquetas em Config/BattleTagConfig):
-	  - Meio (lugar 2): o Tank de mais Vida; sem Tank, o AoE de mais Vida; sem nenhum, o de mais Vida.
+	  - Meio (lugar 2): o Tank de mais Vida; sem Tank, o AoE de mais Vida; sem nenhum, o de mais Vida. Ranged (Indo Ali) só
+	    vai no meio se todos forem (16/12/2026, pedido do usuário).
 	  - Lados (1 e 3): os outros dois, na ordem que dá o melhor confronto com quem está na frente de cada lado
 	    (Layout.opponent): SingleTarget quer pegar AoE (melhor) ou Tank e foge de outro SingleTarget; os outros fogem de
 	    SingleTarget (AoE mais que todos, porque é o alvo preferido dele).
@@ -6363,7 +6551,9 @@ SOURCES["src/shared/Arena/BotFormation.luau"] = [=[
 		BotFormation.shuffle(slots)           → embaralha os lugares (no lugar)
 		BotFormation.arrange(teams)           → troca team.Slots de cada time com Bot = true
 		BotFormation.slots(team, side, teams) → os lugares que o robô escolhe (sem mudar nada)
-		BotFormation.line(specs, get?)        → fila da luta por turnos (PvP Solo e Torre): mais tank na frente, mais frágil atrás
+		BotFormation.line(specs, get?)        → fila da luta por turnos (PvP Solo e Torre): mais tank na frente, mais frágil atrás, Ranged
+		                                        por último
+		BotFormation.offMiddle(slots, speciesOf) → tira o Ranged do meio numa formação sorteada (evento Arena)
 	teams = lado → { Bot: boolean, Units = { { Spec } }, Slots = { índice em Units ou 0, por lugar 1–3 } }
 ]]
 
@@ -6420,6 +6610,22 @@ function BotFormation.shuffle(slots: { number })
 	end
 end
 
+-- Formação sorteada com um Ranged no meio: troca com um dos lados que não seja Ranged
+function BotFormation.offMiddle(slots: { number }, speciesOf: (index: number) -> string?)
+	local function ranged(slot: number): boolean
+		return slots[slot] > 0 and BattleTagConfig.has(speciesOf(slots[slot]), "Ranged")
+	end
+	if not ranged(MIDDLE) then
+		return
+	end
+	for _, slot in SIDES do
+		if slots[slot] > 0 and not ranged(slot) then
+			slots[MIDDLE], slots[slot] = slots[slot], slots[MIDDLE]
+			return
+		end
+	end
+end
+
 function BotFormation.slots(team: any, side: string, teams: { [string]: any }): { number }
 	local indices = {}
 	for index in team.Units do
@@ -6428,12 +6634,13 @@ function BotFormation.slots(team: any, side: string, teams: { [string]: any }): 
 	if #indices == 0 then
 		return { 0, 0, 0 }
 	end
-	-- Meio: Tank de mais Vida, senão AoE de mais Vida, senão o de mais Vida
+	-- Meio: Tank de mais Vida, senão AoE de mais Vida, senão o de mais Vida que não seja Ranged, senão qualquer um
 	local middle
-	for _, tag in { "Tank", "AoE", "" } do
+	for _, tag in { "Tank", "AoE", "Close", "" } do
 		for _, index in indices do
 			local unit = team.Units[index]
-			if (tag == "" or has(unit, tag)) and (not middle or hp(unit) > hp(team.Units[middle])) then
+			local fits = tag == "" or (if tag == "Close" then not has(unit, "Ranged") else has(unit, tag))
+			if fits and (not middle or hp(unit) > hp(team.Units[middle])) then
 				middle = index
 			end
 		end
@@ -6471,7 +6678,8 @@ function BotFormation.slots(team: any, side: string, teams: { [string]: any }): 
 end
 
 -- Fila do PvP Solo (posição 1 = frente, apanha primeiro; 26/11/2026, pedido do usuário): os Tank primeiro, por Vida;
--- depois os outros, por Vida, e o de menos Vida (o mais "de papel") fica no fim. Ordena no lugar.
+-- depois os outros, por Vida, e o de menos Vida (o mais "de papel") fica no fim. Ranged (Indo Ali) sempre por último,
+-- não importa a Vida (16/12/2026, pedido do usuário). Ordena no lugar.
 -- get(item) → (espécie, Vida) para listas que não são UnitSpec (inimigos da Torre, 28/11/2026); nil = spec.Species/Stats.Hp
 function BotFormation.line(specs: { any }, get: ((any) -> (string, number))?)
 	local function key(spec: any): (number, number)
@@ -6480,6 +6688,9 @@ function BotFormation.line(specs: { any }, get: ((any) -> (string, number))?)
 			species, health = get(spec)
 		else
 			species, health = spec.Species, spec.Stats and spec.Stats.Hp or 0
+		end
+		if BattleTagConfig.has(species, "Ranged") then
+			return -1, health
 		end
 		return if BattleTagConfig.has(species, "Tank") then 1 else 0, health
 	end
@@ -6803,7 +7014,7 @@ local LENGTHS = {
 	["BallerinaCappuccina"] = { ["crouch"] = 0, ["crouch_walk"] = 1.5, ["idle"] = 4, ["idle_2"] = 2, ["interact"] = 0.5, ["parry"] = 0.64439999999999997, ["power"] = 1.05, ["run"] = 1, ["walk"] = 1 },
 	["TralaleroTralala"] = { ["attack"] = 0.71999999999999997, ["dance"] = 1.2, ["idle"] = 4, ["run"] = 0.46000000000000002, ["surf"] = 1.5, ["walk"] = 0.59999999999999998 },
 	["GiraffaCeleste"] = { ["attack"] = 0.80000000000000004, ["idle"] = 4, ["run"] = 0.55000000000000004, ["walk"] = 0.94999999999999996 },
-	["IndoAli"] = { ["attack"] = 0.94999999999999996, ["idle"] = 4, ["run"] = 0.5, ["twirl"] = 3.2000000000000002, ["walk"] = 0.80000000000000004 },
+	["IndoAli"] = { ["attack"] = 1.1000000000000001, ["attack1"] = 1.1000000000000001, ["attack2"] = 1.1000000000000001, ["attack3"] = 1.1000000000000001, ["attack4"] = 1.1000000000000001, ["idle"] = 4, ["run"] = 0.5, ["twirl"] = 3.2000000000000002, ["walk"] = 0.80000000000000004 },
 	["BonecaAmbalabu"] = { ["POSE"] = 0, ["POSE2"] = 0, ["crouch"] = 0, ["idle"] = 10, ["interact"] = 0.34999999999999998, ["power_idle"] = 0, ["power_in"] = 0.45000000000000001, ["power_walk"] = 0, ["run"] = 1.7, ["run_2"] = 1.7, ["walk"] = 0.55000000000000004 },
 	["OdinDinDinDun"] = { ["attack"] = 0.68000000000000005, ["flex"] = 2, ["idle"] = 4, ["run"] = 0.5, ["walk"] = 0.81999999999999995 },
 	["TrippiTroppi"] = { ["attack"] = 0.71999999999999997, ["confused"] = 2.3999999999999999, ["idle"] = 4, ["run"] = 0.41999999999999998, ["walk"] = 0.69999999999999996 },
@@ -6852,6 +7063,7 @@ SOURCES["src/shared/Brainrot/BrainrotStats.luau"] = [=[
 
 local Config = script.Parent.Parent.Config
 local ArtifactConfig = require(Config.ArtifactConfig)
+local BattleTagConfig = require(Config.BattleTagConfig)
 local CombatConfig = require(Config.CombatConfig)
 local BrainrotConfig = require(Config.BrainrotConfig)
 local RarityConfig = require(Config.RarityConfig)
@@ -6985,16 +7197,24 @@ end
 
 -- Melhor ordem da fila (posição 1 = frente, que apanha primeiro): a de maior
 -- F = soma de (Ataque × Velocidade) × (Vida dele + de quem está na frente). Na prática: Tanque na frente.
+-- Ranged (Indo Ali, BattleTagConfig) sempre no fim: só valem as ordens em que ninguém fica atrás dele (16/12/2026, pedido
+-- do usuário)
 function BrainrotStats.bestOrder(list: { Types.BrainrotData }): { Types.BrainrotData }
 	local best, bestScore = list, -1
 	for _, order in permutations(list) do
 		local score, shield = 0, 0
+		local rangedBefore, valid = false, true
 		for _, brainrot in order do
 			local stats = BrainrotStats.get(brainrot)
 			shield += stats.Hp
 			score += stats.Atk * stats.Spd * shield
+			local ranged = BattleTagConfig.has(brainrot.Species, "Ranged")
+			if rangedBefore and not ranged then
+				valid = false
+			end
+			rangedBefore = rangedBefore or ranged
 		end
-		if score > bestScore then
+		if valid and score > bestScore then
 			best, bestScore = order, score
 		end
 	end
@@ -7338,6 +7558,7 @@ local ALWAYS = {
 	Vulnerable = true,
 	HealPercent = true,
 	OwnHpDamage = true, -- THUMP do Morangofanto (16/12/2026): dano pela Vida máxima dele
+	FarPercent = true, -- Pedrada na Arena (16/12/2026): dano a mais em quem não está perto
 	PopBonus = true, -- Bolha (26/11/2026): dano a mais do golpe que estoura
 }
 
@@ -8415,7 +8636,10 @@ local ArenaBattleConfig = {
 	AttackRange = 11.25, -- colado: dá para bater sem andar (7,5)
 	AreaRadius = 12.75, -- golpe em área pega os inimigos até aqui de quem bate (8,5)
 	ShotLane = 4, -- pedra do Indo Ali: quem está a até isto da linha até o alvo conta como "entre" (16/12/2026)
-	ShotAim = 0.85, -- depois de chegar no lugar, o 1º tiro dele acerta no mínimo isto depois (mirar + pedra no ar)
+	ShotAim = 0.95, -- o 1º tiro dele acerta no mínimo isto depois do começo da luta (mirar + pedra no ar)
+	-- O Indo Ali luta parado no lugar da formação (16/12/2026, pedido do usuário): as vagas em volta dele para quem vem
+	-- bater (graus a partir da direção do centro; MinGap = distância mínima até quem já está em volta)
+	GuardSpots = { Radius = 9.5, Angles = { 23, -23, 69, -69 }, MinGap = 6.5 },
 	UnitScale = 1.5, -- tamanho dos brainrots na Arena (1)
 	FloorLift = 0.05, -- o anel do time fica isto acima do chão de verdade (nada no mesmo plano)
 
@@ -9524,21 +9748,24 @@ local BattleFxConfig = {
 	-- EndHold (05/12/2026, pedido do usuário): depois da última bala, espera o dano aparecer no alvo antes de passar a vez
 	Burst = { Color = Color3.fromRGB(255, 225, 90), Text = "RATATÁ!", BulletSize = 0.35, EndHold = 0.45 },
 	-- Estilingue do Indo Ali (Fx "Slingshot"; 16/12/2026, pedido do usuário; Client/UI/SlingStone): a pedra sai em Release
-	-- (a animação "attack"), fica Flight no ar e o dano sai na chegada. Arco = ArcShare da distância (entre ArcMin e
-	-- ArcMax) + ArcPerBetween por brainrot no caminho. ArenaFlight = na Arena; Brawl = na Piñata (animação Rate × mais
-	-- rápida, porque lá o dano sai na hora do golpe). MissShare = até onde ela segue quando o alvo esquiva
+	-- (segundo da animação), fica Flight no ar e o dano sai na chegada. ArenaFlight = na Arena; Brawl = na Piñata
+	-- (animação Rate × mais rápida, porque lá o dano sai na hora do golpe). MissShare = até onde ela segue quando o alvo
+	-- esquiva. Aims (16/12/2026, pedido do usuário) = quantos graus ele mira para cima com 0, 1, 2, 3 e 4+ brainrots no
+	-- caminho, uma animação para cada (attack, attack1 ... attack4; os mesmos AIMS de tools/modelgen/indo_ali_anims.py). A
+	-- pedra sai nessa direção; com alguém no caminho o arco tem pelo menos ArcClear studs (senão ela atravessa quem está perto)
 	Slingshot = {
-		Release = 0.42,
+		Release = 0.5,
+		Aims = { 5, 20, 30, 38, 45 },
 		Flight = 0.45,
 		ArenaFlight = 0.4,
 		Brawl = { Rate = 2.5, Flight = 0.15, Aim = Vector3.new(0, 4, 0) }, -- Aim: dos cascos ao corpo do burro
 		Size = 0.9,
 		Color = Color3.fromRGB(142, 146, 160),
 		Spin = 14, -- rad/s
-		ArcShare = 0.22,
-		ArcMin = 2,
-		ArcMax = 9,
-		ArcPerBetween = 1.2,
+		HeldScale = 1.6, -- a pedra no couro, na hora de soltar (STONE da animação): a que voa nasce desse tamanho...
+		GrowShare = 0.3, -- ...e chega ao Size nesta parte do caminho
+		ArcMin = 0.2,
+		ArcClear = 2.2,
 		-- Sons (16/12/2026, pedidos do usuário): pedra lançada, 20% mais grave; pedra acertando, JUNTO com o som normal de
 		-- levar golpe (Client/UI/HitSound)
 		ShotSound = { Id = "rbxassetid://82398084015744", Volume = 0.3, Pitch = 0.8 },
@@ -9911,6 +10138,9 @@ SOURCES["src/shared/Config/BattleTagConfig.luau"] = [=[
 		SingleTarget → dano forte num alvo só
 		MultiHit     → bate várias vezes num ataque (rajada, pulos, Za Warudo); mais chance de Jakalopita (o dano extra dela
 		               sai em cada golpe; 28/11/2026, pedido do usuário). Lirilì e Bobrito: Jakalopita sempre (FixedArtifacts)
+		Ranged       → atira de longe (16/12/2026, pedido do usuário): SEMPRE o último da fila (BotFormation.line, inimigos da
+		               Masmorra, "Equipar melhores"; na Arena, nunca no meio) e só artefato de dano (Artifacts.Ranged no lugar
+		               das outras tabelas, nunca a Fragrância de Luana)
 
 	Uma espécie pode ter mais de uma (Tralalero = AoE + SingleTarget; Boneca Ambalabu = Tank + AoE) ou nenhuma.
 	Espécie nova: uma linha em Species (sem linha = sem etiqueta).
@@ -9954,7 +10184,7 @@ BattleTagConfig.Species = {
 	FrigoCamelo = { "Tank" },
 	LiriliLarila = { "AoE", "MultiHit" }, -- Za Warudo: 4 golpes em todos
 	BallerinaCappuccina = { "SingleTarget" },
-	IndoAli = { "SingleTarget" }, -- estilingue no último da fila
+	IndoAli = { "SingleTarget", "Ranged" }, -- estilingue no último da fila; fica sempre atrás
 	BombombiniGusini = { "SingleTarget" },
 	-- Prismáticos
 	BrrBrrPatapim = { "Tank" },
@@ -9975,6 +10205,8 @@ BattleTagConfig.Artifacts = {
 	SingleTarget = { Trident = 4, Arrow = 4, Torch = 3, Crystal = 3, Judgment = 2, Scythe = 2, Boots = 1 },
 	-- Julgamento e Chamas de Goes valem em CADA alvo da área (o Julgamento a 33%, mas em até 9 alvos), Jakalopita em cada golpe
 	AoE = { Judgment = 4, Torch = 4, Crystal = 4, Trident = 3, Arrow = 2, Scythe = 2, Boots = 1 },
+	-- Só dano (16/12/2026, pedido do usuário): sem a Lâmina de Dante (roubo de vida), que não serve para quem está atrás
+	Ranged = { Trident = 4, Arrow = 4, Torch = 3, Crystal = 3, Judgment = 2, Boots = 1 },
 	MultiHit = { Crystal = 4 }, -- soma nas outras etiquetas: Jakalopita em cada golpe
 	None = { Trident = 3, Chestplate = 3, Scythe = 3, Arrow = 2, Dagger = 2, Boots = 2, GoldenApple = 2 },
 } :: { [string]: { [string]: number } }
@@ -9992,7 +10224,7 @@ function BattleTagConfig.perfumeChance(speciesId: string?): number
 	if own then
 		return own
 	end
-	if BattleTagConfig.has(speciesId, "Tank") then
+	if BattleTagConfig.has(speciesId, "Tank") or BattleTagConfig.has(speciesId, "Ranged") then
 		return 0
 	end
 	if BattleTagConfig.has(speciesId, "AoE") then
@@ -10008,6 +10240,8 @@ BattleTagConfig.FixedArtifacts = {
 	BobritoBandito = { "Crystal" }, -- Jakalopita
 	BurbaloniLuliloli = { "Cactus" }, -- Cacto (15/12/2026, pedido do usuário)
 	FrigoCamelo = { "Chestplate" }, -- Peitoral de Gripp (15/12/2026, pedido do usuário)
+	Morangofanto = { "Chestplate" }, -- Peitoral de Gripp (16/12/2026, pedido do usuário): o THUMP bate pela Vida máxima
+	Morangofanto2 = { "Chestplate" }, -- versão de teste (DEV)
 } :: { [string]: { string } }
 
 -- Peso a mais por espécie, quando a habilidade combina com um artefato (soma em cima da tabela da etiqueta)
@@ -10037,7 +10271,9 @@ function BattleTagConfig.artifactWeights(speciesId: string?): { [string]: number
 	local weights = {}
 	local tags = BattleTagConfig.of(speciesId)
 	local weighted = {}
-	for _, tag in tags do
+	-- Ranged vale no lugar das outras etiquetas (só artefato de dano)
+	local ranged = table.find(tags, "Ranged") ~= nil
+	for _, tag in if ranged then { "Ranged" } else tags do
 		if BattleTagConfig.Artifacts[tag] and tag ~= "MultiHit" then
 			table.insert(weighted, tag)
 		end
@@ -10103,7 +10339,9 @@ local Generated = require(script.Parent.BlockAnimGenerated) :: { [string]: any }
 
 -- End: quando o golpe termina (padrão: fim da animação). Fx (06/12/2026): golpe só da habilidade com esse Fx (Gororoba
 -- do Pa Pa Pim Pa Pa Pum); o golpe normal nunca usa
-export type Attack = { Name: string, Hit: number, End: number?, Fx: string? }
+-- Alone (16/12/2026): a animação tem a pose inteira, com os braços já no lugar (Indo Ali): toca sempre sozinha, nunca
+-- somada ao idle, também na academia e na galeria (na luta os golpes já tocam sozinhos)
+export type Attack = { Name: string, Hit: number, End: number?, Fx: string?, Alone: boolean? }
 export type Entry = {
 	Attacks: { Attack }?,
 	Reach: number?,
@@ -10225,9 +10463,10 @@ local SPECIES: { [string]: Entry } = {
 		Showcase = "bounce",
 	},
 	-- Modelo nosso (16/12/2026; tools/modelgen/indo_ali.py e indo_ali_anims.py): "attack" = estica o estilingue e solta a
-	-- pedra em 0,42 s (Hit; o dano só sai quando ela chega, BattleFxConfig.Slingshot). Nunca anda até o alvo
+	-- pedra em 0,5 s (Hit; o dano só sai quando ela chega, BattleFxConfig.Slingshot). Nunca anda até o alvo.
+	-- attack1 ... attack4 = a mesma, mirando mais para cima (Client/UI/SlingStone.animation)
 	IndoAli = {
-		Attacks = { { Name = "attack", Hit = 0.42 } },
+		Attacks = { { Name = "attack", Hit = 0.5, Alone = true } },
 		Reach = 4,
 		Showcase = "twirl",
 		HorizontalSpeed = true,
@@ -10703,7 +10942,7 @@ DungeonConfig.Color = Color3.fromRGB(170, 90, 255) -- roxo do portal (botões, t
 -- com esse nível e estrelas; o chefe com BossStars
 -- MaxRarity (10/12/2026, pedido do usuário): teto da raridade dos inimigos (Guardiões também); da sala RarityRise.From
 -- em diante sobe uma raridade, e mais uma a cada RarityRise.Every salas (Fácil: Épico na 25, Lendário na 35...). Sem
--- MaxRarity = sem teto
+-- MaxRarity = teto no Prismático desde a sala 1 (Difícil: só as de baixo vão saindo, desde a RarityRise.From)
 DungeonConfig.RarityRise = { From = 25, Every = 10 }
 
 -- Teto do efeito somado num brainrot, todas as cartas juntas (10/12/2026, pedido do usuário: Raio em cadeia + Golpe
@@ -10713,10 +10952,11 @@ DungeonConfig.EffectCaps = { Splash = 1 }
 -- Texto no peito de quem está na masmorra (10/12/2026, pedido do usuário; MenuLabelController)
 DungeonConfig.RoomLabel = { Title = "MASMORRA", Line = "Andar {room}", Color = Color3.fromRGB(170, 110, 255) }
 DungeonConfig.RoomLabelEvery = 0.25 -- s entre duas conferências do atributo DungeonRoom
--- Junto com cada raridade nova sai a mais comum de baixo (a faixa anda inteira); para quando o teto chega aqui (Prismático)
+-- Junto com cada raridade nova sai a mais comum de baixo (a faixa anda inteira); o teto para aqui (Prismático)
 DungeonConfig.TopRarityOrder = 7
--- Chegando no Prismático, sobram sempre as 4 raridades de cima (Épico a Prismático; 10/12/2026, pedido do usuário)
-DungeonConfig.KeepTopRarities = 4
+-- Teto no Prismático: as de baixo continuam saindo, uma a cada RarityRise.Every salas, até sobrarem estas de cima
+-- (16/12/2026, pedido do usuário: o Mítico nunca deixa de vir = Mítico e Prismático; era 4, Épico a Prismático)
+DungeonConfig.KeepTopRarities = 2
 
 DungeonConfig.Difficulties = {
 	{
@@ -11741,9 +11981,9 @@ DungeonConfig.PromptDistance = 12
 DungeonConfig.Chest = {
 	Image = "rbxassetid://97563688782997", -- baú do usuário (assets/ui/dungeon/Bau.png)
 	Growth = 1.25, -- 10/12/2026 (pedido do usuário; era 1,5)
-	-- Crescimento só dos 💎 por dificuldade (sem linha = Growth). Difícil 14/12/2026 (pedido do usuário): o teto de
-	-- 20K 💎 só chega no Guardião da sala 100 (era 1,25 = teto na sala 80)
-	DiamondGrowth = { Hard = 1.1721 },
+	-- Crescimento só dos 💎 por dificuldade (sem linha = Growth). Difícil 16/12/2026 (pedido do usuário): o
+	-- teto de 20K 💎 chega no Guardião da sala 90 (1,25 = sala 80; de 14 a 16/12 era 1,1721 = sala 100)
+	DiamondGrowth = { Hard = 1.2038 } :: { [string]: number },
 	-- Moedas: o Guardião põe base × crescimento × o multiplicador de moedas do jogador (11/12/2026, pedido do usuário:
 	-- base −45%, eram 100K/300K/1M, e o multiplicador passou a valer); o baú mostra e o teto (Cap) conta já multiplicado
 	Base = {
@@ -11777,15 +12017,20 @@ DungeonConfig.Shards = {
 	Color = Color3.fromRGB(90, 235, 80),
 	Growth = 1.25,
 	-- 12/12/2026 (pedido do usuário): o teto da descida (Cap) só chega no Guardião da sala 80 (era 2/5/10; antes 4/8/16)
-	-- 14/12/2026 (pedido do usuário): o Difícil chega nos 1000 só no Guardião da sala 100 pelo multiplicador próprio
-	-- (GrowthBy; com o Growth 1,25 chegava na sala 80)
-	GrowthBy = { Hard = 1.1755 },
+	-- GrowthBy = crescimento próprio de uma dificuldade (sem linha = Growth). 16/12/2026 (pedido do usuário): o Difícil
+	-- voltou aos 1000 no Guardião da sala 80 (de 14 a 16/12 era 1,1755 = sala 100)
+	GrowthBy = {} :: { [string]: number },
 	Base = { Easy = 1.1, Medium = 2.2, Hard = 7.25 },
-	-- Teto por descida (10/12/2026, pedido do usuário, como o do baú): passou = os Guardiões seguintes não dão mais.
+	-- Teto por descida (10/12/2026, pedido do usuário, como o do baú): passou = os Guardiões seguintes dão só o After.
 	-- 10/12/2026: o Difícil também tem (era Fácil 70, Médio 140, Difícil sem)
 	Cap = { Easy = 150, Medium = 300, Hard = 1000 },
-	-- Depois do teto (14/12/2026, pedido do usuário): Guardião de sala acima de Room dá Shards fixos, sem teto
-	After = { Hard = { Room = 100, Shards = 50 } },
+	-- Depois do teto (14/12/2026, pedido do usuário): Guardião de sala acima de Room dá Shards fixos, sem teto.
+	-- Room = a sala do teto (16/12/2026: 80; era 100). Fácil e Médio também desde 16/12/2026 (pedido do usuário)
+	After = {
+		Easy = { Room = 80, Shards = 8 },
+		Medium = { Room = 80, Shards = 20 },
+		Hard = { Room = 80, Shards = 50 },
+	},
 }
 
 -- Loja da masmorra (painel à direita da janela do portal, tudo à mostra, sem rolar): item da ShopConfig → preço em
@@ -15235,10 +15480,11 @@ local LIST: { Species } = {
 		Passive = {
 			Name = "Pedrada",
 			Description = "Sempre atira no último inimigo da fila.\n\nCausa {1.Percent} a mais de dano para cada brainrot entre ele e o alvo.",
-			ArenaDescription = "Sempre atira no inimigo mais longe, sem sair do lugar.\n\nCausa {1.Percent} a mais de dano para cada brainrot entre ele e o alvo.",
+			ArenaDescription = "Não sai do lugar e sempre atira no inimigo mais longe.\n\nCausa {1.FarPercent} a mais de dano em quem não está perto dele.\n\nCausa mais {1.Percent} para cada brainrot entre ele e o alvo.",
 			Fx = "Slingshot",
 			Effects = {
-				{ Type = "BackShot", Percent = 0.1, Fx = "Slingshot" },
+				-- FarPercent: só na Arena, em quem está fora do alcance de um golpe comum (AttackRange)
+				{ Type = "BackShot", Percent = 0.1, FarPercent = 0.2, Fx = "Slingshot" },
 			},
 		},
 		Shout = "Indo ali... já volto!",
@@ -16832,27 +17078,24 @@ function DungeonRules.enemies(difficulty: number, room: number, seed: number): {
 	local count = if boss then DungeonConfig.bossCount(room) else DungeonConfig.Rooms.EnemyCount
 	local function freshPool(): { string }
 		local list = table.clone(poolOf(entry.Enemies.MinRarity, true))
-		-- Teto de raridade que sobe com as salas (DungeonConfig.RarityRise; 10/12/2026)
+		-- Faixa de raridades que sobe com as salas (DungeonConfig.RarityRise; 10/12/2026): cada raridade nova de cima tira
+		-- a mais comum de baixo. Teto no Prismático: as de baixo continuam saindo até sobrarem as KeepTopRarities de
+		-- cima (16/12/2026, pedido do usuário). Sem MaxRarity (Difícil) = teto no Prismático desde a sala 1
 		local maxRarity = (entry.Enemies :: any).MaxRarity
-		if maxRarity then
-			local rise = DungeonConfig.RarityRise
-			local maxOrder = RarityConfig.get(maxRarity).Order
-			-- Cada raridade nova de cima tira a mais comum de baixo (10/12/2026, pedido do usuário); no Prismático para
-			-- Sala de começo por dificuldade (RarityRiseFrom; 11/12/2026), senão a geral
-			local riseFrom = (entry :: any).RarityRiseFrom or rise.From
-			local steps = if room >= riseFrom then 1 + math.floor((room - riseFrom) / rise.Every) else 0
-			steps = math.min(steps, DungeonConfig.TopRarityOrder - maxOrder)
-			local top = maxOrder + steps
-			-- O chão nunca passa das KeepTop raridades de cima (Épico a Prismático: sempre sobram 4)
-			local bottom = math.min(
-				RarityConfig.get(entry.Enemies.MinRarity).Order + steps,
-				DungeonConfig.TopRarityOrder - DungeonConfig.KeepTopRarities + 1
-			)
-			for index = #list, 1, -1 do
-				local order = RarityConfig.get((SpeciesConfig.get(list[index]) :: any).Rarity).Order
-				if order > top or order < bottom then
-					table.remove(list, index)
-				end
+		local topOrder = DungeonConfig.TopRarityOrder
+		local rise = DungeonConfig.RarityRise
+		-- Sala de começo por dificuldade (RarityRiseFrom; 11/12/2026), senão a geral
+		local riseFrom = (entry :: any).RarityRiseFrom or rise.From
+		local steps = if room >= riseFrom then 1 + math.floor((room - riseFrom) / rise.Every) else 0
+		local top = math.min((if maxRarity then RarityConfig.get(maxRarity).Order else topOrder) + steps, topOrder)
+		local bottom = math.min(
+			RarityConfig.get(entry.Enemies.MinRarity).Order + steps,
+			topOrder - DungeonConfig.KeepTopRarities + 1
+		)
+		for index = #list, 1, -1 do
+			local order = RarityConfig.get((SpeciesConfig.get(list[index]) :: any).Rarity).Order
+			if order > top or order < bottom then
+				table.remove(list, index)
 			end
 		end
 		if boss then
@@ -16930,8 +17173,12 @@ function DungeonRules.enemies(difficulty: number, room: number, seed: number): {
 		})
 	end
 	-- Fila igual à do jogador (10/12/2026, pedido do usuário): Tanque na frente, Lutador no meio, Assassino atrás
-	-- (DungeonConfig.Roles pelas etiquetas; quem cumpre mais de uma fica na mais da frente); empate = mais Vida na frente
+	-- (DungeonConfig.Roles pelas etiquetas; quem cumpre mais de uma fica na mais da frente); empate = mais Vida na frente. Ranged (Indo Ali) é sempre o
+	-- último, até atrás da Girafa (BackLine; 16/12/2026, pedido do usuário)
 	local function rank(enemy: any): number
+		if BattleTagConfig.has(enemy.Brainrot.Species, "Ranged") then
+			return #DungeonConfig.Roles + 3
+		end
 		if table.find(DungeonConfig.Boss.BackLine, enemy.Brainrot.Species) then
 			return #DungeonConfig.Roles + 2
 		end
@@ -17512,6 +17759,10 @@ SOURCES["src/shared/Events/ArenaBattleLayout.luau"] = [=[
 		Layout.right(side)             → a direita de quem está na arquibancada olhando para o centro
 		Layout.formation(side, slot)   → onde o brainrot do slot fica antes da luta (1 = esquerda, 2 = meio, 3 = direita)
 		Layout.Points                  → os 24 lugares de luta: 1–12 onde cada par se encontra, 13–24 as vagas do lado
+		                                 25 em diante: as vagas em volta de cada lugar da formação, só para bater em quem luta
+		                                 parado nele (Indo Ali; 16/12/2026)
+		Layout.BasePoints              → 24
+		Layout.guardPoints(side, slot) → índices em Points das vagas em volta do lugar da formação
 		Layout.fightPoint(side, slot)  → índice em Points de onde o slot luta no começo
 		Layout.opponent(side, slot)    → side, slot do alvo marcado no começo
 		Layout.neighbor(side, offset)  → o time da direita (−1), da esquerda (+1) ou da frente (2)
@@ -17613,7 +17864,29 @@ local ordered: { Vector3 } = {}
 for index = 1, cornerSpot do
 	ordered[index] = points[index]
 end
+Layout.BasePoints = cornerSpot
+-- Vagas em volta de cada lugar da formação, viradas para o centro
+local guards: { [string]: { number } } = {}
+for _, side in sides do
+	for slot = 1, 3 do
+		local spot = Layout.formation(side, slot)
+		local inward = -Vector3.new(spot.X, 0, spot.Z).Unit
+		local list = {}
+		for _, degrees in config.GuardSpots.Angles do
+			local angle = math.rad(degrees)
+			local cos, sin = math.cos(angle), math.sin(angle)
+			local way = Vector3.new(inward.X * cos - inward.Z * sin, 0, inward.X * sin + inward.Z * cos)
+			table.insert(ordered, spot + way * config.GuardSpots.Radius)
+			table.insert(list, #ordered)
+		end
+		guards[side .. slot] = list
+	end
+end
 Layout.Points = ordered
+
+function Layout.guardPoints(side: string, slot: number): { number }
+	return guards[side .. slot] or {}
+end
 
 function Layout.standCFrame(side: string): CFrame
 	local stand = config.Stand

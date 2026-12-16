@@ -1097,12 +1097,12 @@
       ],
       "Id": "IndoAli",
       "Name": "Indo Ali",
-      "Passive": "Sempre atira no inimigo mais longe, sem sair do lugar.\n\nCausa 10% a mais de dano para cada brainrot entre ele e o alvo.",
+      "Passive": "Não sai do lugar e sempre atira no inimigo mais longe.\n\nCausa 20% a mais de dano em quem não está perto dele.\n\nCausa mais 10% para cada brainrot entre ele e o alvo.",
       "PassiveByStars": [
-        "Sempre atira no inimigo mais longe, sem sair do lugar.\n\nCausa 10% a mais de dano para cada brainrot entre ele e o alvo.",
-        "Sempre atira no inimigo mais longe, sem sair do lugar.\n\nCausa 15% a mais de dano para cada brainrot entre ele e o alvo.",
-        "Sempre atira no inimigo mais longe, sem sair do lugar.\n\nCausa 20% a mais de dano para cada brainrot entre ele e o alvo.",
-        "Sempre atira no inimigo mais longe, sem sair do lugar.\n\nCausa 25% a mais de dano para cada brainrot entre ele e o alvo."
+        "Não sai do lugar e sempre atira no inimigo mais longe.\n\nCausa 20% a mais de dano em quem não está perto dele.\n\nCausa mais 10% para cada brainrot entre ele e o alvo.",
+        "Não sai do lugar e sempre atira no inimigo mais longe.\n\nCausa 30% a mais de dano em quem não está perto dele.\n\nCausa mais 15% para cada brainrot entre ele e o alvo.",
+        "Não sai do lugar e sempre atira no inimigo mais longe.\n\nCausa 40% a mais de dano em quem não está perto dele.\n\nCausa mais 20% para cada brainrot entre ele e o alvo.",
+        "Não sai do lugar e sempre atira no inimigo mais longe.\n\nCausa 50% a mais de dano em quem não está perto dele.\n\nCausa mais 25% para cada brainrot entre ele e o alvo."
       ],
       "Rarity": "Mythic",
       "Role": "Speedy"
