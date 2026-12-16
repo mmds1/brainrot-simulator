@@ -674,14 +674,14 @@
         "Id": "Medium",
         "Index": 2,
         "Name": "Médio",
-        "Recommended": 329951
+        "Recommended": 342712
       },
       {
         "Color": "#ff4650",
         "Id": "Hard",
         "Index": 3,
         "Name": "Difícil",
-        "Recommended": 689097
+        "Recommended": 681821
       }
     ],
     "Fights": 5000,
@@ -845,6 +845,30 @@
     },
     {
       "Base": {
+        "Atk": 160,
+        "Hp": 3240,
+        "Spd": 100
+      },
+      "BrawlPassiveByStars": [
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será um pulo bem alto que esmaga o primeiro inimigo: quebra todo o escudo dele, causa 13% da própria Vida máxima como dano e atordoa o alvo por 1 turno.",
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será um pulo bem alto que esmaga o primeiro inimigo: quebra todo o escudo dele, causa 19.5% da própria Vida máxima como dano e atordoa o alvo por 1 turno.",
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será um pulo bem alto que esmaga o primeiro inimigo: quebra todo o escudo dele, causa 26% da própria Vida máxima como dano e atordoa o alvo por 1 turno.",
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será um pulo bem alto que esmaga o primeiro inimigo: quebra todo o escudo dele, causa 32.5% da própria Vida máxima como dano e atordoa o alvo por 1 turno."
+      ],
+      "Id": "Morangofanto",
+      "Name": "Morangofanto",
+      "Passive": "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será um pulo bem alto que esmaga o alvo: quebra todo o escudo dele, causa 13% da própria Vida máxima como dano e atordoa o alvo por 2.5 s.",
+      "PassiveByStars": [
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será um pulo bem alto que esmaga o alvo: quebra todo o escudo dele, causa 13% da própria Vida máxima como dano e atordoa o alvo por 2.5 s.",
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será um pulo bem alto que esmaga o alvo: quebra todo o escudo dele, causa 19.5% da própria Vida máxima como dano e atordoa o alvo por 2.5 s.",
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será um pulo bem alto que esmaga o alvo: quebra todo o escudo dele, causa 26% da própria Vida máxima como dano e atordoa o alvo por 2.5 s.",
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será um pulo bem alto que esmaga o alvo: quebra todo o escudo dele, causa 32.5% da própria Vida máxima como dano e atordoa o alvo por 2.5 s."
+      ],
+      "Rarity": "Secret",
+      "Role": "Tank"
+    },
+    {
+      "Base": {
         "Atk": 190,
         "Hp": 2500,
         "Spd": 100
@@ -942,7 +966,7 @@
     {
       "Base": {
         "Atk": 150,
-        "Hp": 1080,
+        "Hp": 1600,
         "Spd": 140
       },
       "BrawlPassiveByStars": [
@@ -965,9 +989,9 @@
     },
     {
       "Base": {
-        "Atk": 150,
+        "Atk": 140,
         "Hp": 1060,
-        "Spd": 141
+        "Spd": 160
       },
       "BrawlPassiveByStars": [
         "Antes de todos agirem, voa por cima do inimigo com menos Vida e solta um napalm nele: 2.5x do seu ataque. Ao cair, explode em quem o derrubou: 2x do seu ataque.",
@@ -1058,6 +1082,30 @@
       ],
       "Rarity": "Mythic",
       "Role": "Tank"
+    },
+    {
+      "Base": {
+        "Atk": 120,
+        "Hp": 1100,
+        "Spd": 170
+      },
+      "BrawlPassiveByStars": [
+        "Sempre atira no último inimigo da fila.\n\nCausa 10% a mais de dano para cada brainrot entre ele e o alvo.",
+        "Sempre atira no último inimigo da fila.\n\nCausa 15% a mais de dano para cada brainrot entre ele e o alvo.",
+        "Sempre atira no último inimigo da fila.\n\nCausa 20% a mais de dano para cada brainrot entre ele e o alvo.",
+        "Sempre atira no último inimigo da fila.\n\nCausa 25% a mais de dano para cada brainrot entre ele e o alvo."
+      ],
+      "Id": "IndoAli",
+      "Name": "Indo Ali",
+      "Passive": "Sempre atira no inimigo mais longe, sem sair do lugar.\n\nCausa 10% a mais de dano para cada brainrot entre ele e o alvo.",
+      "PassiveByStars": [
+        "Sempre atira no inimigo mais longe, sem sair do lugar.\n\nCausa 10% a mais de dano para cada brainrot entre ele e o alvo.",
+        "Sempre atira no inimigo mais longe, sem sair do lugar.\n\nCausa 15% a mais de dano para cada brainrot entre ele e o alvo.",
+        "Sempre atira no inimigo mais longe, sem sair do lugar.\n\nCausa 20% a mais de dano para cada brainrot entre ele e o alvo.",
+        "Sempre atira no inimigo mais longe, sem sair do lugar.\n\nCausa 25% a mais de dano para cada brainrot entre ele e o alvo."
+      ],
+      "Rarity": "Mythic",
+      "Role": "Speedy"
     },
     {
       "Base": {
@@ -1354,6 +1402,12 @@
         4268772,
         7215492
       ],
+      "Morangofanto": [
+        595810,
+        1625854,
+        3598486,
+        6081870
+      ],
       "PaPaPimPaPaPum": [
         570031,
         1555808,
@@ -1417,6 +1471,10 @@
       {
         "Id": "CappuccinoAssassino",
         "Name": "Cappuccino Assassino"
+      },
+      {
+        "Id": "Morangofanto",
+        "Name": "Morangofanto"
       },
       {
         "Id": "PaPaPimPaPaPum",
