@@ -1542,7 +1542,13 @@ local function emitSlows(state: State, unit: Unit)
 	local list, strongest = {}, nil
 	for key, debuff in unit.Debuffs do
 		if debuff.Stat == "Spd" then
-			local entry = { Key = key, Pct = debuff.Percent, Turns = debuff.Turns, Until = (debuff :: any).Until }
+			local entry = {
+				Key = key,
+				Pct = debuff.Percent,
+				Turns = debuff.Turns,
+				Until = (debuff :: any).Until,
+				Global = if (debuff :: any).EndTurn then true else nil, -- conta os turnos de todos ("turno global")
+			}
 			table.insert(list, entry)
 			if not strongest or entry.Pct > strongest.Pct then
 				strongest = entry
@@ -1600,12 +1606,20 @@ local function applyDebuff(state: State, source: Unit, target: Unit, effect: Eff
 			return false
 		end
 		existing.Turns = turns
+		if (existing :: any).EndTurn then
+			(existing :: any).EndTurn = state.turns + turns
+		end
 		if stat == "Spd" then
 			emitSlows(state, target)
 		end
 		return true
 	end
 	target.Debuffs[key] = { Stat = stat, Percent = effect.Percent or 0, Turns = turns, Until = untilAt } :: any
+	-- Global (16/12/2026, pedido do usuário; Gravidade da Vaca Saturno): conta os turnos de TODOS, como veneno e
+	-- queimadura, não os dele. Acaba depois do turno EndTurn (tickGlobalDebuffs); Arena continua pela hora (Until)
+	if (effect :: any).Global and not untilAt then
+		(target.Debuffs[key] :: any).EndTurn = state.turns + turns
+	end
 	if stat == "Spd" then
 		emitSlows(state, target)
 	end
@@ -3292,7 +3306,7 @@ local function endTurn(state: State, unit: Unit)
 	local expired = {}
 	local slowed = false
 	for key, debuff in unit.Debuffs do
-		if debuff.Turns > 0 then
+		if debuff.Turns > 0 and not (debuff :: any).EndTurn then -- os globais contam em tickGlobalDebuffs
 			slowed = slowed or debuff.Stat == "Spd"
 			debuff.Turns -= 1
 			if debuff.Turns == 0 then
@@ -3325,6 +3339,36 @@ local function endTurn(state: State, unit: Unit)
 		end
 		if unit.InitiativeTurns == 0 then
 			emit(state, { T = "Expire", U = unit.Key, Status = "SpdUp" })
+		end
+	end
+end
+
+-- Enfraquecimentos globais (Global no efeito): a cada turno de QUALQUER um, no começo dele, descontam e acabam os que
+-- já passaram do turno EndTurn. Só na luta por turnos
+local function tickGlobalDebuffs(state: State)
+	for _, unit in state.units do
+		local expired, changed = {}, false
+		for key, debuff in unit.Debuffs do
+			local endTurn = (debuff :: any).EndTurn
+			if endTurn then
+				local left = endTurn - state.turns + 1 -- este turno conta
+				if left <= 0 then
+					unit.Debuffs[key] = nil
+					expired[debuff.Stat] = true
+					changed = changed or debuff.Stat == "Spd"
+				elseif left ~= debuff.Turns then
+					debuff.Turns = left
+					changed = changed or debuff.Stat == "Spd"
+				end
+			end
+		end
+		if changed and unit.Alive then
+			emitSlows(state, unit)
+		end
+		for _, stat in { "Atk", "Spd" } do
+			if expired[stat] and not hasDebuff(unit, stat) then
+				emit(state, { T = "Expire", U = unit.Key, Status = STATUS_OF_STAT[stat] })
+			end
 		end
 	end
 end
@@ -3663,6 +3707,9 @@ local function playTurn(state: State, unit: Unit)
 	state.clock = unit.Next; -- hora do turno que está passando (o Sem Sinal marca o próximo para esta hora)
 	(unit :: any).Rush = nil -- este turno já é o que o Sem Sinal pediu
 	emit(state, { T = "Turn", U = unit.Key, N = state.turns, At = roundTo(unit.Next, 2) })
+	if not timed(state) then
+		tickGlobalDebuffs(state)
+	end
 	local own = unit :: any
 	own.OwnTurns = (own.OwnTurns or 0) + 1 -- turnos dele (Assassino das sombras: OpeningDodge)
 	-- Fúria berserk: o turno roubado = os golpes seguidos (nem atordoamento segura) e depois cai. Se o outro time
@@ -11430,7 +11477,7 @@ DungeonConfig.Blessings = {
 		Id = "Scorch",
 		Name = "Brasa viva",
 		Emoji = "🔥",
-		Text = "Golpes queimam: 8% do Ataque por acúmulo, a cada turno",
+		Text = "Golpes queimam: 8% do Ataque por acúmulo, a cada turno global",
 		Effect = "Scorch",
 		Field = "Stacks",
 		Value = 1,
@@ -11933,7 +11980,7 @@ DungeonConfig.Cards = {
 		Field = "Stacks",
 		Extra = { Percent = 0.08 }, -- 11/12/2026: volta a 8%, mas bate a cada turno de qualquer um
 		Count = true, -- número inteiro na carta ("0 >> 1")
-		Text = "Acúmulos de queimadura por dano (8% do Ataque por acúmulo, a cada turno)",
+		Text = "Acúmulos de queimadura por dano (8% do Ataque por acúmulo, a cada turno global)",
 		Values = { Rare = 1 },
 	},
 	{
@@ -14118,7 +14165,7 @@ SOURCES["src/shared/Config/SizeConfig.luau"] = [=[
 		SizeConfig.eggScale(size)       → 1 a 9,2 (visual do ovo do campo, do ninho do lugar e do ovo na cabeça)
 		SizeConfig.followSpread(maior)  → 1 a 3.3 (afastamento dos lados do time que segue)
 		SizeConfig.battleHalfWidth(escala) → 0 a 0,5 stud (largura a mais de cada lado na fila das lutas)
-		SizeConfig.followBack(tamanho)  → studs que o do meio do time que segue recua
+		SizeConfig.followBack(tamanho, frente do corpo, lugar) → studs que o do meio do time que segue recua
 		SizeConfig.rollEgg(rng)         → tamanho sorteado de um ovo do campo (inteiro)
 		SizeConfig.rollEven(rng, mínimo) → inteiro de mínimo a Max, todos com a mesma chance (ovos de evento)
 ]]
@@ -14205,7 +14252,10 @@ local SizeConfig = {
 	FollowerScale = 0.75,
 	-- O do meio (atrás do dono) recua FollowBack.Studs a cada FollowBack.Every% do tamanho DELE (13/11/2026, pedido do
 	-- usuário: 1 stud a cada 100%; antes 2 a cada 50%)
-	FollowBack = { Every = 100, Studs = 1 },
+	-- Corpo comprido (16/12/2026, pedido do usuário: o Tralalero de 400% atravessava o dono): recua o bastante para sobrar
+	-- Gap studs entre a ponta da frente do corpo e o meio do dono. Só conta o que passaria NELE: peças a menos de
+	-- BodyHalfWidth do meio e de BodyHeight do chão (o que fica por cima da cabeça dele não importa)
+	FollowBack = { Every = 100, Studs = 1, Gap = 3, BodyHalfWidth = 3, BodyHeight = 6.5 },
 	FollowSpread = {
 		{ AtLeast = 150, Extra = 0.6 },
 		{ AtLeast = 200, Extra = 0.8 },
@@ -14304,10 +14354,11 @@ function SizeConfig.battleRoom(species: string, scale: number): (number, number)
 	return room.Front * scale, room.Back * scale
 end
 
--- Quantos studs o do meio do time que segue (atrás do dono) recua pelo próprio tamanho (FollowBack)
-function SizeConfig.followBack(size: any): number
+-- Quantos studs o do meio do time que segue (atrás do dono) recua pelo próprio tamanho (FollowBack). reach = quanto o
+-- corpo dele avança para a frente, e place = a distância normal do lugar dele até o dono
+function SizeConfig.followBack(size: any, reach: number, place: number): number
 	local back = SizeConfig.FollowBack
-	return math.floor(SizeConfig.clamp(size) / back.Every) * back.Studs
+	return math.max(math.floor(SizeConfig.clamp(size) / back.Every) * back.Studs, reach + back.Gap - place)
 end
 
 -- Quanto os lugares dos lados do time que segue se afastam, pelo maior tamanho do time (1 = normal)
@@ -14355,6 +14406,16 @@ function SizeConfig.rollEgg(rng: Random, minimum: number?): number
 	-- Inteiro dentro da faixa (a última inclui o Max)
 	local top = if band == bands[#bands] then band.To else band.To - 1
 	return rng:NextInteger(band.From, top)
+end
+
+-- Tamanho sorteado de 0 a Max levado para floor..Max (16/12/2026, Ovo de Diamante): 0 vira floor, Max fica Max e o
+-- meio estica junto, então as faixas e as chances do sorteio são as mesmas, só começando no floor
+function SizeConfig.fromFloor(size: number, floor: number?): number
+	if not floor or floor <= 0 then
+		return size
+	end
+	local max = SizeConfig.Max
+	return math.floor(floor + math.clamp(size, 0, max) * (max - floor) / max + 0.5)
 end
 
 -- Ovos de evento/prêmio (14/11/2026, pedido do usuário: "100% aleatório, acima de 80, sem nenhum peso"): qualquer
@@ -14418,6 +14479,10 @@ export type Node = {
 	Effect: { Type: string, Value: any? },
 	Ranks: { { any } }, -- { custo, valor, tipo? }
 	RankText: { [number]: string }?, -- frase a mais na descrição a partir do nível
+	-- Skill infinita ligada a uma melhoria do UpgradeConfig (16/12/2026, pedido do usuário: a melhoria do Cofre saiu do
+	-- menu do Cofre e veio para cá). Ranks vazio; o nível fica em data.Upgrades[Upgrade] e a compra é "BuyUpgrade".
+	-- "{v}" = o que já comprou de base.
+	Upgrade: string?,
 }
 export type Tree = { Id: string, Name: string, Icon: string, Color: Color3, Nodes: { Node } }
 
@@ -14463,6 +14528,18 @@ local SkillConfig = {
 						{ 7400, 6.2 },
 						{ 9600, 7 },
 					},
+				},
+				{
+					-- 16/12/2026 (pedido do usuário): a melhoria do Cofre (era no menu do Cofre, E) virou skill infinita aqui,
+					-- igual à de antes (mesmos preços e valores do UpgradeConfig "Vault"); só o número do nível embaixo
+					Id = "VaultBase",
+					Name = "Cofre",
+					Icon = "💰",
+					Description = "O Cofre guarda {v} moedas a mais.",
+					Unit = "Number",
+					Effect = { Type = "Upgrade" },
+					Upgrade = "Vault",
+					Ranks = {},
 				},
 				{
 					Id = "Bag",
@@ -14808,6 +14885,7 @@ export type Effect = {
 	Percent: number?,
 	Stat: string?, -- Debuff: "Atk" ou "Spd"
 	AtStart: boolean?, -- Debuff: vale para todos os inimigos no início da luta
+	Global: boolean?, -- Debuff: Turns conta os turnos de todos ("turnos globais"), não os do alvo (luta por turnos)
 	Replace: boolean?, -- ExtraAttack com Chance: quando sai, é o ataque do turno, no lugar do golpe (Tralalero)
 	AllTargets: boolean?, -- ExtraAttack: acerta todos os inimigos
 	Falloff: number?, -- ExtraAttack com AllTargets: cada alvo além do primeiro leva essa fração a menos que o anterior
@@ -15341,7 +15419,7 @@ local LIST: { Species } = {
 		Growth = { Hp = 6.2, Atk = 9.2, Spd = 2.4 },
 		Passive = {
 			Name = "Torrada Quente",
-			Description = "{1.Chance} de chance de queimar o inimigo ({1.Percent} da Vida dele por {1.Turns} turnos).",
+			Description = "{1.Chance} de chance de queimar o inimigo ({1.Percent} da Vida dele por {1.Turns} turnos globais).",
 			ArenaDescription = "{1.Chance} de chance de queimar o alvo: ele perde {1.Percent} da Vida a cada {turn}, por {1.Turns:s}.",
 			Fx = "Fire",
 			Effects = {
@@ -15391,12 +15469,13 @@ local LIST: { Species } = {
 		Growth = { Hp = 12.4, Atk = 7.4, Spd = 1.8 },
 		Passive = {
 			Name = "Gravidade",
-			Description = "Os inimigos começam a luta {1.Percent} mais lentos por {1.Turns} turnos (os anéis puxam todo mundo).",
+			Description = "Os inimigos começam a luta {1.Percent} mais lentos por {1.Turns} turnos globais (os anéis puxam todo mundo).",
 			ArenaDescription = "Os inimigos da sua linha começam a luta {1.Percent} mais lentos por {1.Turns:s}.",
 			Fx = "Gravity",
 			Effects = {
 				-- 12/11/2026: era até o fim da luta (Turns = 0); nada dura para sempre (CombatConfig.MinDebuffTurns)
-				{ Type = "Debuff", Stat = "Spd", Percent = 0.25, Turns = 3, AtStart = true },
+				-- 16/12/2026 (pedido do usuário): Global = 3 turnos de qualquer um (era 3 turnos de cada inimigo). Arena igual
+				{ Type = "Debuff", Stat = "Spd", Percent = 0.25, Turns = 3, AtStart = true, Global = true },
 			},
 		},
 		Shout = "Muuu... Saturnita!",
@@ -15569,7 +15648,7 @@ local LIST: { Species } = {
 		Passive = {
 			Name = "Cheiro de problema",
 			-- <i>...</i> = explicação em itálico e noutra cor (Client/UI/PassiveLabel)
-			Description = "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando {2.Pattern.3.Multiplier} do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa metade do dano.\n\n<i>Veneno: o alvo sofre {1.Percent} da Vida máxima por turno como dano verdadeiro, podendo acumular até {1.MaxStacks} vezes.</i>",
+			Description = "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando {2.Pattern.3.Multiplier} do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa metade do dano.\n\n<i>Veneno: o alvo sofre {1.Percent} da Vida máxima por turno global como dano verdadeiro, podendo acumular até {1.MaxStacks} vezes.</i>",
 			ArenaDescription = "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando {2.Pattern.3.Multiplier} do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa metade do dano.\n\n<i>Veneno: o alvo sofre {1.Percent} da Vida máxima a cada {turn} como dano verdadeiro, podendo acumular até {1.MaxStacks} vezes.</i>",
 			Fx = "Gororoba",
 			Effects = {
@@ -18440,6 +18519,9 @@ export type PlayerData = {
 	VaultBonus: number, -- limite do Cofre a mais, para sempre (Chefão da Torre)
 	Settings: { [string]: number }, -- Configurações do jogador (SettingsConfig.Options: id → valor de 0 a 1)
 	ShopPurchases: { Rotation: number, Bought: { [string]: number } }, -- Máquina de Vendas: compras da rodada atual
+	Cosmetics: { [string]: boolean }, -- Loja de Cosméticos (16/12/2026): trilhas e auras compradas
+	CosmeticTrail: string, -- trilha equipada ("" = nenhuma)
+	CosmeticAura: string, -- aura equipada ("" = nenhuma)
 	CratePurchases: { Rotation: number, Bought: { [string]: number } }, -- Loja de Caixas: compras da rodada atual
 	Brainrots: { [string]: BrainrotData },
 	NextBrainrotId: number, -- contador para os ids únicos

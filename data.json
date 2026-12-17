@@ -886,10 +886,10 @@
         "Spd": 100
       },
       "BrawlPassiveByStars": [
-        "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando 2.5x do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa metade do dano.\n\nVeneno: o alvo sofre 1.5% da Vida máxima por turno como dano verdadeiro, podendo acumular até 5 vezes.",
-        "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando 3.75x do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa metade do dano.\n\nVeneno: o alvo sofre 1.5% da Vida máxima por turno como dano verdadeiro, podendo acumular até 5 vezes.",
-        "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando 5x do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa metade do dano.\n\nVeneno: o alvo sofre 1.5% da Vida máxima por turno como dano verdadeiro, podendo acumular até 5 vezes.",
-        "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando 6.25x do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa metade do dano.\n\nVeneno: o alvo sofre 1.5% da Vida máxima por turno como dano verdadeiro, podendo acumular até 5 vezes."
+        "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando 2.5x do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa metade do dano.\n\nVeneno: o alvo sofre 1.5% da Vida máxima por turno global como dano verdadeiro, podendo acumular até 5 vezes.",
+        "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando 3.75x do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa metade do dano.\n\nVeneno: o alvo sofre 1.5% da Vida máxima por turno global como dano verdadeiro, podendo acumular até 5 vezes.",
+        "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando 5x do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa metade do dano.\n\nVeneno: o alvo sofre 1.5% da Vida máxima por turno global como dano verdadeiro, podendo acumular até 5 vezes.",
+        "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom 2 cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando 6.25x do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa metade do dano.\n\nVeneno: o alvo sofre 1.5% da Vida máxima por turno global como dano verdadeiro, podendo acumular até 5 vezes."
       ],
       "Id": "PaPaPimPaPaPum",
       "Name": "Pa Pa Pim Pa Pa Pum",
@@ -1379,10 +1379,10 @@
         "Spd": 40
       },
       "BrawlPassiveByStars": [
-        "Os inimigos começam a luta 25% mais lentos por 3 turnos (os anéis puxam todo mundo).",
-        "Os inimigos começam a luta 37.5% mais lentos por 3 turnos (os anéis puxam todo mundo).",
-        "Os inimigos começam a luta 50% mais lentos por 3 turnos (os anéis puxam todo mundo).",
-        "Os inimigos começam a luta 62.5% mais lentos por 3 turnos (os anéis puxam todo mundo)."
+        "Os inimigos começam a luta 25% mais lentos por 3 turnos globais (os anéis puxam todo mundo).",
+        "Os inimigos começam a luta 37.5% mais lentos por 3 turnos globais (os anéis puxam todo mundo).",
+        "Os inimigos começam a luta 50% mais lentos por 3 turnos globais (os anéis puxam todo mundo).",
+        "Os inimigos começam a luta 62.5% mais lentos por 3 turnos globais (os anéis puxam todo mundo)."
       ],
       "Id": "LaVacaSaturnoSaturnita",
       "Name": "La Vaca Saturno Saturnita",
