@@ -2121,7 +2121,7 @@ local function rollDamage(
 	options: StrikeOptions,
 	simulate: boolean?,
 	flat: number?
-): (number, number, boolean, boolean, boolean, string?, boolean, number, number)
+): (number, number, boolean, boolean, boolean, string?, boolean, number, number, number)
 	local variation = state.rng:NextNumber(CombatConfig.DamageMin, CombatConfig.DamageMax)
 	local crit, critByPassive = rollCrit(state, attacker, options, simulate)
 	local executed = false
@@ -2182,7 +2182,9 @@ local function rollDamage(
 	-- Dano sem NENHUMA redução (DamageReduction, Guarda do 1º golpe, Guard): base dos espinhos (18/11/2026, pedido do
 	-- usuário: espinhos são pré-mitigação, redução de dano não diminui o que volta)
 	local unreduced = if guarded > 0 then math.max(1, round(raw / guarded)) else damage
-	return damage, crit, critByPassive, executed, shownReduction, hunterName, shatter, pierced, unreduced
+	-- Quanto do golpe veio do dano fixo (tabela de dano: "Mãos pesadas"; 17/12/2026, pedido do usuário)
+	local heavy = if flat and raw > 0 then damage * flat * guarded / raw else 0
+	return damage, crit, critByPassive, executed, shownReduction, hunterName, shatter, pierced, unreduced, heavy
 end
 
 -- Pele de metal (MetalSkin, carta Lendária do Tanque na Masmorra; 16/12/2026, pedido do usuário): já começa a luta
@@ -2476,13 +2478,14 @@ local function strike(
 
 	-- 2. Dano (rollDamage: toda habilidade passa pela conta normal, 17/11/2026). Dano verdadeiro (options.True, revide
 	-- do Cappuccino): atravessa 100% da redução de dano e do escudo
-	local damage, crit, critByPassive, executed, shownReduction, hunterName, shatter, pierced, unreduced =
+	local damage, crit, critByPassive, executed, shownReduction, hunterName, shatter, pierced, unreduced, heavy =
 		rollDamage(state, attacker, target, options, nil, heavyHands(attacker, kind))
 	-- Pele de metal: corta o dano final e os extras do golpe. Os espinhos continuam pelo golpe cheio (unreduced)
 	local metal, metalBreak = BattleEngine.metalHit(attacker, target)
 	if metal < 1 then
 		damage = math.max(1, round(damage * metal))
 		pierced = math.min(damage, round(pierced * metal))
+		heavy *= metal
 	end
 	-- Bolha: este golpe estoura ela (Pop no evento → a tela estoura e mostra "POP!"); o extra em dano verdadeiro vem depois
 	if bubbled and not timedBubble then
@@ -2558,6 +2561,7 @@ local function strike(
 		MaxHpHit = if maxHpHit > 0 then maxHpHit else nil,
 		FirstStrike = if firstStrike > 0 then firstStrike else nil,
 		Pierced = if pierced > 0 then pierced else nil, -- dano a mais das Chamas de Goes (já dentro de Dmg e dos extras)
+		Heavy = if heavy >= 1 then round(heavy) else nil, -- parte do Dmg que veio de Mãos pesadas (tabela de dano)
 		Crit = crit > 1,
 		Basic = options.Basic or nil, -- ataque básico (a tela põe o número dele acima dos de habilidade/item; 12/12/2026)
 		True = options.True or nil, -- dano verdadeiro: número rosa choque na tela
@@ -6903,7 +6907,8 @@ SOURCES["src/shared/Brainrot/BattleDamage.luau"] = [=[
 	De onde veio o dano causado (14/11/2026, pedido do usuário: barra em pedaços na tabela): DealtBy[chave][fonte],
 	fontes em BattleDamage.Sources. Golpe principal = ataque básico; golpe a mais do padrão, contra-ataque, golpe em
 	área/extra, queimadura e escudo que explode = habilidade; Jakalopita, Julgamento e Chamas de Goes = itens; espinhos =
-	stats. Chamas de Goes (15/11/2026, pedido do usuário) = o dano a mais da penetração (Pierced no evento: o que a
+	stats. Mãos pesadas (carta da masmorra) = Heavy no evento, tirado de dentro do golpe, no pedaço das vantagens.
+	Chamas de Goes (15/11/2026, pedido do usuário) = o dano a mais da penetração (Pierced no evento: o que a
 	redução tiraria e o que passou do escudo), tirado de dentro do golpe. No golpe que passa da Vida do alvo, o que
 	sobra é cortado do fim: primeiro do Julgamento, depois da Jakalopita, das Chamas, por último do golpe.
 ]]
@@ -6937,6 +6942,7 @@ BattleDamage.Sources = {
 	{ Id = "Splash", Label = "Raio em cadeia", Group = "Cards" }, -- cartas do Portal da Masmorra (era "Estilhaços" até 10/12/2026)
 	{ Id = "Martyr", Label = "Mártir explosivo", Group = "Cards" }, -- DeathBlast com Burst (carta; 10/12/2026)
 	{ Id = "Scorch", Label = "Brasa viva", Group = "Cards" }, -- queimadura em acúmulos (carta; 11/12/2026)
+	{ Id = "Heavy", Label = "Mãos pesadas", Group = "Cards" }, -- carta do Tanque (Heavy no evento; 17/12/2026)
 	{ Id = "Poison", Label = "Veneno", Group = "True" }, -- Pa Pa Pim Pa Pa Pum (07/12/2026: fora de "Habilidade")
 	{ Id = "True", Label = "Dano verdadeiro", Group = "True" },
 	{ Id = "Goes", Label = "Chamas de Goes", Group = "Goes" },
@@ -7063,6 +7069,10 @@ function BattleDamage.tally(script: any): Tally
 				local fromMain = math.min(pierced, parts[1][2])
 				local fromMaxHp = math.min(pierced - fromMain, maxHpHit)
 				parts[1][2] -= fromMain
+				-- Mãos pesadas (carta): sai de dentro do golpe, na mesma proporção do que sobrou das Chamas
+				local heavy = math.min(tonumber(event.Heavy) or 0, event.Dmg) / event.Dmg * parts[1][2]
+				parts[1][2] -= heavy
+				table.insert(parts, { "Heavy", heavy })
 				table.insert(parts, { "Goes", pierced })
 				table.insert(parts, { "Jakalopita", maxHpHit - fromMaxHp })
 				table.insert(parts, { "Judgment", firstStrike - (pierced - fromMain - fromMaxHp) })
@@ -10303,8 +10313,8 @@ BattleFxConfig.HealCut = {
 -- (Client/UI/MetalSkinFx); quebra na pancada com os cacos do ShieldBreak e o BreakSound. Imagens por tools/paint_metal_stripes.py (assets/ui/mutations/MetalSum/Diff.png); vazias =
 -- sem efeito
 BattleFxConfig.MetalSkin = {
-	Sum = "",
-	Diff = "",
+	Sum = "rbxassetid://131638095754458", -- assets/ui/mutations/MetalSum.png
+	Diff = "rbxassetid://124402531462447", -- assets/ui/mutations/MetalDiff.png
 	Direction = Vector3.new(1, 1, 0.5),
 	Spread = 1,
 	Transparency = 0.28,
@@ -10988,6 +10998,9 @@ local CombatConfig = {
 	DamageMin = 0.8,
 	DamageMax = 1,
 	-- Crítico que todo brainrot tem (a passiva Crit sorteia à parte; vale o maior multiplicador)
+	-- Modos de luta com o 2x salvo (17/12/2026, pedido do usuário; Client/UI/BattleSpeed, data.BattleSpeed). Duelo e Arena
+	-- amistosa não têm 2x. "Ranked" = Arena Ranqueada (ArenaBattleController); os outros = context.Mode (Abismo à parte)
+	SpeedModes = { "Tower", "Abyss", "TowerBoss", "Arena", "Dungeon", "Training", "Ranked" },
 	BaseCritChance = 0.1, -- todo brainrot tem 10% de crítico base (pedido do usuário, 05/11/2026)
 	BaseCritMultiplier = 1.75, -- 11/12/2026, pedido do usuário (era 1,5)
 	-- Crítico acima de 100% vira dano crítico (11/12/2026, pedido do usuário): cada 1% a mais = +0,5% no multiplicador
@@ -12940,7 +12953,20 @@ local EventConfig = {
 			-- Quem caiu assiste até o fim (23/11/2026, pedido do usuário; atributo "HexagonSpectate" no Player): câmera de
 			-- lado, olhando para Direction, Distance studs do ponto seguido e Pitch graus para baixo; segue um vivo só na
 			-- horizontal da tela e na altura (a profundidade fica fixa); Smooth = rapidez do seguir; clicar/tocar troca
-			Spectate = { Direction = Vector3.new(0, 0, -1), Distance = 110, Pitch = 12, Smooth = 4 },
+			-- Giro (17/12/2026, pedido do usuário; igual ao Caos): botão direito segurado gira em volta de quem você
+			-- assiste, graus por pixel (TurnSpeed); Pitch preso entre MinPitch e MaxPitch; no dedo, arrastar mais de
+			-- TouchDragPixels gira e tocar sem arrastar troca
+			Spectate = {
+				Direction = Vector3.new(0, 0, -1),
+				Distance = 110,
+				Pitch = 12,
+				Smooth = 4,
+				TurnSpeed = 0.35,
+				MinPitch = 0,
+				MaxPitch = 80,
+				TouchDragPixels = 12,
+				TouchSpeedScale = 1,
+			},
 			SpawnRings = 3, -- a camada de cima espalha quem chega até este anel
 			-- Velocidade e pulo de quem está nos pisos (e dos bots). Nos pisos as skills de velocidade e pulo (Botas
 			-- velozes, Pulo alto, pulo duplo) e as Sandálias do Vento não valem: todo mundo igual
@@ -13792,7 +13818,10 @@ MutationConfig.Mutations = {
 			Reflectance = 0.6, -- 21/11/2026: mais metálico (era 0.45)
 			Tint = Color3.fromRGB(255, 218, 70), -- 21/11/2026 (era 255, 232, 100)
 			TextureTransparency = 0.6, -- 21/11/2026: mais metal aparecendo (era 0.5)
-			FaceMaskTransparency = 0.25, -- faces só de textura (boca do Bombardiro): 75% dourado por cima (13/12/2026)
+			-- Faces só de textura (boca, dentes, folhas): dourado por cima pela máscara (Config/MutationMasks). 0,4 = 60% de
+			-- dourado e 40% da textura, a mesma mistura do corpo (TextureTransparency 0,6 por cima do metal). 17/12/2026,
+			-- bug do usuário: com 0,25 (13/12/2026) a boca do Bombardiro ficava chapada e mais clara que o corpo
+			FaceMaskTransparency = 0.4,
 		},
 		EggLook = {
 			Tint = Color3.fromRGB(255, 225, 110),
@@ -14238,7 +14267,7 @@ local SizeConfig = {
 	-- Espécie comprida demais para a fila (16/12/2026, pedido do usuário: o Tralalero novo ficava dentro dos vizinhos):
 	-- studs a mais na frente (focinho) e atrás (cauda) dela, × a escala na luta. Só vale quando há vizinho daquele lado
 	BattleRoom = {
-		TralaleroTralala = { Front = 0.8, Back = 1.7 }, -- Back era 2.4 (16/12/2026, pedido do usuário: empurrava demais)
+		TralaleroTralala = { Front = 0.8, Back = 1 }, -- Back era 2.4 e 1.7 (16/12/2026, pedido do usuário: empurrava demais)
 	} :: { [string]: { Front: number, Back: number } },
 	-- Time que segue o jogador (Client/FollowController; 12/11/2026, pedido do usuário): com algum brainrot do time de
 	-- AtLeast% de tamanho para cima, os lugares da esquerda e da direita se afastam Extra (0.6 = 60% mais longe do meio),
@@ -14499,7 +14528,7 @@ local SkillConfig = {
 				{
 					Id = "Vault",
 					Name = "Cofre maior",
-					Icon = "🏦",
+					Icon = "💰",
 					Description = "O Cofre guarda {v} a mais.",
 					Unit = "Percent",
 					Effect = { Type = "VaultCapPercent" },
@@ -15595,7 +15624,8 @@ local LIST: { Species } = {
 				-- 13/11/2026 (pedido do usuário): a cura de 3% por turno saiu; lentidão por ataque; prender 10% → 25%
 				-- 14/11/2026 (pedido do usuário): o prender (Trap, 25% de quem bate nele perder o turno) saiu
 				-- 16/12/2026 (pedido do usuário): 20% → 10% no 0★ (cresce +50% por estrela: 10/15/20/25%; era 20/30/40/50%)
-				{ Type = "DamageReduction", Percent = 0.1 },
+				-- 17/12/2026 (pedido do usuário): 10% → 12% no 0★ (12/18/24/30%)
+				{ Type = "DamageReduction", Percent = 0.12 },
 				-- 14/11/2026 (pedido do usuário): a lentidão era dele atacando; agora é em quem bate nele com ataque básico
 				-- (habilidade não conta; RetaliateDebuff no BattleEngine e no BrawlSkills)
 				{ Type = "RetaliateDebuff", Stat = "Spd", Percent = 0.25, Turns = 1, Chance = 1 },
@@ -15684,7 +15714,7 @@ local LIST: { Species } = {
 		Rarity = "Secret",
 		Role = "Tank",
 		Description = "Elefante de morango que pula feito filhote e esquece que pesa três toneladas de fruta.",
-		Base = { Hp = 3540, Atk = 160, Spd = 100 }, -- Vida 3240 → 3340 → 3540 em 16/12/2026 (pedido do usuário)
+		Base = { Hp = 3390, Atk = 160, Spd = 100 }, -- Vida 3240 → 3340 → 3540 em 16/12/2026, 3390 em 17/12/2026 (pedidos do usuário)
 		Growth = { Hp = 40.4, Atk = 20.8, Spd = 4.2 },
 		Passive = {
 			Name = "Esmagão",
@@ -15694,7 +15724,7 @@ local LIST: { Species } = {
 			Effects = {
 				{
 					Type = "HitCharge",
-					Need = 2,
+					Need = 3, -- 17/12/2026 (pedido do usuário): era 2
 					-- 16/12/2026 (pedido do usuário): 10% → 13%
 					Step = { OwnHpDamage = 0.13, StunTurns = 1, Bury = true, BreakShield = true, Fx = "Thump" },
 				},
@@ -18561,6 +18591,7 @@ export type PlayerData = {
 	MineFragments: { [string]: number }, -- fragmentos de mapa da mina: raridade → quantos (MineConfig.FragmentsToUnlock)
 	MineDepth: number, -- profundidade da última expedição da mina
 	HouseLevel: number, -- nível da casa do terreno (HouseConfig; 1 a 10) = nível das 3 máquinas da academia
+	BattleSpeed: { [string]: boolean }?, -- 2x salvo por modo de luta (17/12/2026)
 	PatchSeen: number, -- último patch das notas de atualização já aberto (05/12/2026; bolinha até abrir o mais novo)
 	PlotName: string, -- nome do terreno escolhido pelo dono ("" = "Terreno de <nick>"; HouseService)
 	SlotLevels: { [string]: number }, -- nível de cada lugar da vitrine ("3" → 2); sem entrada = nível 1

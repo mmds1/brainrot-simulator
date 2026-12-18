@@ -681,7 +681,7 @@
         "Id": "Hard",
         "Index": 3,
         "Name": "Difícil",
-        "Recommended": 685392
+        "Recommended": 683631
       }
     ],
     "Fights": 5000,
@@ -805,19 +805,19 @@
         "Spd": 120
       },
       "BrawlPassiveByStars": [
-        "Recebe 10% menos dano e quem bate nele com ataque básico fica 25% mais lento por 1 turno.",
-        "Recebe 15% menos dano e quem bate nele com ataque básico fica 25% mais lento por 1 turno.",
-        "Recebe 20% menos dano e quem bate nele com ataque básico fica 25% mais lento por 1 turno.",
-        "Recebe 25% menos dano e quem bate nele com ataque básico fica 25% mais lento por 1 turno."
+        "Recebe 12% menos dano e quem bate nele com ataque básico fica 25% mais lento por 1 turno.",
+        "Recebe 18% menos dano e quem bate nele com ataque básico fica 25% mais lento por 1 turno.",
+        "Recebe 24% menos dano e quem bate nele com ataque básico fica 25% mais lento por 1 turno.",
+        "Recebe 30% menos dano e quem bate nele com ataque básico fica 25% mais lento por 1 turno."
       ],
       "Id": "BrrBrrPatapim",
       "Name": "Brr Brr Patapim",
-      "Passive": "Recebe 10% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s.",
+      "Passive": "Recebe 12% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s.",
       "PassiveByStars": [
-        "Recebe 10% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s.",
-        "Recebe 15% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s.",
-        "Recebe 20% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s.",
-        "Recebe 25% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s."
+        "Recebe 12% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s.",
+        "Recebe 18% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s.",
+        "Recebe 24% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s.",
+        "Recebe 30% menos dano. Quem bate nele com ataque básico fica 25% mais lento por 2.5 s."
       ],
       "Rarity": "Secret",
       "Role": "Tank",
@@ -855,23 +855,23 @@
     {
       "Base": {
         "Atk": 160,
-        "Hp": 3540,
+        "Hp": 3390,
         "Spd": 100
       },
       "BrawlPassiveByStars": [
-        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será um pulo bem alto que esmaga o primeiro inimigo: quebra todo o escudo dele, causa 13% da própria Vida máxima como dano e atordoa o alvo por 1 turno.",
-        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será um pulo bem alto que esmaga o primeiro inimigo: quebra todo o escudo dele, causa 19.5% da própria Vida máxima como dano e atordoa o alvo por 1 turno.",
-        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será um pulo bem alto que esmaga o primeiro inimigo: quebra todo o escudo dele, causa 26% da própria Vida máxima como dano e atordoa o alvo por 1 turno.",
-        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será um pulo bem alto que esmaga o primeiro inimigo: quebra todo o escudo dele, causa 32.5% da própria Vida máxima como dano e atordoa o alvo por 1 turno."
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será um pulo bem alto que esmaga o primeiro inimigo: quebra todo o escudo dele, causa 13% da própria Vida máxima como dano e atordoa o alvo por 1 turno.",
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será um pulo bem alto que esmaga o primeiro inimigo: quebra todo o escudo dele, causa 19.5% da própria Vida máxima como dano e atordoa o alvo por 1 turno.",
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será um pulo bem alto que esmaga o primeiro inimigo: quebra todo o escudo dele, causa 26% da própria Vida máxima como dano e atordoa o alvo por 1 turno.",
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será um pulo bem alto que esmaga o primeiro inimigo: quebra todo o escudo dele, causa 32.5% da própria Vida máxima como dano e atordoa o alvo por 1 turno."
       ],
       "Id": "Morangofanto",
       "Name": "Morangofanto",
-      "Passive": "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será um pulo bem alto que esmaga o alvo: quebra todo o escudo dele, causa 13% da própria Vida máxima como dano e atordoa o alvo por 2.5 s.",
+      "Passive": "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será um pulo bem alto que esmaga o alvo: quebra todo o escudo dele, causa 13% da própria Vida máxima como dano e atordoa o alvo por 2.5 s.",
       "PassiveByStars": [
-        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será um pulo bem alto que esmaga o alvo: quebra todo o escudo dele, causa 13% da própria Vida máxima como dano e atordoa o alvo por 2.5 s.",
-        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será um pulo bem alto que esmaga o alvo: quebra todo o escudo dele, causa 19.5% da própria Vida máxima como dano e atordoa o alvo por 2.5 s.",
-        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será um pulo bem alto que esmaga o alvo: quebra todo o escudo dele, causa 26% da própria Vida máxima como dano e atordoa o alvo por 2.5 s.",
-        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 2 cargas, o seu próximo ataque será um pulo bem alto que esmaga o alvo: quebra todo o escudo dele, causa 32.5% da própria Vida máxima como dano e atordoa o alvo por 2.5 s."
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será um pulo bem alto que esmaga o alvo: quebra todo o escudo dele, causa 13% da própria Vida máxima como dano e atordoa o alvo por 2.5 s.",
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será um pulo bem alto que esmaga o alvo: quebra todo o escudo dele, causa 19.5% da própria Vida máxima como dano e atordoa o alvo por 2.5 s.",
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será um pulo bem alto que esmaga o alvo: quebra todo o escudo dele, causa 26% da própria Vida máxima como dano e atordoa o alvo por 2.5 s.",
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, o seu próximo ataque será um pulo bem alto que esmaga o alvo: quebra todo o escudo dele, causa 32.5% da própria Vida máxima como dano e atordoa o alvo por 2.5 s."
       ],
       "Rarity": "Secret",
       "Role": "Tank",
@@ -1482,10 +1482,10 @@
         7215492
       ],
       "Morangofanto": [
-        622782,
-        1699460,
-        3761396,
-        6357209
+        609446,
+        1663064,
+        3680842,
+        6221063
       ],
       "PaPaPimPaPaPum": [
         570031,
