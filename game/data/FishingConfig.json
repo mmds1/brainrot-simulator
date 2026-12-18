@@ -1,0 +1,247 @@
+{
+  "ArcHeight": 7,
+  "BaitGlow": {
+    "BottomTransparency": 0.25,
+    "Height": 4.5,
+    "Radius": 0.9,
+    "RainbowSeconds": 2,
+    "Sides": 6,
+    "Tiers": [
+      {
+        "Color": "#ffffff",
+        "From": 10,
+        "Height": 6.3,
+        "Rainbow": true
+      },
+      {
+        "Color": "#ffcd28",
+        "From": 4,
+        "Height": 4.5
+      },
+      {
+        "Color": "#46a0ff",
+        "From": 1,
+        "Height": 4.5
+      }
+    ]
+  },
+  "BaitOffOutsideSeconds": 15,
+  "Bar": {
+    "FastSeconds": 0.2,
+    "Gap": 18,
+    "HoldRelease": 0.25,
+    "MaxDistance": 150,
+    "MaxLag": 1,
+    "Pixel": 5,
+    "ResultHold": 0.3,
+    "ScreenMargin": 8,
+    "Shift": 1,
+    "SlowSeconds": 0.7,
+    "SlowShare": 0.6,
+    "ZoneFirst": 38,
+    "ZoneLast": 44
+  },
+  "Blend": 0.15,
+  "BobberColor": "#e63228",
+  "BobberSize": 0.9,
+  "CastAnimation": "reel",
+  "CastDistance": 22,
+  "CastHalfAngle": 90,
+  "CheckEvery": 0.2,
+  "EscapeText": "🐟 O peixe fugiu!",
+  "Exclaim": {
+    "Colors": [
+      "#fffa96",
+      "#ffbe1e"
+    ],
+    "Gap": 6,
+    "Stroke": "#5a320a",
+    "Text": "!",
+    "TextSize": 64
+  },
+  "FarCastFrom": 0.75,
+  "FarCastMultiplier": 1.5,
+  "FlySeconds": 0.6,
+  "InstantRebiteSeconds": 1.5,
+  "LineColor": "#f0f0eb",
+  "LineSag": 2,
+  "LineWidth": 0.05,
+  "MaxLines": 10,
+  "Minigame": {
+    "BaseSeconds": 4,
+    "FallSpeed": 80,
+    "FishArrive": 0.4,
+    "FishJitter": 0.6,
+    "FishMoveMax": 1.6,
+    "FishSmooth": [
+      1.5,
+      5
+    ],
+    "FishWobble": 9,
+    "FishWobbleSpeed": 16,
+    "Luck": {
+      "Color": "#78e146",
+      "Gap": 6,
+      "LaneSuffix": "🍀",
+      "LaneTextSize": 26,
+      "Stroke": "#10461e",
+      "Text": "sorte de pesca",
+      "TextSize": 30
+    },
+    "OffsetX": 70,
+    "Pixel": 5,
+    "RiseSpeed": 40,
+    "ScreenMargin": 8,
+    "StartHold": 0.5,
+    "StartShare": 0.5
+  },
+  "MoveCancel": 4,
+  "Nibble": {
+    "ShakeSeconds": 1.2,
+    "ShakeSpeed": 24,
+    "ShakeStuds": 0.12,
+    "SinkDepth": 0.6,
+    "SinkSeconds": 0.35,
+    "WaitMax": 6,
+    "WaitMin": 3
+  },
+  "NoBaitText": "🐛 Ative uma isca na mochila para pescar",
+  "NoWaterText": "🎣 Vire para a água para lançar!",
+  "NotMetText": "🐟 Fale com o Anafaldo na Peixaria primeiro",
+  "Perfect": {
+    "AllLuck": 0.2,
+    "BaseLuck": 0.2
+  },
+  "PerfectFx": {
+    "Colors": [
+      "#beff78",
+      "#46c83c"
+    ],
+    "Rise": 45,
+    "Seconds": 1.2,
+    "ShakePixels": 4,
+    "ShakeSeconds": 0.35,
+    "Stroke": "#10461e",
+    "Text": "PERFEITO!",
+    "TextSize": 46
+  },
+  "Premium": {
+    "Angles": [
+      0,
+      -20,
+      20
+    ],
+    "BobberColor": "#8c37e1",
+    "CatchStagger": 0.2,
+    "LaneGap": 12,
+    "SpikeColor": "#ff7dc8",
+    "SpikeLength": 0.45,
+    "SpikeSink": 0.3,
+    "SpikeWidth": 0.24
+  },
+  "PullAnimation": "reel_in",
+  "ReleaseAt": 0.4,
+  "Splash": {
+    "Acceleration": -50,
+    "BaitScale": 0.2,
+    "BoxSize": 3.435,
+    "CatchScale": 1,
+    "Count": 15,
+    "LandScale": 0.4,
+    "Lifetime": 0.6,
+    "LightInfluence": 0.2,
+    "RotSpeed": 5,
+    "Sizes": [
+      [
+        0,
+        1.188
+      ],
+      [
+        0.3,
+        2.438
+      ],
+      [
+        1,
+        3.5
+      ]
+    ],
+    "Speed": 3,
+    "SpreadAngle": 50,
+    "Transparency": [
+      [
+        0,
+        1
+      ],
+      [
+        0.2,
+        0
+      ],
+      [
+        1,
+        1
+      ]
+    ]
+  },
+  "SpotHeight": 8,
+  "SpotTag": "FishingSpot",
+  "StudsPerPixel": 0.12,
+  "Tiers": [
+    {
+      "Gain": 0.75,
+      "Id": "Common",
+      "Rest": [
+        0.75,
+        1.5
+      ]
+    },
+    {
+      "Gain": 0.6,
+      "Id": "Uncommon",
+      "Rest": [
+        0.65,
+        1.3
+      ]
+    },
+    {
+      "Gain": 0.45,
+      "Id": "Rare",
+      "Rest": [
+        0.55,
+        1.1
+      ]
+    },
+    {
+      "Gain": 0.32,
+      "Id": "Epic",
+      "Rest": [
+        0.45,
+        0.9
+      ]
+    },
+    {
+      "Gain": 0.2,
+      "Id": "Legendary",
+      "Rest": [
+        0.35,
+        0.75
+      ]
+    },
+    {
+      "Gain": 0.1,
+      "Id": "Mythic",
+      "Rest": [
+        0.25,
+        0.6
+      ]
+    },
+    {
+      "Gain": 0,
+      "Id": "Secret",
+      "Rest": [
+        0.15,
+        0.5
+      ]
+    }
+  ],
+  "TurnText": "🎣 Vire para o mar para lançar"
+}

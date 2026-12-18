@@ -1,0 +1,965 @@
+{
+  "BaitBox": {
+    "Currency": "Coins",
+    "Description": "Dá 5 iscas.",
+    "Effect": {
+      "Items": 5,
+      "Odds": {
+        "Common": 45,
+        "Epic": 18,
+        "Mythic": 2.27,
+        "Rare": 30
+      },
+      "Pool": "Baits",
+      "Type": "Chest"
+    },
+    "Feminine": true,
+    "Icon": "📦",
+    "Id": "BaitBox",
+    "Name": "Caixa de iscas",
+    "Price": 0,
+    "Rarity": "Epic"
+  },
+  "Baits": [
+    {
+      "Currency": "Coins",
+      "Description": "Permite a pesca\n\n+100% de sorte de pesca.",
+      "Effect": {
+        "Amount": 1,
+        "Kind": "FishingBait",
+        "Type": "FishingBait"
+      },
+      "Icon": "🐛",
+      "Id": "BaitWorm",
+      "Name": "Minhoca",
+      "Price": 0,
+      "Rarity": "Common"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "Permite a pesca\n\n+350% de sorte de pesca.",
+      "Effect": {
+        "Amount": 3.5,
+        "Kind": "FishingBait",
+        "Type": "FishingBait"
+      },
+      "Icon": "🐞",
+      "Id": "BaitLadybug",
+      "Name": "Joaninha",
+      "Price": 0,
+      "Rarity": "Rare"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "Permite a pesca\n\n+20% de sorte de pesca.\nSem espera: a isca é fisgada na hora.",
+      "Effect": {
+        "Amount": 0.2,
+        "Instant": true,
+        "Kind": "BaitInstant",
+        "Type": "FishingBait"
+      },
+      "Icon": "🦗",
+      "Id": "BaitCricket",
+      "Name": "Grilo",
+      "Price": 0,
+      "Rarity": "Rare"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "Permite a pesca\n\nBrainrot garantido na fisgada.",
+      "Effect": {
+        "Guarantee": "Brainrot",
+        "Kind": "BaitBrainrot",
+        "Type": "FishingBait"
+      },
+      "Icon": "🐟",
+      "Id": "BaitFish",
+      "Name": "Isca de peixe",
+      "Price": 0,
+      "Rarity": "Epic"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "Permite a pesca\n\nBaú garantido na fisgada.",
+      "Effect": {
+        "Guarantee": "Crate",
+        "Kind": "BaitCrate",
+        "Type": "FishingBait"
+      },
+      "Icon": "🧲",
+      "Id": "BaitMagnet",
+      "Name": "Ímã aquático",
+      "Price": 0,
+      "Rarity": "Epic"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "Permite a pesca\n\n+1000% de sorte de pesca.",
+      "Effect": {
+        "Amount": 10,
+        "Kind": "FishingBait",
+        "Type": "FishingBait"
+      },
+      "Icon": "🌟",
+      "Id": "BaitGoldenWorm",
+      "Name": "Minhoca Dourada",
+      "Price": 0,
+      "Rarity": "Mythic"
+    }
+  ],
+  "ChestMultiOpenMax": 10,
+  "ChestMultiToastExtra": 1,
+  "ChestToastSeconds": 6,
+  "Chests": [
+    {
+      "Currency": "Coins",
+      "Description": "Dá 15% do Cofre em moedas, 40 💎 e 1 item.",
+      "Effect": {
+        "Diamonds": 40,
+        "Items": 1,
+        "Odds": {
+          "Common": 73.34,
+          "Epic": 1.9,
+          "Legendary": 0.4,
+          "Mythic": 0.2,
+          "Rare": 8.04,
+          "Secret": 0.04,
+          "Uncommon": 16.08
+        },
+        "Type": "Chest",
+        "VaultShare": 0.15
+      },
+      "Icon": "🧰",
+      "Id": "ChestWood",
+      "Name": "Baú de Madeira",
+      "Price": 0,
+      "Rarity": "Rare"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "Dá 40% do Cofre em moedas, 125 💎 e 2 itens.",
+      "Effect": {
+        "Diamonds": 125,
+        "Items": 2,
+        "Odds": {
+          "Common": 58.27,
+          "Epic": 4,
+          "Legendary": 1.5,
+          "Mythic": 0.6,
+          "Rare": 13.16,
+          "Secret": 0.2,
+          "Uncommon": 22.27
+        },
+        "Type": "Chest",
+        "VaultShare": 0.4
+      },
+      "Icon": "🧰",
+      "Id": "ChestGold",
+      "Name": "Baú Dourado",
+      "Price": 0,
+      "Rarity": "Epic"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "Dá 100% do Cofre em moedas, 350 💎 e 3 itens.",
+      "Effect": {
+        "Diamonds": 350,
+        "Items": 3,
+        "Odds": {
+          "Common": 36.01,
+          "Epic": 10,
+          "Legendary": 4,
+          "Mythic": 3,
+          "Rare": 20.44,
+          "Secret": 1,
+          "Uncommon": 25.55
+        },
+        "Type": "Chest",
+        "VaultShare": 1
+      },
+      "Icon": "🧰",
+      "Id": "ChestPremium",
+      "Name": "Baú Premium",
+      "Price": 0,
+      "Rarity": "Legendary"
+    }
+  ],
+  "CrateMultiOpen": 5,
+  "ExtraChance": {
+    "Common": 0.4,
+    "Epic": 0.15,
+    "Legendary": 0.15,
+    "Mythic": 0.1,
+    "Rare": 0.2,
+    "Secret": 0.05,
+    "Uncommon": 0.3
+  },
+  "Guaranteed": [
+    "Common",
+    "Uncommon"
+  ],
+  "ItemMultiUseMax": 5,
+  "Items": [
+    {
+      "Currency": "Coins",
+      "Description": "+30% de Sorte de ovo por 5 min.",
+      "Effect": {
+        "Amount": 0.3,
+        "Duration": 300,
+        "Kind": "Egg",
+        "Type": "Luck"
+      },
+      "Icon": "🍪",
+      "Id": "Cookie",
+      "Name": "Biscoito Crocante",
+      "Price": 50000,
+      "Rarity": "Common"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "+60% de Sorte de ovo por 5 min.",
+      "Effect": {
+        "Amount": 0.6,
+        "Duration": 300,
+        "Kind": "Egg",
+        "Type": "Luck"
+      },
+      "Icon": "🍝",
+      "Id": "Pasta",
+      "Name": "Prato de Massa",
+      "Price": 5000000,
+      "Rarity": "Epic"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "+120% de Sorte de ovo por 5 min.",
+      "Effect": {
+        "Amount": 1.2,
+        "Duration": 300,
+        "Kind": "Egg",
+        "Type": "Luck"
+      },
+      "Icon": "🍗",
+      "Id": "Feast",
+      "Name": "Banquete da Nonna",
+      "Price": 50000000,
+      "Rarity": "Legendary"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "+60% de Sorte de caixa e baú por 5 min.",
+      "Effect": {
+        "Amount": 0.6,
+        "Duration": 300,
+        "Kind": "Crate",
+        "Type": "Luck"
+      },
+      "Icon": "⛲",
+      "Id": "LuckyCoin",
+      "Name": "Moeda da Fontana",
+      "Price": 5000000,
+      "Rarity": "Epic"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "+120% de Sorte de caixa e baú por 5 min.",
+      "Effect": {
+        "Amount": 1.2,
+        "Duration": 300,
+        "Kind": "Crate",
+        "Type": "Luck"
+      },
+      "Icon": "🧲",
+      "Id": "GoldenHorseshoe",
+      "Name": "Ferradura Dourada",
+      "Price": 50000000,
+      "Rarity": "Legendary"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "O próximo ovo que você abrir nasce com +8 no teto e no talento atual de cada atributo.",
+      "Effect": {
+        "Amount": 0.08,
+        "Kind": "TalentTonic",
+        "Type": "EggTalent"
+      },
+      "Icon": "🧪",
+      "Id": "TalentTonic",
+      "Name": "Tônico do Talento",
+      "Price": 10000000,
+      "Rarity": "Epic"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "O próximo ovo que você abrir nasce com +70% no talento atual de cada atributo, até o teto.",
+      "Effect": {
+        "Amount": 0.7,
+        "Current": true,
+        "Kind": "TalentShake",
+        "Type": "EggTalent"
+      },
+      "Icon": "🥤",
+      "Id": "ProteinShake",
+      "Name": "Shake de Proteína",
+      "Price": 500000,
+      "Rarity": "Uncommon"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "Enche 15% dos diamantes de todos os seus brainrots.",
+      "Effect": {
+        "Amount": 0.15,
+        "Type": "DiamondRefill"
+      },
+      "Icon": "💎",
+      "Id": "DiamondRain",
+      "Name": "Chuva de Diamantes",
+      "Price": 5000000000,
+      "Rarity": "Secret"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "O próximo ovo que você abrir nasce com +14 no teto e no talento atual de cada atributo.",
+      "Effect": {
+        "Amount": 0.14,
+        "Kind": "TalentElixir",
+        "Type": "EggTalent"
+      },
+      "Icon": "⚗️",
+      "Id": "TalentElixir",
+      "Name": "Elixir do Talento",
+      "Price": 50000000,
+      "Rarity": "Legendary"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "Seu brainrot do próximo ovo que você abrir será maior (máximo 400%)",
+      "Effect": {
+        "Kind": "EggSize",
+        "Max": 90,
+        "Min": 40,
+        "Type": "EggSize"
+      },
+      "Icon": "🍄",
+      "Id": "GiantMushroom",
+      "Name": "Cogumelo Gigante",
+      "Price": 2000000000,
+      "Rarity": "Secret"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "Por 6 min: tralha não te deixa mais lento e +60% de velocidade. Não funciona carregando ovos.",
+      "Effect": {
+        "Amount": 0.6,
+        "Duration": 360,
+        "Type": "SlowImmune"
+      },
+      "Icon": "👡",
+      "Id": "Windwalker",
+      "Name": "Sandálias do Vento",
+      "Price": 50000000,
+      "Rarity": "Legendary"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "O brainrot que você escolher sobe 25 níveis.",
+      "Effect": {
+        "Amount": 25,
+        "Type": "BrainrotLevels"
+      },
+      "Icon": "🍬",
+      "Id": "RareCandy",
+      "Name": "Bala Rara",
+      "Price": 500000000,
+      "Rarity": "Mythic"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "O próximo ovo que você abrir tem +40% de chance de Dourado e +10% de Arco-íris. Ovo Dourado ou Arco-íris não gasta.",
+      "Effect": {
+        "Chances": {
+          "Golden": 0.4,
+          "Rainbow": 0.1
+        },
+        "Kind": "EggMutation",
+        "Type": "EggMutation"
+      },
+      "Icon": "✨",
+      "Id": "MutationDust",
+      "Name": "Pó Mutante",
+      "Price": 5000000000,
+      "Rarity": "Secret"
+    }
+  ],
+  "MaxDistance": 18,
+  "MaxStackSeconds": 86400,
+  "MaxStock": 20,
+  "MineItems": [
+    {
+      "Currency": "Coins",
+      "Description": "+10% de chance de retorno na expedição da mina.",
+      "Effect": {
+        "ReturnBonus": 10,
+        "Type": "ExpeditionGear"
+      },
+      "Icon": "🏮",
+      "Id": "MineLantern",
+      "Name": "Lanterna",
+      "Price": 0,
+      "Rarity": "Epic"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "+1 caixa e +2 itens na expedição da mina.",
+      "Effect": {
+        "AmountBonus": 1,
+        "ItemBonus": 2,
+        "Type": "ExpeditionGear"
+      },
+      "Icon": "🔍",
+      "Id": "MineMagnifier",
+      "Name": "Lupa do Pesquisador",
+      "Price": 0,
+      "Rarity": "Uncommon"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "+3 caixas e +3 itens na expedição da mina.",
+      "Effect": {
+        "AmountBonus": 3,
+        "ItemBonus": 3,
+        "Type": "ExpeditionGear"
+      },
+      "Icon": "⛑️",
+      "Id": "MineHelmet",
+      "Name": "Capacete de Mineração",
+      "Price": 0,
+      "Rarity": "Legendary"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "-10% no tempo da expedição da mina.",
+      "Effect": {
+        "TimeCut": 10,
+        "Type": "ExpeditionGear"
+      },
+      "Icon": "🛢️",
+      "Id": "MineOil",
+      "Name": "Óleo de rodinha",
+      "Price": 0,
+      "Rarity": "Rare"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "+25% de chance de retorno na expedição da mina.",
+      "Effect": {
+        "ReturnBonus": 25,
+        "Type": "ExpeditionGear"
+      },
+      "Icon": "🗺️",
+      "Id": "MineMap",
+      "Name": "Mapa da Mina",
+      "Price": 0,
+      "Rarity": "Mythic"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "+100% de moedas e +100% de diamantes na expedição da mina.",
+      "Effect": {
+        "DiamondLootBonus": 100,
+        "LootBonus": 100,
+        "Type": "ExpeditionGear"
+      },
+      "Icon": "💰",
+      "Id": "MineBag",
+      "Name": "Bolsa do Minerador",
+      "Price": 0,
+      "Rarity": "Legendary"
+    }
+  ],
+  "OwnBrainrotOpacity": 0.1,
+  "RotationSeconds": 360,
+  "Seed": 7351,
+  "ShopOrder": [
+    "Vending",
+    "Crates"
+  ],
+  "Shops": {
+    "Crates": {
+      "Area": "CrateShop",
+      "AwayText": "Chegue perto da loja da praça.",
+      "ExtraChance": {
+        "Common": 0.4,
+        "Epic": 0.15,
+        "Legendary": 0.15,
+        "Mythic": 0.1,
+        "Rare": 0.2,
+        "Secret": 0.05,
+        "Uncommon": 0.3
+      },
+      "Guaranteed": [
+        "Common",
+        "Uncommon"
+      ],
+      "Icon": "📦",
+      "Id": "Crates",
+      "Items": [
+        {
+          "Currency": "Coins",
+          "Description": "Roleta de artefatos: Comum 84.8% · Incomum 14% · Rara 1% · Épica ? · Lendária ? · Mítica ?.",
+          "Effect": {
+            "Odds": {
+              "Common": 84.8475,
+              "Epic": 0.1,
+              "Legendary": 0.04,
+              "Mythic": 0.01,
+              "Rare": 1,
+              "Uncommon": 14
+            },
+            "Type": "Crate"
+          },
+          "Icon": "📦",
+          "Id": "CrateWood",
+          "Name": "Caixa de Madeira",
+          "Price": 250000,
+          "Rarity": "Common"
+        },
+        {
+          "Currency": "Coins",
+          "Description": "Roleta de artefatos: Comum 35% · Incomum 59.4% · Rara 5% · Épica ? · Lendária ? · Mítica ? · Prismática ?.",
+          "Effect": {
+            "Odds": {
+              "Common": 35,
+              "Epic": 0.5,
+              "Legendary": 0.1,
+              "Mythic": 0.04,
+              "Rare": 5,
+              "Secret": 0.01,
+              "Uncommon": 59.35
+            },
+            "Type": "Crate"
+          },
+          "Icon": "📦",
+          "Id": "CrateIron",
+          "Name": "Caixa de Ferro",
+          "Price": 5000000,
+          "Rarity": "Uncommon"
+        },
+        {
+          "Currency": "Coins",
+          "Description": "Roleta de artefatos: Incomum 40% · Rara 47.9% · Épica 10% · Lendária 2% · Mítica ? · Prismática ?.",
+          "Effect": {
+            "Odds": {
+              "Epic": 10,
+              "Legendary": 2,
+              "Mythic": 0.1,
+              "Rare": 47.86,
+              "Secret": 0.04,
+              "Uncommon": 40
+            },
+            "Type": "Crate"
+          },
+          "Icon": "📦",
+          "Id": "CrateGold",
+          "Name": "Caixa Dourada",
+          "Price": 40000000,
+          "Rarity": "Rare"
+        },
+        {
+          "Currency": "Coins",
+          "Description": "Roleta de artefatos: Incomum 20% · Rara 44.9% · Épica 25% · Lendária 9% · Mítica 1% · Prismática ?.",
+          "Effect": {
+            "Odds": {
+              "Epic": 25,
+              "Legendary": 9,
+              "Mythic": 1,
+              "Rare": 44.9,
+              "Secret": 0.1,
+              "Uncommon": 20
+            },
+            "Type": "Crate"
+          },
+          "Icon": "📦",
+          "Id": "CrateEpic",
+          "Name": "Caixa Épica",
+          "Price": 300000000,
+          "Rarity": "Epic"
+        },
+        {
+          "Currency": "Coins",
+          "Description": "Roleta de artefatos: Rara 33% · Épica 35% · Lendária 25% · Mítica 6% · Prismática 1%.",
+          "Effect": {
+            "Odds": {
+              "Epic": 35,
+              "Legendary": 25,
+              "Mythic": 6,
+              "Rare": 33,
+              "Secret": 1
+            },
+            "Type": "Crate"
+          },
+          "Icon": "📦",
+          "Id": "CrateLegendary",
+          "Name": "Caixa Lendária",
+          "Price": 1000000000,
+          "Rarity": "Legendary"
+        }
+      ],
+      "MaxDistance": 18,
+      "MaxStock": 20,
+      "Pad": [
+        "Shops",
+        "GeneralShop",
+        "ShopPad"
+      ],
+      "PurchasesField": "CratePurchases",
+      "RotationSeconds": 360,
+      "Seed": 9173,
+      "StockChance": {
+        "Common": 0.75,
+        "Epic": 0.15,
+        "Legendary": 0.1,
+        "Mythic": 0.05,
+        "Rare": 0.3,
+        "Secret": 0.03,
+        "Uncommon": 0.5
+      },
+      "Title": "Loja de Caixas"
+    },
+    "Vending": {
+      "Area": "Shop",
+      "AwayText": "Chegue perto da Máquina de Vendas.",
+      "Blocker": [
+        "Spawn",
+        "Vendor",
+        "Hitbox"
+      ],
+      "ExtraChance": {
+        "Common": 0.4,
+        "Epic": 0.15,
+        "Legendary": 0.15,
+        "Mythic": 0.1,
+        "Rare": 0.2,
+        "Secret": 0.05,
+        "Uncommon": 0.3
+      },
+      "Guaranteed": [
+        "Common",
+        "Uncommon"
+      ],
+      "Icon": "🛒",
+      "Id": "Vending",
+      "Items": [
+        {
+          "Currency": "Coins",
+          "Description": "+30% de Sorte de ovo por 5 min.",
+          "Effect": {
+            "Amount": 0.3,
+            "Duration": 300,
+            "Kind": "Egg",
+            "Type": "Luck"
+          },
+          "Icon": "🍪",
+          "Id": "Cookie",
+          "Name": "Biscoito Crocante",
+          "Price": 50000,
+          "Rarity": "Common"
+        },
+        {
+          "Currency": "Coins",
+          "Description": "+60% de Sorte de ovo por 5 min.",
+          "Effect": {
+            "Amount": 0.6,
+            "Duration": 300,
+            "Kind": "Egg",
+            "Type": "Luck"
+          },
+          "Icon": "🍝",
+          "Id": "Pasta",
+          "Name": "Prato de Massa",
+          "Price": 5000000,
+          "Rarity": "Epic"
+        },
+        {
+          "Currency": "Coins",
+          "Description": "+120% de Sorte de ovo por 5 min.",
+          "Effect": {
+            "Amount": 1.2,
+            "Duration": 300,
+            "Kind": "Egg",
+            "Type": "Luck"
+          },
+          "Icon": "🍗",
+          "Id": "Feast",
+          "Name": "Banquete da Nonna",
+          "Price": 50000000,
+          "Rarity": "Legendary"
+        },
+        {
+          "Currency": "Coins",
+          "Description": "+60% de Sorte de caixa e baú por 5 min.",
+          "Effect": {
+            "Amount": 0.6,
+            "Duration": 300,
+            "Kind": "Crate",
+            "Type": "Luck"
+          },
+          "Icon": "⛲",
+          "Id": "LuckyCoin",
+          "Name": "Moeda da Fontana",
+          "Price": 5000000,
+          "Rarity": "Epic"
+        },
+        {
+          "Currency": "Coins",
+          "Description": "+120% de Sorte de caixa e baú por 5 min.",
+          "Effect": {
+            "Amount": 1.2,
+            "Duration": 300,
+            "Kind": "Crate",
+            "Type": "Luck"
+          },
+          "Icon": "🧲",
+          "Id": "GoldenHorseshoe",
+          "Name": "Ferradura Dourada",
+          "Price": 50000000,
+          "Rarity": "Legendary"
+        },
+        {
+          "Currency": "Coins",
+          "Description": "O próximo ovo que você abrir nasce com +8 no teto e no talento atual de cada atributo.",
+          "Effect": {
+            "Amount": 0.08,
+            "Kind": "TalentTonic",
+            "Type": "EggTalent"
+          },
+          "Icon": "🧪",
+          "Id": "TalentTonic",
+          "Name": "Tônico do Talento",
+          "Price": 10000000,
+          "Rarity": "Epic"
+        },
+        {
+          "Currency": "Coins",
+          "Description": "O próximo ovo que você abrir nasce com +70% no talento atual de cada atributo, até o teto.",
+          "Effect": {
+            "Amount": 0.7,
+            "Current": true,
+            "Kind": "TalentShake",
+            "Type": "EggTalent"
+          },
+          "Icon": "🥤",
+          "Id": "ProteinShake",
+          "Name": "Shake de Proteína",
+          "Price": 500000,
+          "Rarity": "Uncommon"
+        },
+        {
+          "Currency": "Coins",
+          "Description": "Enche 15% dos diamantes de todos os seus brainrots.",
+          "Effect": {
+            "Amount": 0.15,
+            "Type": "DiamondRefill"
+          },
+          "Icon": "💎",
+          "Id": "DiamondRain",
+          "Name": "Chuva de Diamantes",
+          "Price": 5000000000,
+          "Rarity": "Secret"
+        },
+        {
+          "Currency": "Coins",
+          "Description": "O próximo ovo que você abrir nasce com +14 no teto e no talento atual de cada atributo.",
+          "Effect": {
+            "Amount": 0.14,
+            "Kind": "TalentElixir",
+            "Type": "EggTalent"
+          },
+          "Icon": "⚗️",
+          "Id": "TalentElixir",
+          "Name": "Elixir do Talento",
+          "Price": 50000000,
+          "Rarity": "Legendary"
+        },
+        {
+          "Currency": "Coins",
+          "Description": "Seu brainrot do próximo ovo que você abrir será maior (máximo 400%)",
+          "Effect": {
+            "Kind": "EggSize",
+            "Max": 90,
+            "Min": 40,
+            "Type": "EggSize"
+          },
+          "Icon": "🍄",
+          "Id": "GiantMushroom",
+          "Name": "Cogumelo Gigante",
+          "Price": 2000000000,
+          "Rarity": "Secret"
+        },
+        {
+          "Currency": "Coins",
+          "Description": "Por 6 min: tralha não te deixa mais lento e +60% de velocidade. Não funciona carregando ovos.",
+          "Effect": {
+            "Amount": 0.6,
+            "Duration": 360,
+            "Type": "SlowImmune"
+          },
+          "Icon": "👡",
+          "Id": "Windwalker",
+          "Name": "Sandálias do Vento",
+          "Price": 50000000,
+          "Rarity": "Legendary"
+        },
+        {
+          "Currency": "Coins",
+          "Description": "O brainrot que você escolher sobe 25 níveis.",
+          "Effect": {
+            "Amount": 25,
+            "Type": "BrainrotLevels"
+          },
+          "Icon": "🍬",
+          "Id": "RareCandy",
+          "Name": "Bala Rara",
+          "Price": 500000000,
+          "Rarity": "Mythic"
+        },
+        {
+          "Currency": "Coins",
+          "Description": "O próximo ovo que você abrir tem +40% de chance de Dourado e +10% de Arco-íris. Ovo Dourado ou Arco-íris não gasta.",
+          "Effect": {
+            "Chances": {
+              "Golden": 0.4,
+              "Rainbow": 0.1
+            },
+            "Kind": "EggMutation",
+            "Type": "EggMutation"
+          },
+          "Icon": "✨",
+          "Id": "MutationDust",
+          "Name": "Pó Mutante",
+          "Price": 5000000000,
+          "Rarity": "Secret"
+        }
+      ],
+      "MaxDistance": 18,
+      "MaxStock": 20,
+      "Pad": [
+        "Spawn",
+        "Vendor",
+        "ShopPad"
+      ],
+      "PurchasesField": "ShopPurchases",
+      "RotationSeconds": 360,
+      "Seed": 7351,
+      "StockChance": {
+        "Common": 0.75,
+        "Epic": 0.15,
+        "Legendary": 0.1,
+        "Mythic": 0.05,
+        "Rare": 0.3,
+        "Secret": 0.03,
+        "Uncommon": 0.5
+      },
+      "Title": "Máquina de Vendas"
+    }
+  },
+  "Sign": {
+    "Crates": {
+      "Subtitle": "Caixas novas a cada 6 min",
+      "Title": "📦 Loja de Caixas"
+    },
+    "Height": 9.2,
+    "Market": {
+      "Subtitle": "Compre e venda",
+      "Title": "📮 Mercado"
+    },
+    "MaxDistance": 180,
+    "MinSizeDistance": 60,
+    "Size": {
+      "X": 10,
+      "Y": 3
+    }
+  },
+  "Sprays": [
+    {
+      "Currency": "Coins",
+      "Description": "Chance de deixar um brainrot Dourado: 90% sem estrela, 70% com 1★, 50% com 2★, 30% com 3★.",
+      "Effect": {
+        "ByStars": [
+          0.9,
+          0.7,
+          0.5,
+          0.3
+        ],
+        "Mutation": "Golden",
+        "Type": "MutationSpray"
+      },
+      "Icon": "🟡",
+      "Id": "GoldenSpray",
+      "Name": "Spray Dourado",
+      "Price": 0,
+      "Rarity": "Secret"
+    },
+    {
+      "Currency": "Coins",
+      "Description": "Chance de deixar um brainrot Arco-íris: 90% sem estrela, 70% com 1★, 50% com 2★, 30% com 3★.",
+      "Effect": {
+        "ByStars": [
+          0.9,
+          0.7,
+          0.5,
+          0.3
+        ],
+        "Mutation": "Rainbow",
+        "Type": "MutationSpray"
+      },
+      "Icon": "🌈",
+      "Id": "RainbowSpray",
+      "Name": "Spray Arco-íris",
+      "Price": 0,
+      "Rarity": "Secret"
+    }
+  ],
+  "StockChance": {
+    "Common": 0.75,
+    "Epic": 0.15,
+    "Legendary": 0.1,
+    "Mythic": 0.05,
+    "Rare": 0.3,
+    "Secret": 0.03,
+    "Uncommon": 0.5
+  },
+  "TrashCan": {
+    "Currency": "Coins",
+    "Description": "Dá {v} do Cofre em moedas.\nChance pequena de ter um brainrot Prismático dentro!",
+    "Effect": {
+      "Brainrot": "PaPaPimPaPaPum",
+      "BrainrotChance": 0.00133333,
+      "JunkChance": 0.06,
+      "SizeBands": [
+        {
+          "From": 0,
+          "To": 199,
+          "Weight": 66.58
+        },
+        {
+          "From": 200,
+          "To": 349,
+          "Weight": 27.06
+        },
+        {
+          "From": 350,
+          "To": 400,
+          "Weight": 6.36
+        }
+      ],
+      "Type": "TrashCan",
+      "VaultShare": 0.1
+    },
+    "Icon": "🗑️",
+    "Id": "TrashCan",
+    "Name": "Lixeira",
+    "Price": 0,
+    "Rarity": "Common"
+  }
+}

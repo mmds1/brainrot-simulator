@@ -1,0 +1,38 @@
+{
+  "Click": {
+    "Distance": 80,
+    "HoverFill": 0.55
+  },
+  "Costs": [
+    750,
+    3000,
+    8000,
+    15000,
+    30000,
+    50000,
+    75000,
+    110000,
+    150000
+  ],
+  "GymPromptDistance": 15,
+  "LabelLift": 8,
+  "LabelMaxDistance": 250,
+  "LabelStuds": {
+    "X": 14,
+    "Y": 6
+  },
+  "MaxDistance": 80,
+  "MaxLevel": 10,
+  "PedestalDiamondsPerLevel": 1,
+  "PlotNameMaxLength": 24,
+  "PromptDistance": 9,
+  "PromptSpot": {
+    "X": 0,
+    "Y": 3,
+    "Z": -3
+  },
+  "RateStuds": {
+    "X": 20,
+    "Y": 3.6
+  }
+}

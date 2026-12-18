@@ -1,0 +1,81 @@
+{
+  "DiamondCurve": {
+    "K": 0.712,
+    "P": 0.913
+  },
+  "DiamondMin": {
+    "Common": 30,
+    "Epic": 300,
+    "Legendary": 500,
+    "Mythic": 800,
+    "Rare": 150,
+    "Secret": 1600,
+    "Uncommon": 60
+  },
+  "GoldCurveTop": 10,
+  "GoldMaxMultiplier": 4,
+  "GoldMin": {
+    "Common": 2,
+    "Epic": 24,
+    "Legendary": 46,
+    "Mythic": 106,
+    "Rare": 10,
+    "Secret": 376,
+    "Uncommon": 6
+  },
+  "GoldVersion": 2,
+  "IncomePerLevel": 0.02,
+  "LevelStatBonus": 0.02,
+  "MaxLevel": 200,
+  "MaxStars": 3,
+  "MaxTalent": 100,
+  "StarBonus": [
+    0.25,
+    0.5,
+    1
+  ],
+  "StarFuseCopies": 2,
+  "StarIconSizes": [
+    [
+      14,
+      13
+    ],
+    [
+      21,
+      13
+    ],
+    [
+      21,
+      19
+    ]
+  ],
+  "StarIcons": {},
+  "StartingCapacity": 150,
+  "TalentBands": [
+    {
+      "Chance": 0.203,
+      "From": 20,
+      "To": 39
+    },
+    {
+      "Chance": 0.406,
+      "From": 40,
+      "To": 64
+    },
+    {
+      "Chance": 0.391,
+      "Decay": 0.0178,
+      "From": 65,
+      "To": 100
+    }
+  ],
+  "TalentMaxMax": 100,
+  "TalentMaxMin": 20,
+  "TalentStartShare": 0.5,
+  "TeamPresetNameMax": 20,
+  "TeamPresets": 3,
+  "TeamSize": 3,
+  "XpBase": 20,
+  "XpExponent": 2.36492,
+  "XpScale": 12.7063
+}

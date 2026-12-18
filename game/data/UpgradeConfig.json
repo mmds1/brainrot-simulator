@@ -1,0 +1,19 @@
+{
+  "List": [
+    {
+      "BaseValue": 2500,
+      "Currency": "Diamonds",
+      "Description": "Moedas que o Cofre guarda",
+      "FirstPrice": 10,
+      "Icon": "💰",
+      "Id": "Vault",
+      "MaxPrice": 10000,
+      "Name": "Cofre",
+      "PriceAdd": 5,
+      "PriceGrowth": 0.1,
+      "Unit": "Coins",
+      "ValuePerLevel": 350
+    }
+  ],
+  "MaxPlotDistance": 45
+}

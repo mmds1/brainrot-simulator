@@ -1,0 +1,68 @@
+{
+  "ArrivalAfterOutside": 30,
+  "ArrivalShield": 0,
+  "CritChance": 0.1,
+  "CritMultiplier": 1.75,
+  "FloorApothem": 40.5,
+  "HitRange": 4,
+  "HomeHealSeconds": 30,
+  "HomeMargin": 2,
+  "KoMinPowerRatio": 0.5,
+  "KoPairLimit": 3,
+  "KoPairWindow": 300,
+  "KoRewardMin": 10,
+  "KoRewardSeconds": 2,
+  "PlayerHitCooldown": 1.2,
+  "PlayerHomeFront": 6,
+  "PlayerHomeHeight": 5,
+  "PowerExponent": 0.33,
+  "PowerMax": 2.5,
+  "PowerMin": 0.4,
+  "PushMax": 1.5,
+  "PushMin": 0.7,
+  "PushStuds": 3,
+  "PushTime": 0.2,
+  "PvP": false,
+  "ReviveHp": 0.25,
+  "ReviveOutsideSeconds": 10,
+  "Roles": {
+    "Attacker": {
+      "Damage": 13,
+      "Hp": 110,
+      "Interval": 1.1,
+      "Push": 1.1
+    },
+    "Fighter": {
+      "Damage": 10,
+      "Hp": 130,
+      "Interval": 1,
+      "Push": 1
+    },
+    "Speedy": {
+      "Damage": 8,
+      "Hp": 117,
+      "Interval": 0.72,
+      "Push": 0.75
+    },
+    "Tank": {
+      "Damage": 9,
+      "Hp": 180,
+      "Interval": 1.25,
+      "Push": 1.3
+    }
+  },
+  "Skills": {
+    "AreaRadius": 12,
+    "ComboGap": 0.3,
+    "MinStatFactor": 0.4,
+    "RestartSeconds": 10,
+    "StunImmuneSeconds": 1.5,
+    "TurnSeconds": 1.25
+  },
+  "Tick": 0.1,
+  "UnitSpeed": 30,
+  "Variation": [
+    0.9,
+    1.1
+  ]
+}

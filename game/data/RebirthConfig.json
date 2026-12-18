@@ -1,0 +1,22 @@
+{
+  "EventBonusPerRebirth": 0.15,
+  "ExpeditionCutPerRebirth": 0.05,
+  "FishingLuckPerRebirth": 0.3,
+  "FusionMutationPerRebirth": 0.1,
+  "JunkValuePerRebirth": 0.2,
+  "LuckPerRebirth": 0.2,
+  "LuckSource": "Rebirth",
+  "Max": 15,
+  "MineLuckPerRebirth": 0.15,
+  "MutationChancePerRebirth": 0.2,
+  "MutationPassPerRebirth": 0.05,
+  "PedestalDiamondsPerRebirth": 1,
+  "Rollback": {
+    "DiamondsEach": 100000,
+    "To": 10
+  },
+  "SecondRollback": {
+    "DiamondsEach": 50000,
+    "To": 10
+  }
+}

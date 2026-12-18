@@ -1,0 +1,102 @@
+{
+  "FullLuck": {
+    "Crate": 1.8,
+    "Egg": 5.1
+  },
+  "HiddenChanceBelow": 0.01,
+  "Kinds": {
+    "BaitBrainrot": {
+      "Description": "Brainrot garantido na fisgada.",
+      "Emoji": "🐟",
+      "Name": "Brainrot garantido",
+      "NoAmount": true
+    },
+    "BaitCrate": {
+      "Description": "Baú garantido na fisgada.",
+      "Emoji": "🧲",
+      "Name": "Baú garantido",
+      "NoAmount": true
+    },
+    "BaitInstant": {
+      "Description": "+20% de sorte de pesca. Sem espera: a isca é fisgada na hora.",
+      "Emoji": "🦗",
+      "Name": "Isca rápida",
+      "NoAmount": true
+    },
+    "Crate": {
+      "Description": "Mais chance de raridades melhores nas caixas de artefato e nos itens dos baús.",
+      "Emoji": "📦",
+      "Name": "Sorte de caixa e baú"
+    },
+    "Egg": {
+      "Description": "Mais chance de raridades melhores nos ovos.",
+      "Emoji": "🍀",
+      "Name": "Sorte de ovo"
+    },
+    "EggMutation": {
+      "Description": "O próximo ovo tem +40% de chance de Dourado e +10% de Arco-íris.",
+      "Emoji": "✨",
+      "Name": "Pó Mutante",
+      "NoAmount": true
+    },
+    "EggSize": {
+      "Description": "Seu brainrot do próximo ovo que você abrir será maior (máximo 400%).",
+      "Emoji": "🍄",
+      "Name": "Cogumelo Gigante",
+      "NoAmount": true
+    },
+    "EggTalent": {
+      "Description": "O próximo ovo nasce com mais teto e talento atual em cada atributo.",
+      "Emoji": "🧪",
+      "Name": "Talento do próximo ovo",
+      "Points": true
+    },
+    "Fishing": {
+      "Description": "Mais chance de peixes e baús melhores na pesca.",
+      "Emoji": "🎣",
+      "Name": "Sorte de pesca"
+    },
+    "FishingBait": {
+      "Description": "Mais chance de peixes, baús e brainrots melhores na pesca.",
+      "Emoji": "🎣",
+      "Name": "Sorte de pesca"
+    },
+    "Talent": {
+      "Description": "Chance de sortear o teto de talento duas vezes e ficar com o maior.",
+      "Emoji": "🧬",
+      "Name": "Sorte de talento"
+    },
+    "TalentElixir": {
+      "Description": "O próximo ovo nasce com +14 no teto e no talento atual de cada atributo. Soma com o Tônico.",
+      "Emoji": "⚗️",
+      "Name": "Elixir do Talento",
+      "Points": true
+    },
+    "TalentShake": {
+      "Description": "O próximo ovo nasce com mais talento atual em cada atributo, até o teto. Soma com o Tônico e o Elixir.",
+      "Emoji": "🥤",
+      "Name": "Shake de Proteína"
+    },
+    "TalentTonic": {
+      "Description": "O próximo ovo nasce com +8 no teto e no talento atual de cada atributo. Soma com o Elixir.",
+      "Emoji": "🧪",
+      "Name": "Tônico do Talento",
+      "Points": true
+    },
+    "Windwalker": {
+      "Description": "Tralha não te deixa mais lento, e você corre mais rápido fora do campo de ovos.",
+      "Emoji": "👡",
+      "Name": "Sandálias do Vento"
+    }
+  },
+  "RarityWeights": {
+    "Common": 0,
+    "Epic": 1.6,
+    "Legendary": 2.5,
+    "Mythic": 4,
+    "Rare": 1,
+    "Secret": 6,
+    "Uncommon": 0.5
+  },
+  "TalentRerollPerLuck": 1
+}

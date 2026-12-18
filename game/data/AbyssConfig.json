@@ -1,0 +1,242 @@
+{
+  "Artifacts": {
+    "Rarity": {
+      "From": 1,
+      "To": 200
+    },
+    "Second": {
+      "From": 1,
+      "To": 100
+    }
+  },
+  "Board": {
+    "KeepPendingWeeks": 8,
+    "PageSize": 100,
+    "RefreshSeconds": 150,
+    "RewardDelay": 300,
+    "Size": 1000,
+    "WriteSeconds": 20
+  },
+  "BossDiamonds": 1500,
+  "BossEvery": 10,
+  "BossHeal": 0.5,
+  "BossSize": {
+    "From": 10,
+    "Size": 500,
+    "Start": 50,
+    "To": 150
+  },
+  "BossSpeed": {
+    "From": 200,
+    "Max": 0.5,
+    "PerBoss": 0.025
+  },
+  "BossStats": 3,
+  "Candidates": 24,
+  "Color": "#aa6eff",
+  "CurveEnd": 200,
+  "EnemyCount": 3,
+  "FirstFloor": [
+    "Common",
+    "Uncommon",
+    "Uncommon"
+  ],
+  "HealPerFloor": 0.15,
+  "Jump": {
+    "Max": 1.3,
+    "Min": 1.15,
+    "Near": 0.03
+  },
+  "LateMaxMythic": 1,
+  "Level": {
+    "From": 30,
+    "To": 200
+  },
+  "MinGrowth": 0.004,
+  "Name": "Abismo",
+  "Reset": {
+    "Key": "Epoch",
+    "PollSeconds": 120
+  },
+  "Rewards": [
+    {
+      "Diamonds": 250000,
+      "Title": true,
+      "Top": 0.05
+    },
+    {
+      "Diamonds": 100000,
+      "Top": 0.2
+    }
+  ],
+  "SizeGrowFrom": 210,
+  "SizeJitter": 20,
+  "SizePerBoss": 20,
+  "SmoothFloors": 4,
+  "StartStep": 10,
+  "Talent": {
+    "From": 30,
+    "To": 70
+  },
+  "Title": "Governador do submundo",
+  "TitleColor": "#c878ff",
+  "TitleWeeks": 1,
+  "TrioEvery": 50,
+  "TrioSpeed": {
+    "From": 200,
+    "Max": 0.5,
+    "PerTrio": 0.1
+  },
+  "Waypoints": [
+    {
+      "Floor": 1,
+      "Golden": 0,
+      "Rainbow": 0,
+      "Rarities": {
+        "Common": 34,
+        "Uncommon": 66
+      },
+      "Size": 0,
+      "Stars": {
+        "0": 100
+      }
+    },
+    {
+      "Floor": 25,
+      "Golden": 0.02,
+      "Rainbow": 0,
+      "Rarities": {
+        "Common": 15,
+        "Rare": 35,
+        "Uncommon": 50
+      },
+      "Size": 40,
+      "Stars": {
+        "0": 85,
+        "1": 15
+      }
+    },
+    {
+      "Floor": 50,
+      "Golden": 0.06,
+      "Rainbow": 0.01,
+      "Rarities": {
+        "Epic": 30,
+        "Rare": 45,
+        "Uncommon": 25
+      },
+      "Size": 85,
+      "Stars": {
+        "0": 55,
+        "1": 45
+      }
+    },
+    {
+      "Floor": 75,
+      "Golden": 0.12,
+      "Rainbow": 0.03,
+      "Rarities": {
+        "Epic": 45,
+        "Legendary": 30,
+        "Rare": 25
+      },
+      "Size": 130,
+      "Stars": {
+        "0": 25,
+        "1": 55,
+        "2": 20
+      }
+    },
+    {
+      "Floor": 100,
+      "Golden": 0.2,
+      "Rainbow": 0.08,
+      "Rarities": {
+        "Epic": 30,
+        "Legendary": 45,
+        "Mythic": 25
+      },
+      "Size": 175,
+      "Stars": [
+        50,
+        50
+      ]
+    },
+    {
+      "Floor": 125,
+      "Golden": 0.28,
+      "Rainbow": 0.17,
+      "Rarities": {
+        "Legendary": 45,
+        "Mythic": 40,
+        "Secret": 15
+      },
+      "Size": 220,
+      "Stars": [
+        20,
+        65,
+        15
+      ]
+    },
+    {
+      "Floor": 150,
+      "Golden": 0.3,
+      "Rainbow": 0.35,
+      "Rarities": {
+        "Legendary": 25,
+        "Mythic": 45,
+        "Secret": 30
+      },
+      "Size": 265,
+      "Stars": {
+        "2": 60,
+        "3": 40
+      }
+    },
+    {
+      "Floor": 175,
+      "Golden": 0.27,
+      "Rainbow": 0.58,
+      "Rarities": {
+        "Legendary": 10,
+        "Mythic": 40,
+        "Secret": 50
+      },
+      "Size": 310,
+      "Stars": {
+        "2": 30,
+        "3": 70
+      }
+    },
+    {
+      "Floor": 200,
+      "Golden": 0.2,
+      "Rainbow": 0.8,
+      "Rarities": {
+        "Mythic": 30,
+        "Secret": 70
+      },
+      "Size": 350,
+      "Stars": {
+        "3": 100
+      }
+    },
+    {
+      "Floor": 241,
+      "Golden": 0.2,
+      "Rainbow": 0.8,
+      "Rarities": {
+        "Mythic": 30,
+        "Secret": 70
+      },
+      "Size": 400,
+      "Stars": {
+        "3": 100
+      }
+    }
+  ],
+  "Week": {
+    "Epoch": 1796007600,
+    "Seconds": 604800
+  }
+}

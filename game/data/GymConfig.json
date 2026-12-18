@@ -1,0 +1,105 @@
+{
+  "BagBob": 0.12,
+  "BagReach": 3.6,
+  "BagSwing": 14,
+  "ClickDistance": 80,
+  "GainEvery": 60,
+  "Ids": [
+    "Treadmill",
+    "PunchingBag",
+    "Mattress"
+  ],
+  "JumpHeight": 2.6,
+  "JumpTime": 0.6,
+  "Levels": [
+    {
+      "Gain": 2
+    },
+    {
+      "Gain": 3
+    },
+    {
+      "Gain": 4
+    },
+    {
+      "Gain": 5
+    },
+    {
+      "Gain": 6
+    },
+    {
+      "Gain": 7
+    },
+    {
+      "Gain": 8
+    },
+    {
+      "Gain": 9
+    },
+    {
+      "Gain": 10
+    },
+    {
+      "Gain": 11
+    }
+  ],
+  "Machines": [
+    {
+      "Action": "run",
+      "Face": 1,
+      "Feminine": true,
+      "Icon": "🏃",
+      "Id": "Treadmill",
+      "Lift": 0.03,
+      "Model": "Esteira",
+      "Name": "Esteira",
+      "Order": 1,
+      "Spot": {
+        "X": 8,
+        "Y": 0,
+        "Z": 17
+      },
+      "Stat": "Spd",
+      "StatName": "Velocidade"
+    },
+    {
+      "Action": "attack",
+      "ActionEvery": 2,
+      "Face": 1,
+      "Icon": "🥊",
+      "Id": "PunchingBag",
+      "Lift": 0.6,
+      "Model": "SacoPancada",
+      "Name": "Saco de pancada",
+      "Order": 2,
+      "Spot": {
+        "X": 0,
+        "Y": 0,
+        "Z": 20
+      },
+      "Stat": "Atk",
+      "StatName": "Ataque"
+    },
+    {
+      "Action": "jump",
+      "ActionEvery": 2,
+      "Face": -1,
+      "Icon": "🛏️",
+      "Id": "Mattress",
+      "Lift": 0.03,
+      "Model": "Colchonete",
+      "Name": "Colchonete",
+      "Order": 3,
+      "Spot": {
+        "X": -8,
+        "Y": 0,
+        "Z": 18
+      },
+      "Stat": "Hp",
+      "StatName": "Vida"
+    }
+  ],
+  "MattressMaxLength": 9,
+  "RunnerMaxLength": 6,
+  "RunnerMaxWidth": 4.2
+}

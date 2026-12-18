@@ -1,0 +1,97 @@
+{
+  "Backlog": 6,
+  "BlockAttributes": [
+    "CarriedEgg",
+    "ArenaFighter",
+    "InDuel",
+    "HexagonAlive",
+    "VolcanoAlive",
+    "LavaAlive",
+    "InArena"
+  ],
+  "DummyLevel": 1,
+  "DummyModel": "CocoTreino",
+  "DummyName": "Coco de treino",
+  "DummySize": 100,
+  "DummySpecies": "BurbaloniLuliloli",
+  "Hp": {
+    "Default": 5000,
+    "Max": 1000000000,
+    "Min": 5000,
+    "Step": 5000
+  },
+  "Label": {
+    "Color": "#78dc6e",
+    "Text": "TREINO"
+  },
+  "MaxBacklog": 30,
+  "Shield": {
+    "Default": 0,
+    "Max": 1000000000,
+    "Min": 0,
+    "Step": 2500
+  },
+  "Skill": {
+    "HitShare": 0.1
+  },
+  "Stats": [
+    {
+      "Default": 0,
+      "Icon": "🌵",
+      "Id": "Thorns",
+      "Max": 2,
+      "Min": 0,
+      "Name": "Espinhos",
+      "Percent": true,
+      "Step": 0.05
+    },
+    {
+      "Default": 0,
+      "Icon": "🛡️",
+      "Id": "Reduction",
+      "Max": 0.9,
+      "Min": 0,
+      "Name": "Redução de dano",
+      "Percent": true,
+      "Step": 0.05
+    },
+    {
+      "Default": 0,
+      "Icon": "💨",
+      "Id": "Dodge",
+      "Max": 1,
+      "Min": 0,
+      "Name": "Esquiva",
+      "Percent": true,
+      "Step": 0.05
+    },
+    {
+      "Default": 5000,
+      "Icon": "❤️",
+      "Id": "Hp",
+      "Max": 1000000000,
+      "Min": 5000,
+      "Name": "Vida",
+      "Step": 5000
+    },
+    {
+      "Default": 0,
+      "Icon": "⚔️",
+      "Id": "Atk",
+      "Max": 100000000,
+      "Min": 0,
+      "Name": "Dano",
+      "Step": 100
+    },
+    {
+      "Default": 100,
+      "Icon": "⚡",
+      "Id": "Spd",
+      "Max": 100000,
+      "Min": 10,
+      "Name": "Velocidade",
+      "Step": 10
+    }
+  ],
+  "StepTurns": 2
+}

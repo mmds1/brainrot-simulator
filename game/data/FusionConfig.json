@@ -1,0 +1,73 @@
+{
+  "ArtifactCopies": 3,
+  "ArtifactPrice": {
+    "Common": 40,
+    "Epic": 320,
+    "Legendary": 1280,
+    "Mythic": 3200,
+    "Rare": 200,
+    "Uncommon": 80
+  },
+  "GoldenBaseChance": 0.02,
+  "GoldenChance": [
+    0.4,
+    0.8,
+    1
+  ],
+  "GoldenStarBonus": 0,
+  "Label": {
+    "Distance": 80,
+    "Drop": 2,
+    "FullSizeDistance": 20,
+    "Height": 9,
+    "MinSize": 0.5,
+    "Size": {
+      "X": 260,
+      "Y": 90
+    },
+    "Stroke": 4,
+    "Text": "Fusão"
+  },
+  "LevelInherit": 0.5,
+  "MaxDistance": 22,
+  "MaxStarFusion": {
+    "Copies": 1,
+    "MutationPass": 0.7,
+    "Price": {
+      "Common": 5000,
+      "Epic": 20000,
+      "Legendary": 32000,
+      "Mythic": 50000,
+      "Rare": 12500,
+      "Secret": 75000,
+      "Uncommon": 8000
+    },
+    "SizeShare": 0.25,
+    "TalentShare": 0.25
+  },
+  "MutationBaseChance": {
+    "Golden": 0.02,
+    "Rainbow": 0.003
+  },
+  "RingColor": "#843cff",
+  "RingRadius": 3.8,
+  "SizeInherit": {
+    "Base": 0.04,
+    "MaxGain": 90,
+    "Share": 0.2
+  },
+  "StarPrice": {
+    "Common": 50,
+    "Epic": 400,
+    "Legendary": 800,
+    "Mythic": 2000,
+    "Rare": 250,
+    "Secret": 5000,
+    "Uncommon": 100
+  },
+  "TalentInherit": {
+    "Base": 0.05,
+    "Min": 1,
+    "Share": 0.2
+  }
+}

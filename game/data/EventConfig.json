@@ -1,0 +1,1268 @@
+{
+  "AnnounceBefore": 60,
+  "CountdownBefore": 10,
+  "CountdownRadius": 150,
+  "Events": {
+    "ArenaBattle": {
+      "Brawl": false,
+      "Goal": "Entre num círculo verde e lute!\nQuanto melhor o lugar, mais 💎 e moedas!",
+      "HideTeams": true,
+      "Icon": "⚔️",
+      "KeepWhenDrawn": true,
+      "Name": "Arena",
+      "Title": "ARENA"
+    },
+    "Balloon": {
+      "AngleJitter": 0.6,
+      "ArcHeight": 18,
+      "ArriveFrom": 60,
+      "ArriveSeconds": 3,
+      "BalloonBat": true,
+      "BatAfterEnd": 5,
+      "BlinkSeconds": 3,
+      "BobHeight": 1.5,
+      "BobPeriod": 4,
+      "Brawl": false,
+      "BurstBase": 6,
+      "BurstEvery": 6,
+      "BurstPerPlayer": 1,
+      "ClearSky": true,
+      "CoinColor": "#f5be28",
+      "CoinDiameter": 4.8,
+      "CoinHover": 3,
+      "CoinRimColor": "#cd9119",
+      "CoinThickness": 0.9,
+      "Coins": {
+        "Diamond": {
+          "Color": "#5adcff",
+          "Diamonds": 180,
+          "Symbol": "💎",
+          "Weight": 33
+        },
+        "Gold": {
+          "Color": "#ffc828",
+          "Symbol": "💰",
+          "VaultShare": 0.3,
+          "Weight": 37
+        },
+        "Level": {
+          "Color": "#fff078",
+          "Levels": 8,
+          "Symbol": "⭐",
+          "Weight": 14
+        },
+        "Talent": {
+          "Color": "#78aaff",
+          "Symbol": "⚔️",
+          "Talent": 8,
+          "Weight": 16
+        }
+      },
+      "DoubleJump": {
+        "SmokeSeconds": 0.75
+      },
+      "Duration": 60,
+      "FirstBurstAt": 3,
+      "FlightBase": 1.2,
+      "FlightSpeed": 70,
+      "Forbidden": [
+        {
+          "Center": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "From": 85.5,
+          "To": 129
+        },
+        {
+          "Center": {
+            "X": 0,
+            "Y": 0,
+            "Z": 201
+          },
+          "To": 36
+        },
+        {
+          "Center": {
+            "X": 106.05,
+            "Y": 0,
+            "Z": 184.04
+          },
+          "To": 34
+        }
+      ],
+      "Goal": "Siga o balão e pegue as moedas!\n⭐ níveis · ⚔️ talento · 💎 · 💰",
+      "HaloDiameter": 14,
+      "Height": 45,
+      "Icon": "🎈",
+      "JumpBonus": 0.2,
+      "LandRadius": 266,
+      "LastBurstBefore": 1,
+      "Lifetime": 20,
+      "Light": {
+        "Angle": 70,
+        "Brightness": 4,
+        "Color": "#ffd75a",
+        "Range": 60,
+        "Shadows": true
+      },
+      "MaxGroundY": 4,
+      "Name": "Balão da Fortuna",
+      "OrbitCenter": {
+        "X": 0,
+        "Y": 0,
+        "Z": 15
+      },
+      "OrbitPeriod": 30,
+      "OrbitRadius": 191,
+      "Outside": true,
+      "PickHeight": 13.8,
+      "PickRadius": 8.625,
+      "PlotMargin": 4,
+      "SayCooldown": 3,
+      "SpeedBonus": 0.3,
+      "SpinSpeed": 120,
+      "StartPoints": 6,
+      "TeamsSmall": true,
+      "ThrowMax": 123.5,
+      "ThrowMin": 45.5,
+      "ThrowTries": 8,
+      "Title": "BALÃO DA FORTUNA"
+    },
+    "CosmicEgg": {
+      "ArenaApothem": 73.5,
+      "Bot": {
+        "AttackRange": 7,
+        "Attacks": [
+          "attack",
+          "attack2"
+        ],
+        "BodyGroup": "EggBotBody",
+        "DisplayName": "Tung Tung Tung Sahur",
+        "GuardBox": 5,
+        "IdleExtraEvery": 5,
+        "IntroSeconds": 1,
+        "JumpHeight": 15.625,
+        "JumpRange": 16,
+        "JumpWhenAbove": 2.5,
+        "LaughSeconds": 0.85,
+        "RestSeconds": 3,
+        "SpawnOffset": {
+          "X": 36,
+          "Y": 0,
+          "Z": 0
+        },
+        "Species": "TungTungTungSahur",
+        "SpeedFactor": 0.46552,
+        "StuckCheck": 0.6,
+        "StuckStuds": 1.5,
+        "Tag": "EggBot"
+      },
+      "Brawl": false,
+      "CarrierSpeed": 0.7,
+      "ConsolationMin": 150,
+      "ConsolationSeconds": 45,
+      "DebugBots": {
+        "DoubleJumpDelay": 0.3,
+        "EdgeArea": 0.95,
+        "FleeRadius": 60,
+        "FleeStep": 27,
+        "JumpMinDistance": 3,
+        "Max": 8,
+        "ReactionSeconds": 0.5,
+        "SpawnArea": 0.6,
+        "StepProbeAhead": 3.5,
+        "StepProbeHeight": 1.2,
+        "Tag": "EggDebugBot",
+        "WanderEvery": 3,
+        "WanderSeconds": 0.5
+      },
+      "DoubleJump": {
+        "SmokeSeconds": 0.75
+      },
+      "DropArc": 1.6,
+      "DropInward": 5,
+      "DropLock": 0.3,
+      "DropTime": 0.45,
+      "EggHeight": 3.2,
+      "FallHeight": 90,
+      "FallTime": 2,
+      "Gates": {
+        "Distance": 75.75,
+        "Height": 21,
+        "OneWay": true,
+        "StripDistance": 72.45,
+        "StripHeight": 0.75,
+        "StripLength": 26.7,
+        "StripWidth": 1.29,
+        "StripY": 0.525,
+        "Thickness": 4.5,
+        "Width": 27.3
+      },
+      "Goal": "Segure o ovo até o fim!\nGanha o Ovo Cósmico!",
+      "HideTeams": true,
+      "HoldPrize": {
+        "Diamonds": {
+          "Max": 400,
+          "Min": 20
+        },
+        "MaxSeconds": 25,
+        "MinSeconds": 1,
+        "TopLevelBonus": 1,
+        "VaultShare": {
+          "Max": 3.5,
+          "Min": 0.4
+        }
+      },
+      "Icon": "🥚",
+      "MinParticipantsForEgg": 0,
+      "Name": "Ovo Cósmico",
+      "NoEggPrizeSeconds": 135,
+      "Overtime": 10,
+      "PickRadius": 4,
+      "PlayerBats": false,
+      "SafetyEvery": 2,
+      "SafetyMargin": 9,
+      "SafetyMaxHeight": 120,
+      "StealAbove": 7,
+      "StealBackLock": 0.5,
+      "StealBelow": 11,
+      "StealBonusMax": 3,
+      "StealBonusSeconds": 10,
+      "StealLagSeconds": 0.15,
+      "StealRadius": 3.38,
+      "TakeBoost": 1.3,
+      "TakeBoostSeconds": 1.5,
+      "TakeImmunity": 1.5,
+      "Title": "OVO CÓSMICO",
+      "Visible": 60,
+      "VisualSize": 250
+    },
+    "EggHunt": {
+      "BobHeight": 0.3,
+      "BobPeriod": 2.2,
+      "Brawl": false,
+      "Count": 10,
+      "DiamondsMax": 350,
+      "DiamondsMin": 100,
+      "Duration": 60,
+      "Egg": "EasterEgg",
+      "EggHeight": 2.8,
+      "Goal": "Ache os ovos de Páscoa pela ilha!\nCada ovo: 💎 e moedas na hora!",
+      "GoldenBat": true,
+      "HoldDuration": 0.5,
+      "Icon": "🐣",
+      "Name": "Caça aos Ovos",
+      "Outside": true,
+      "PickSlack": 6,
+      "PromptDistance": 10,
+      "SparkleColor": "#ffec96",
+      "SparkleRate": 3,
+      "SpeedBonus": 0.4,
+      "SpinSpeed": 45,
+      "TeamsZeroSize": true,
+      "Title": "CAÇA AOS OVOS",
+      "VaultShare": 0.6
+    },
+    "GoldenFrigo": {
+      "AfterHitBoost": 0.5,
+      "AfterHitBoostSeconds": 0.3,
+      "BounceClearStuds": 100,
+      "BounceMinTurn": 30,
+      "BounceTestStep": 5,
+      "Brawl": false,
+      "CanalApothem": 126,
+      "ChasePerSecond": 0.08,
+      "ChaseRange": 60,
+      "DiamondsMax": 1400,
+      "DiamondsMin": 500,
+      "Duration": 60,
+      "ForceTurnEvery": 0.75,
+      "ForceTurnMin": 40,
+      "Goal": "Encoste no Frigo Dourado primeiro!\nGanha 💎 e moedas!",
+      "GroundProbeDown": 40,
+      "GroundProbeUp": 5,
+      "HitStopSeconds": 0.05,
+      "Icon": "🐫",
+      "IconHeight": 14,
+      "IconPixels": 44,
+      "InvulnerableSeconds": 5,
+      "Name": "Frigo Dourado",
+      "NameHeight": 11,
+      "NameMinPixels": {
+        "X": 130,
+        "Y": 26
+      },
+      "NameStuds": {
+        "X": 12,
+        "Y": 3
+      },
+      "Outside": true,
+      "PlotMargin": 1.5,
+      "ProbeHeight": 3.5,
+      "ProbeRadius": 2.5,
+      "RingFrom": 167,
+      "RingMargin": 8,
+      "RingMaxGround": 3,
+      "RingSamples": 96,
+      "RingStep": 4,
+      "RingTo": 371,
+      "Scale": 1.5,
+      "SpawnClearance": 12,
+      "SpawnTries": 80,
+      "Species": "FrigoCamelo",
+      "SpeedFactor": 2,
+      "StepEvery": 0.4,
+      "StepSounds": [
+        {
+          "MaxDistance": 240,
+          "MinDistance": 30,
+          "Volume": 0.6
+        },
+        {
+          "MaxDistance": 240,
+          "MinDistance": 30,
+          "Volume": 0.6
+        }
+      ],
+      "TeamsZeroSize": true,
+      "Title": "FRIGO DOURADO",
+      "TouchBackExtra": 7,
+      "TouchHeight": 12,
+      "TouchRadius": 3,
+      "TurnClearExtra": 0.3,
+      "TurnLookAhead": 0.15,
+      "VaultShare": 5
+    },
+    "Hexagon": {
+      "BatDownSeconds": 0.6,
+      "BatImmuneSeconds": 3,
+      "BotMistakeChance": 0.08,
+      "BotPause": [
+        0.4,
+        1.1
+      ],
+      "BotPauseChance": 0.06,
+      "Bots": [
+        2,
+        2,
+        1
+      ],
+      "BottomHeight": 100,
+      "Brawl": false,
+      "DarkColor": "#e61e1e",
+      "DarkenSeconds": 0.4,
+      "DiamondsMax": 1600,
+      "DiamondsMin": 200,
+      "Duration": 90,
+      "FallBelow": 12,
+      "FallDelay": 1,
+      "GoPitch": 1.3,
+      "Goal": "Vá para a praça para participar.",
+      "Icon": "🔷",
+      "JumpFactor": 1.15,
+      "LayerColors": [
+        "#ffba48",
+        "#ba56e8",
+        "#40d6cc"
+      ],
+      "LayerGap": 62,
+      "Layers": 3,
+      "Name": "Hexágono",
+      "Outside": true,
+      "ParticipationMax": 0.5,
+      "ParticipationMin": 0.1,
+      "PlazaZone": true,
+      "Rings": 4,
+      "ShadeJitter": 0.1,
+      "SinkSeconds": 0.08,
+      "SinkStuds": 1.5,
+      "SpawnRings": 3,
+      "Spectate": {
+        "Direction": {
+          "X": 0,
+          "Y": 0,
+          "Z": -1
+        },
+        "Distance": 110,
+        "MaxPitch": 80,
+        "MinPitch": 0,
+        "Pitch": 12,
+        "Smooth": 4,
+        "TouchDragPixels": 12,
+        "TouchSpeedScale": 1,
+        "TurnSpeed": 0.35
+      },
+      "SpeedFactor": 0.72,
+      "StartDelay": 3,
+      "SteppedColor": "#fffacd",
+      "TileGap": 0.35,
+      "TileRadius": 5.5,
+      "TileThickness": 1.2,
+      "Title": "HEXÁGONO",
+      "VaultShare": 6,
+      "Zone": {
+        "Color": "#5ae66e",
+        "Outer": 43.5,
+        "WallHeight": 5
+      }
+    },
+    "KingOfTheRing": {
+      "Brawl": false,
+      "CircleGap": 1,
+      "Circles": 2,
+      "DiamondsMax": 1600,
+      "DiamondsMin": 400,
+      "DiscTop": 0.06,
+      "Duration": 45,
+      "GlowColor": "#ffd73c",
+      "GlowFillTransparency": 0.7,
+      "GlowOutlineTransparency": 0.15,
+      "Goal": "Fique no círculo o maior tempo!\nGanha muitos 💎 e moedas!",
+      "HoldTime": 2,
+      "HudEvery": 0.25,
+      "Icon": "👑",
+      "MaxDistance": 28.5,
+      "MinJump": 18,
+      "MoveTime": 0.35,
+      "Name": "Rei da Colina",
+      "Radius": 9,
+      "SecondShare": 0.5,
+      "Title": "REI DA COLINA",
+      "VaultShare": 4,
+      "WallBottomTransparency": 0.45,
+      "WallHeight": 6,
+      "WallSides": 24
+    },
+    "LavaFloor": {
+      "AcidRain": {
+        "Color": "#d7f05f",
+        "Damage": 35,
+        "DropsFx": {
+          "Ahead": 20,
+          "Area": 72,
+          "Height": 45,
+          "HeightSpread": 15,
+          "Jitter": 0.5,
+          "Length": 3,
+          "LightEmission": 0.3,
+          "LowSpacing": 6,
+          "Spacing": 4,
+          "Speed": 90,
+          "StopFade": 1.2,
+          "Transparency": 0.1,
+          "Width": 0.25
+        },
+        "Duration": 5,
+        "Every": 0.7,
+        "GapAfter": 5,
+        "Hint": "Procure um teto",
+        "Reach": 150,
+        "Sound": {
+          "FadeIn": 1,
+          "FadeOut": 1,
+          "Volume": 0.5
+        },
+        "Tint": "#fff4be"
+      },
+      "ArenaReadyBefore": 2,
+      "BatCooldownFactor": 1.5,
+      "BatDamageFactor": 0.5,
+      "BatDownSeconds": 0.85,
+      "BatForwardFactor": 1.56,
+      "BatHitBelow": 5,
+      "BatHitHeight": 6,
+      "BatHitboxFactor": 1.4,
+      "BatImmuneSeconds": 3,
+      "BatLaunchUp": 12,
+      "BotHitRange": 3,
+      "BotNav": {
+        "AirCells": 4,
+        "Cell": 2,
+        "ClimbFloorTolerance": 1.5,
+        "ClimbRetry": 2,
+        "ClimbSearch": 6,
+        "ClimbTimeout": 5,
+        "ClimbTopTolerance": 1,
+        "CoverProbe": 3,
+        "CoverRoom": 7,
+        "DoubleJumpDelay": 0.3,
+        "DoubleStep": 11,
+        "FrameBudget": 0.002,
+        "GiveUpDistance": 90,
+        "GoalAbove": 1,
+        "GoalBelow": 40,
+        "HopEvery": [
+          1.2,
+          2.6
+        ],
+        "JumpCost": 0.5,
+        "JumpReach": 3.2,
+        "LandRadius": 0.8,
+        "LookAhead": 4,
+        "PanicBefore": 7,
+        "ReachFloor": 1.5,
+        "Replan": 0.6,
+        "ScanTop": 200,
+        "SpotMinGap": 3,
+        "SpotsPerPlace": 2,
+        "Step": 6.3,
+        "StuckCheck": 0.7,
+        "StuckStuds": 1.2,
+        "WalkStep": 0.9
+      },
+      "BotStartDelay": [
+        0.2,
+        1.2
+      ],
+      "Bots": [
+        4,
+        4,
+        4,
+        4,
+        3,
+        2,
+        1
+      ],
+      "Brawl": false,
+      "Bunker": {
+        "DoorTolerance": 1.2,
+        "ExitSeconds": 3,
+        "Height": 9,
+        "HitExtra": 2.5,
+        "Inner": 10,
+        "InsideAt": 4,
+        "Outside": 17,
+        "PathFar": 22,
+        "ShelterLead": 6,
+        "SpotSpread": 5,
+        "Wall": 12
+      },
+      "Chaos": {
+        "Every": 7,
+        "FirstAt": 3,
+        "Kinds": {
+          "AcidRain": {
+            "Color": "#96ff5a",
+            "Icon": "🌧️",
+            "Now": "CHUVA ÁCIDA! PROCURE UM TETO!",
+            "Soon": "CHUVA ÁCIDA"
+          },
+          "Kaiju": {
+            "Color": "#c85ae6",
+            "Icon": "🦖",
+            "Now": "KAIJU!",
+            "Soon": "KAIJU"
+          },
+          "Lava": {
+            "Color": "#ff6e28",
+            "Icon": "🌋",
+            "Now": "A LAVA ESTÁ SUBINDO!",
+            "Soon": "A LAVA SUBIRÁ"
+          },
+          "Meteors": {
+            "Color": "#ff963c",
+            "Icon": "☄️",
+            "Now": "METEOROS!",
+            "Soon": "CHUVA DE METEOROS"
+          },
+          "Tornado": {
+            "Color": "#aadcff",
+            "Icon": "🌪️",
+            "Now": "TORNADOS!",
+            "Soon": "TORNADOS"
+          },
+          "Zombies": {
+            "Color": "#78c86e",
+            "Icon": "🧟",
+            "Now": "ZUMBIS!",
+            "Soon": "ZUMBIS"
+          }
+        },
+        "LastBefore": 7,
+        "LavaGapExtra": 2,
+        "LavaLevels": {
+          "High": 1,
+          "Medium": 1
+        },
+        "LavaRepeatDelay": 4,
+        "MaxRepeat": 2,
+        "Permanent": {
+          "Kaiju": true,
+          "Meteors": true,
+          "Zombies": true
+        },
+        "Weights": {
+          "AcidRain": 3,
+          "Kaiju": 3,
+          "Lava": 3,
+          "Meteors": 4,
+          "Tornado": 4,
+          "Zombies": 3
+        }
+      },
+      "DrainSpeed": 8,
+      "Duration": 120,
+      "FallBelow": 20,
+      "GoPitch": 1.3,
+      "Goal": "Vá para a praça para participar.",
+      "Hold": 1,
+      "Icon": "🌪️",
+      "JumpFactor": 1.15,
+      "Kaiju": {
+        "ArriveDistance": 6,
+        "AttackHeight": 36,
+        "AttackRange": 14,
+        "AttackSeconds": 1.35,
+        "BodyBottom": 9.2,
+        "BodyTop": 30,
+        "ChaseMax": 5,
+        "ChasePause": [
+          0,
+          3
+        ],
+        "Count": 1,
+        "Damage": 60,
+        "DrawDistance": 900,
+        "EyeHeight": 26,
+        "FreeAhead": 60,
+        "GiveUpDistance": 100,
+        "HitDelay": 0.6,
+        "Hitbox": {
+          "Below": 5,
+          "Forward": 24,
+          "Height": 30,
+          "Width": 20
+        },
+        "Launch": {
+          "DownSeconds": 2,
+          "KnockStuds": 143,
+          "LaunchSpin": 6,
+          "LaunchUp": 100,
+          "LimbLag": 0.55,
+          "SideShare": 0.45
+        },
+        "MinSpawnDistance": 50,
+        "Model": "Kaiju",
+        "NoLockAfterChase": 1,
+        "Publish": {
+          "Every": 1,
+          "MinGap": 0.15,
+          "TurnTolerance": 4
+        },
+        "Radius": 4,
+        "Rise": 2,
+        "SightAngle": 60,
+        "SightRange": 75,
+        "SlapExtra": {
+          "Forward": 10,
+          "Height": 10
+        },
+        "Smooth": 10,
+        "Speed": 13.8,
+        "StepUp": 9,
+        "TargetFeet": 3,
+        "TurnDegrees": [
+          30,
+          270
+        ],
+        "TurnTries": 24,
+        "WanderSeconds": [
+          5,
+          8
+        ]
+      },
+      "KillMargin": 0.3,
+      "LavaDamage": 70,
+      "LavaDamageEvery": 0.5,
+      "Levels": {
+        "High": {
+          "Color": "#ff3c28",
+          "Height": 15,
+          "Name": "ALTA"
+        },
+        "Low": {
+          "Color": "#ffd65a",
+          "Height": 3,
+          "Name": "BAIXA"
+        },
+        "Medium": {
+          "Color": "#ff8c28",
+          "Height": 9,
+          "Name": "MÉDIA"
+        },
+        "VeryHigh": {
+          "Color": "#c81e5a",
+          "Height": 22,
+          "Name": "MUITO ALTA"
+        }
+      },
+      "Meteors": {
+        "Color": "#ff6e28",
+        "Count": 10,
+        "Damage": 90,
+        "Every": 3,
+        "Flight": 0.9,
+        "FromHeight": 140,
+        "FromSide": 60,
+        "GrowBy": 10,
+        "KillAbove": 20,
+        "KillBelow": 3,
+        "Radius": 6,
+        "Size": 4,
+        "Stagger": 0.18,
+        "Warn": 1
+      },
+      "Name": "Caos",
+      "Outside": true,
+      "ParticipationMax": 0.4,
+      "ParticipationMin": 0.1,
+      "PlayerMultiplier": [
+        1,
+        1.4,
+        1.8,
+        2.2,
+        2.75,
+        3.3,
+        3.85,
+        4.4
+      ],
+      "PlazaZone": true,
+      "RestHeight": -2.6,
+      "RiseSpeed": 6,
+      "SpectateCamera": {
+        "Distance": 32,
+        "FocusLift": 2,
+        "MaxPitch": 80,
+        "MinPitch": 5,
+        "Overview": {
+          "LookAt": {
+            "X": 0,
+            "Y": 0,
+            "Z": 16
+          },
+          "Offset": {
+            "X": 0,
+            "Y": 200,
+            "Z": 250
+          }
+        },
+        "Pitch": 32,
+        "Smooth": 8,
+        "TouchDragPixels": 12,
+        "TouchSpeedScale": 1,
+        "TurnSpeed": 0.35
+      },
+      "SpeedFactor": 0.936,
+      "StartDelay": 3,
+      "StreamPerFrame": 120,
+      "Texture": {
+        "Fps": 5,
+        "FrameCount": 16,
+        "FramesPerImage": 8,
+        "Images": {},
+        "Tile": 8
+      },
+      "Title": "CAOS",
+      "Tornado": {
+        "AimShare": 0.5,
+        "AimSpread": 10,
+        "Apart": 50,
+        "BlenderSize": {
+          "TornadoRing": {
+            "X": 10.039,
+            "Y": 4,
+            "Z": 10.039
+          },
+          "TornadoTip": {
+            "X": 8.496,
+            "Y": 7.05,
+            "Z": 8.496
+          },
+          "TornadoWisp": {
+            "X": 13.284,
+            "Y": 5.04,
+            "Z": 13.995
+          }
+        },
+        "CatchDamage": 50,
+        "CatchHeight": 90,
+        "Count": 2,
+        "GhostGroup": "ChaosTornadoGhost",
+        "Grow": 0.8,
+        "Immune": 2,
+        "LandMinDistance": 35,
+        "LandTries": 24,
+        "Legs": 8,
+        "Life": "Infinity",
+        "Margin": 12,
+        "Max": 6,
+        "Meshes": {
+          "TornadoRing": [
+            {
+              "X": 1003.92,
+              "Y": 400,
+              "Z": 1003.92
+            }
+          ],
+          "TornadoTip": [
+            {
+              "X": 849.581,
+              "Y": 705,
+              "Z": 849.581
+            }
+          ],
+          "TornadoWisp": [
+            {
+              "X": 1328.38,
+              "Y": 504,
+              "Z": 1399.54
+            }
+          ]
+        },
+        "MinSpawnDistance": 26,
+        "PullDamage": 3,
+        "PullDamageEvery": 0.5,
+        "PullFullAt": 10,
+        "PullMax": 35,
+        "PullMin": 8,
+        "PullRadius": 35,
+        "PullSwirl": 0.5,
+        "Shrink": 0.8,
+        "Sound": {
+          "FadeOut": 0.5,
+          "MaxDistance": 200,
+          "MinDistance": 30,
+          "Volume": 0.7
+        },
+        "Speed": 11,
+        "Spin": 1.4,
+        "SpinHeight": 26,
+        "SpinRadius": 7,
+        "SpinTurns": 2.5,
+        "Throw": 2,
+        "ThrowFlips": 1.5,
+        "TouchMargin": 3.7
+      },
+      "WinnerSeconds": 2,
+      "Zombies": {
+        "Apart": 6,
+        "ArriveDistance": 4,
+        "AttackCooldown": 1.2,
+        "AttackDamage": 60,
+        "AttackHitDelay": 0.36,
+        "AttackHitHeight": 12,
+        "AttackRange": 4,
+        "AttackReachExtra": 7,
+        "AttackSeconds": 0.75,
+        "BodyHeight": 3,
+        "ChaseFactor": 1.3,
+        "Climb": {
+          "EaveSlack": 8,
+          "GrabAbove": 1.5,
+          "GrabArc": 1,
+          "GrabRange": 8,
+          "GrabSeconds": 0.5,
+          "Ledge": 2.5,
+          "Max": 40,
+          "Over": 0.45,
+          "ScanStep": 1.5,
+          "Speed": 7.5,
+          "SpotRefresh": 2,
+          "SpotRings": [
+            3,
+            6,
+            9,
+            12,
+            15,
+            18
+          ],
+          "StuckSeconds": 1
+        },
+        "Count": 3,
+        "DrawDistance": 600,
+        "EyeHeight": 5.6,
+        "FreeAhead": 100,
+        "Jump": {
+          "Arc": 2.5,
+          "Drop": 400,
+          "Gravity": 110,
+          "Reach": [
+            3,
+            5,
+            7
+          ],
+          "Seconds": 0.7,
+          "Up": 7
+        },
+        "Knock": {
+          "Down": 1.2,
+          "Height": 5,
+          "Seconds": 0.6,
+          "Studs": 16
+        },
+        "MinSpawnDistance": 40,
+        "Model": "Zombie",
+        "Publish": {
+          "Every": 1,
+          "MinGap": 0.15,
+          "TurnTolerance": 4
+        },
+        "Radius": 1.2,
+        "Rise": 1.2,
+        "SightAngle": 60,
+        "SightRange": 150,
+        "Smooth": 10,
+        "Speed": 6.5,
+        "StepUp": 2.2,
+        "TargetFeet": 3,
+        "TurnDegrees": [
+          30,
+          270
+        ],
+        "TurnTries": 24,
+        "WaistHeight": 2.6,
+        "WanderSeconds": [
+          5,
+          8
+        ]
+      },
+      "Zone": {
+        "Color": "#5ae66e",
+        "Outer": 43.5,
+        "WallHeight": 5
+      }
+    },
+    "PatapimBoss": {
+      "ArenaRadius": 36,
+      "AttackGap": [
+        0.75,
+        1.5
+      ],
+      "BatDamage": [
+        {
+          "Share": 0.02,
+          "Weight": 40
+        },
+        {
+          "Share": 0.03,
+          "Weight": 40
+        },
+        {
+          "Share": 0.04,
+          "Weight": 20
+        }
+      ],
+      "BigEggCount": 2,
+      "BigEggShare": 0.3,
+      "BodyShare": 0.6,
+      "Brawl": false,
+      "Charge": {
+        "AimSeconds": 1.2,
+        "MaxRunSeconds": 2,
+        "OutlineColor": "#ff2828",
+        "Radius": 13.65,
+        "Ram": {
+          "Damage": 20,
+          "Depth": 5,
+          "Push": 10,
+          "TorsoShare": 0.6
+        },
+        "ReportWindow": 1.5,
+        "SafeHeight": 5,
+        "SinkSeconds": 1,
+        "SinkShare": 0.5,
+        "SpeedMultiplier": 3,
+        "StopDistance": 10,
+        "Telegraph": 0.3
+      },
+      "Charges": 2,
+      "CocoHitVolume": 1,
+      "DiamondsMax": 400,
+      "DiamondsMin": 200,
+      "Duration": 90,
+      "Egg": "NatureEgg",
+      "EggCount": 1,
+      "EggShare": 0.12,
+      "Forest": {
+        "FloorRadius": 67.5,
+        "SafeGap": 18,
+        "SafeRadius": 7,
+        "SafeSpread": 30,
+        "SafeZones": 2,
+        "SpikeSeconds": 1.4,
+        "SpikeSpacing": 5,
+        "StompAt": 2,
+        "Telegraph": 1.62,
+        "WallHeight": 40,
+        "WallThickness": 2
+      },
+      "Goal": "Bata no chefão com o taco!\nFuja do vermelho e PULE quando ele mandar!",
+      "HideTeams": true,
+      "HitReportWindow": 1.5,
+      "HudEvery": 0.25,
+      "Icon": "🌳",
+      "Jump": {
+        "Damage": 99,
+        "FloorRadius": 67.5,
+        "Label": "PULE!",
+        "LabelColor": "#ff4646",
+        "ReportWindow": 1.5,
+        "SpikeSeconds": 1,
+        "StompAt": 2,
+        "Telegraph": 1.62,
+        "WallHeight": 40,
+        "WallThickness": 2,
+        "Waves": {
+          "Count": 3,
+          "FlashTime": 0.1,
+          "Gap": 0.1,
+          "RingTime": 0.25,
+          "RockHeight": 4,
+          "Rocks": 30,
+          "Segments": 48,
+          "TimeScale": 1.8,
+          "WallHeight": 4
+        }
+      },
+      "MaxRepeat": 2,
+      "Name": "Brr Brr Patapim",
+      "PlayerDamage": 49,
+      "RechargeAfter": 3,
+      "RepeatChance": 0.25,
+      "Retarget": 3,
+      "Roots": {
+        "Radius": 6,
+        "RandomCircles": 7,
+        "RootSeconds": 3,
+        "StompAt": 2,
+        "Telegraph": 1
+      },
+      "Scale": 2.5,
+      "Slam": {
+        "HitterWindow": 5,
+        "Length": 45,
+        "Lines": 3,
+        "MaxLines": 3,
+        "MinLineAngle": 15,
+        "PlayersPerExtraLine": 3,
+        "Telegraph": 0.7,
+        "Travel": 0.45,
+        "WaveHeight": 6,
+        "Width": 15
+      },
+      "Species": "BrrBrrPatapim",
+      "Title": "CHEFÃO: BRR BRR PATAPIM",
+      "VaultShare": 2,
+      "WalkSpeed": 18,
+      "WallMargin": 8
+    },
+    "Pinata": {
+      "Brawl": false,
+      "DamageReduction": 0.3,
+      "DiamondsPerGoal": 40,
+      "Duration": 45,
+      "Goal": "Seus brainrots batem na piñata!\nA cada 20K de dano: 💎 e moedas!",
+      "GoalDamage": 20000,
+      "Hang": {
+        "Height": 3,
+        "NumberHeight": 0.45,
+        "RopeColor": "#c9a26b",
+        "RopeFade": [
+          0,
+          0,
+          0,
+          0,
+          0.3,
+          0.55,
+          0.75,
+          0.9
+        ],
+        "RopeLength": 40,
+        "RopeWidth": 0.35,
+        "SpinSeconds": 26
+      },
+      "HitRange": 7,
+      "HudEvery": 0.25,
+      "Icon": "🎊",
+      "Loot": {
+        "Bounce": 0.45,
+        "Bounces": 2,
+        "BurstScale": 1.6,
+        "CoinDiameter": 1.3,
+        "Coins": 16,
+        "CollectSound": {
+          "PitchMax": 1.2,
+          "PitchMin": 0.8,
+          "Volume": 0.18
+        },
+        "DiamondSize": 1.6,
+        "Diamonds": 10,
+        "Fade": 0.35,
+        "Gravity": 75,
+        "Linger": 0.55,
+        "MaxLife": 3.5,
+        "Slide": 0.65,
+        "Speed": [
+          7,
+          17
+        ],
+        "Up": [
+          22,
+          34
+        ]
+      },
+      "Name": "Piñata Absurda",
+      "Poison": {
+        "AtkShare": 0.4,
+        "Every": 2.5
+      },
+      "Spots": {
+        "Count": 24,
+        "PerOwner": 3,
+        "Radius": 10
+      },
+      "Swing": {
+        "Angle": 14,
+        "Attack": 0.05,
+        "Decay": 3.5,
+        "Duration": 2,
+        "FlashSeconds": 0.12,
+        "Period": 0.75,
+        "RopeShare": 0.15,
+        "Sound": {
+          "MaxDistance": 400,
+          "MinDistance": 40,
+          "PitchMax": 1.25,
+          "PitchMin": 0.6,
+          "Volume": 0.216
+        }
+      },
+      "Title": "PIÑATA ABSURDA",
+      "VaultShare": 0.5
+    },
+    "Ufo": {
+      "BeamHitScale": 1.2,
+      "BeamRadius": 5,
+      "BeamTime": 5,
+      "Brawl": false,
+      "DiamondsPerSecond": 0.035,
+      "Duration": 75,
+      "ExtraShipPlayers": 5,
+      "Goal": "Aumenta talentos e recupera os diamantes dos brainrots equipados!",
+      "Height": 19,
+      "HudEvery": 0.25,
+      "Icon": "🛸",
+      "KeepWhenDrawn": true,
+      "MaxDistance": 37.5,
+      "MaxShips": 3,
+      "Name": "Invasão OVNI",
+      "ShipsByPlayers": [
+        {
+          "Players": 7,
+          "Ships": 3
+        },
+        {
+          "Players": 3,
+          "Ships": 2
+        }
+      ],
+      "Speed": 24.75,
+      "TalentPerSecond": 4,
+      "Title": "INVASÃO OVNI",
+      "WanderTime": [
+        2,
+        2
+      ]
+    },
+    "Volcano": {
+      "AimShare": 0.5,
+      "AimSpread": 4,
+      "BatDownSeconds": 0.6,
+      "Brawl": false,
+      "DiamondsMax": 1600,
+      "DiamondsMin": 200,
+      "Duration": 45,
+      "FallBelow": 12,
+      "FireballColor": "#ff781e",
+      "Flight": 1.3,
+      "Goal": "Vá para a praça para participar.",
+      "Icon": "🌋",
+      "ImpactSounds": {},
+      "ImpactVolume": 0.288,
+      "Interval": 1.6,
+      "IntervalDecay": 0.85,
+      "MinInterval": 0.35,
+      "Name": "Vulcão",
+      "Outside": true,
+      "ParticipationMax": 0.5,
+      "ParticipationMin": 0.1,
+      "PlazaZone": true,
+      "Radius": 8.1,
+      "ShakeAngle": 1.6,
+      "ShakeSeconds": 2.5,
+      "SpawnRadius": 28,
+      "SpectateCamera": {
+        "LookAt": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Offset": {
+          "X": 0,
+          "Y": 55,
+          "Z": 70
+        }
+      },
+      "Title": "ERUPÇÃO DO VULCÃO",
+      "VaultShare": 6,
+      "Volley": 2,
+      "VolleyGrow": 1,
+      "Warn": 1.3,
+      "WaveEvery": 5,
+      "Zone": {
+        "Color": "#5ae66e",
+        "Outer": 43.5,
+        "WallHeight": 5
+      }
+    }
+  },
+  "IslandHideTeamsBefore": 10,
+  "IslandRotation": {
+    "Airdrop": 1,
+    "Balloon": 1,
+    "EggHunt": 1,
+    "GoldenFrigo": 1,
+    "Hexagon": 1,
+    "LavaFloor": 1,
+    "Volcano": 1
+  },
+  "JunkIncomeEstimate": 13,
+  "Participation": {
+    "MinSeconds": 30,
+    "MinStuds": 30
+  },
+  "PushLift": 12,
+  "PushTime": 0.25,
+  "ResultsTime": 8,
+  "Rotation": {
+    "ArenaBattle": 1,
+    "CosmicEgg": 2,
+    "KingOfTheRing": 1,
+    "PatapimBoss": 1,
+    "Pinata": 1,
+    "Ufo": 1
+  },
+  "Schedule": {
+    "ColiseumAt": 180,
+    "Cycle": 720,
+    "Epoch": 1794268800,
+    "IslandAt": 540,
+    "NoRepeat": 2,
+    "Seed": 20261110
+  },
+  "Tick": 0.1,
+  "ToastBefore": 30,
+  "VaultLevelOne": 0.5
+}

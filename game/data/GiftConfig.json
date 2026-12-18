@@ -1,0 +1,6 @@
+{
+  "Distance": 10,
+  "HoldSeconds": 0.5,
+  "OfferSeconds": 20,
+  "SaveTimeout": 30
+}

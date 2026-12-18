@@ -1,0 +1,312 @@
+{
+  "Area": "CosmeticShop",
+  "Auras": [
+    {
+      "Description": "Faíscas saltam de você para todo lado.",
+      "Icon": "✨",
+      "Id": "AuraSparks",
+      "Kind": "Aura",
+      "Name": "Faíscas",
+      "Price": 10000,
+      "Rarity": "Common"
+    },
+    {
+      "Description": "Chuva de purpurina com laços de brilho.",
+      "Icon": "💖",
+      "Id": "AuraGlitter",
+      "Kind": "Aura",
+      "Name": "Purpurina",
+      "Price": 40000,
+      "Rarity": "Uncommon"
+    },
+    {
+      "Description": "Pétalas de cerejeira dançam em volta de você.",
+      "Icon": "🌸",
+      "Id": "AuraSakura",
+      "Kind": "Aura",
+      "Name": "Sakura",
+      "Price": 60000,
+      "Rarity": "Uncommon"
+    },
+    {
+      "Description": "Rajadas de vento giram e sobem em volta de você.",
+      "Icon": "🌀",
+      "Id": "AuraWhirl",
+      "Kind": "Aura",
+      "Name": "Turbilhão",
+      "Price": 150000,
+      "Rarity": "Rare"
+    },
+    {
+      "Description": "Você pega fogo de verdade.",
+      "Icon": "🔥",
+      "Id": "AuraFire",
+      "Kind": "Aura",
+      "Name": "Aura de Fogo",
+      "Price": 250000,
+      "Rarity": "Rare"
+    },
+    {
+      "Description": "Chamas douradas e raios de poder máximo.",
+      "Icon": "⚡",
+      "Id": "AuraSaiyan",
+      "Kind": "Aura",
+      "Name": "Super Guerreiro",
+      "Price": 500000,
+      "Rarity": "Epic"
+    },
+    {
+      "Description": "Cristais de gelo e neve girando em volta de você.",
+      "Icon": "❄️",
+      "Id": "AuraFrost",
+      "Kind": "Aura",
+      "Name": "Nevasca",
+      "Price": 750000,
+      "Rarity": "Epic"
+    },
+    {
+      "Description": "Energia verde fora de controle.",
+      "Icon": "💚",
+      "Id": "AuraLegendary",
+      "Kind": "Aura",
+      "Name": "Guerreiro Lendário",
+      "Price": 2000000,
+      "Rarity": "Legendary"
+    },
+    {
+      "Description": "Fogo preto com coração roxo.",
+      "Icon": "🖤",
+      "Id": "AuraBlackFire",
+      "Kind": "Aura",
+      "Name": "Fogo Negro",
+      "Price": 2000000,
+      "Rarity": "Legendary"
+    },
+    {
+      "Description": "Sua própria nuvem de tempestade, com chuva e raios.",
+      "Icon": "🌩️",
+      "Id": "AuraStorm",
+      "Kind": "Aura",
+      "Name": "Tempestade",
+      "Price": 3000000,
+      "Rarity": "Legendary"
+    },
+    {
+      "Description": "Um relógio antigo gira atrás de você.",
+      "Icon": "⏰",
+      "Id": "AuraClock",
+      "Kind": "Aura",
+      "Name": "Senhor do Tempo",
+      "Price": 3500000,
+      "Rarity": "Legendary"
+    },
+    {
+      "Description": "Uma galáxia inteira girando atrás de você.",
+      "Icon": "🌌",
+      "Id": "AuraGalaxy",
+      "Kind": "Aura",
+      "Name": "Galáxia",
+      "Price": 7500000,
+      "Rarity": "Mythic"
+    },
+    {
+      "Description": "Estrelas de ouro se ligam em constelações em volta de você.",
+      "Icon": "✨",
+      "Id": "AuraConstellation",
+      "Kind": "Aura",
+      "Name": "Constelação",
+      "Price": 9000000,
+      "Rarity": "Mythic"
+    },
+    {
+      "Description": "Explosão de todas as cores atrás de você.",
+      "Icon": "🌈",
+      "Id": "AuraRainbow",
+      "Kind": "Aura",
+      "Name": "Aura Máxima",
+      "Price": 25000000,
+      "Rarity": "Secret"
+    }
+  ],
+  "Facade": {
+    "Default": "en",
+    "Path": [
+      "Shops",
+      "CosmeticShop",
+      "SignText"
+    ],
+    "Text": {
+      "de": "KOSMETIK",
+      "en": "COSMETICS",
+      "es": "COSMÉTICOS",
+      "fr": "COSMÉTIQUES",
+      "id": "KOSMETIK",
+      "it": "COSMETICI",
+      "ja": "コスメティック",
+      "ko": "코스메틱",
+      "pl": "KOSMETYKA",
+      "pt": "COSMÉTICOS",
+      "ru": "КОСМЕТИКА",
+      "th": "ของตกแต่ง",
+      "tr": "KOZMETİK",
+      "uk": "КОСМЕТИКА",
+      "vi": "TRANG TRÍ",
+      "zh": "外观",
+      "zh-hant": "外觀",
+      "zh-hk": "外觀",
+      "zh-tw": "外觀"
+    }
+  },
+  "Icon": "✨",
+  "Kinds": [
+    {
+      "Field": "CosmeticTrail",
+      "Icon": "🌠",
+      "Id": "Trail",
+      "Name": "Trilhas"
+    },
+    {
+      "Field": "CosmeticAura",
+      "Icon": "🔥",
+      "Id": "Aura",
+      "Name": "Auras"
+    }
+  ],
+  "LowGraphicsRate": 0.5,
+  "MaxDistance": 18,
+  "Pad": [
+    "Shops",
+    "CosmeticShop",
+    "ShopPad"
+  ],
+  "PreviewReopen": 5,
+  "PreviewSeconds": 10,
+  "RingColor": "#c878ff",
+  "Sign": {
+    "Subtitle": "Trilhas e auras",
+    "Title": "✨ Cosméticos"
+  },
+  "Title": "Loja de Cosméticos",
+  "Tower": {
+    "Bob": 0.9,
+    "BobSeconds": 3.2,
+    "Path": [
+      "Shops",
+      "CosmeticShop",
+      "Tower"
+    ],
+    "TurnSeconds": 24
+  },
+  "TrailLife": 0.65,
+  "TrailShortLife": 0.5,
+  "Trails": [
+    {
+      "Description": "Nuvenzinhas fofas por onde passa.",
+      "Icon": "☁️",
+      "Id": "TrailCloud",
+      "Kind": "Trail",
+      "Name": "Rastro de Nuvem",
+      "Price": 10000,
+      "Rarity": "Common"
+    },
+    {
+      "Description": "Coraçõezinhos flutuando por onde passa.",
+      "Icon": "💖",
+      "Id": "TrailHearts",
+      "Kind": "Trail",
+      "Name": "Rastro do Amor",
+      "Price": 15000,
+      "Rarity": "Common"
+    },
+    {
+      "Description": "Raio azul estalando atrás de você.",
+      "Icon": "⚡",
+      "Id": "TrailNeon",
+      "Kind": "Trail",
+      "Name": "Rastro Elétrico",
+      "Price": 40000,
+      "Rarity": "Uncommon"
+    },
+    {
+      "Description": "Pétalas de cerejeira caindo atrás de você.",
+      "Icon": "🌸",
+      "Id": "TrailSakura",
+      "Kind": "Trail",
+      "Name": "Rastro de Sakura",
+      "Price": 60000,
+      "Rarity": "Uncommon"
+    },
+    {
+      "Description": "Labaredas e brasas por onde passa.",
+      "Icon": "🔥",
+      "Id": "TrailFire",
+      "Kind": "Trail",
+      "Name": "Rastro de Fogo",
+      "Price": 150000,
+      "Rarity": "Rare"
+    },
+    {
+      "Description": "Fumaça das sombras com faíscas roxas.",
+      "Icon": "🌑",
+      "Id": "TrailShadow",
+      "Kind": "Trail",
+      "Name": "Rastro Sombrio",
+      "Price": 250000,
+      "Rarity": "Rare"
+    },
+    {
+      "Description": "Espirais de ouro cheias de estrelas.",
+      "Icon": "⭐",
+      "Id": "TrailGold",
+      "Kind": "Trail",
+      "Name": "Rastro Dourado",
+      "Price": 500000,
+      "Rarity": "Epic"
+    },
+    {
+      "Description": "Cristais de gelo nascem no chão por onde passa.",
+      "Icon": "❄️",
+      "Id": "TrailFrost",
+      "Kind": "Trail",
+      "Name": "Rastro de Gelo",
+      "Price": 750000,
+      "Rarity": "Epic"
+    },
+    {
+      "Description": "Um pedaço do espaço cheio de estrelas.",
+      "Icon": "🌌",
+      "Id": "TrailGalaxy",
+      "Kind": "Trail",
+      "Name": "Rastro Galáctico",
+      "Price": 2000000,
+      "Rarity": "Legendary"
+    },
+    {
+      "Description": "Um arco-íris de verdade, faixa por faixa.",
+      "Icon": "🌈",
+      "Id": "TrailRainbow",
+      "Kind": "Trail",
+      "Name": "Rastro Arco-íris",
+      "Price": 7500000,
+      "Rarity": "Mythic"
+    },
+    {
+      "Description": "Deixa cópias glitch suas congeladas no tempo pelo caminho.",
+      "Icon": "⏳",
+      "Id": "TrailTimeBreak",
+      "Kind": "Trail",
+      "Name": "Quebra Temporal",
+      "Price": 12000000,
+      "Rarity": "Mythic"
+    },
+    {
+      "Description": "Cristal que troca de cor em espirais de luz.",
+      "Icon": "💎",
+      "Id": "TrailPrism",
+      "Kind": "Trail",
+      "Name": "Rastro Prismático",
+      "Price": 25000000,
+      "Rarity": "Secret"
+    }
+  ]
+}

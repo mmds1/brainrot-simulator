@@ -1,0 +1,264 @@
+{
+  "List": [
+    {
+      "Goal": 3,
+      "Guide": "Team",
+      "Icon": "👥",
+      "Id": "TeamUp",
+      "Reward": {
+        "Diamonds": 250
+      },
+      "Text": "Obtenha e equipe 3 brainrots",
+      "Track": "TeamSize"
+    },
+    {
+      "Goal": 3,
+      "Guide": "Tower",
+      "Icon": "🗼",
+      "Id": "TowerFloors",
+      "Reward": {
+        "Diamonds": 150
+      },
+      "Text": "Vença 3 andares da Torre",
+      "Track": "TowerFloor"
+    },
+    {
+      "Goal": 3,
+      "Guide": "Pedestals",
+      "Icon": "🏛️",
+      "Id": "Expose",
+      "Reward": {
+        "Diamonds": 200
+      },
+      "Text": "Exponha 3 brainrots nos pedestais",
+      "Track": "Exposed"
+    },
+    {
+      "Goal": 5,
+      "Guide": "EggField",
+      "Icon": "🥚",
+      "Id": "OpenEggs",
+      "Reward": {
+        "Diamonds": 100,
+        "Egg": "SpottedEgg"
+      },
+      "Text": "Abra 5 ovos",
+      "Track": "EggsOpened"
+    },
+    {
+      "Goal": 1,
+      "Guide": "Event",
+      "Icon": "🎉",
+      "Id": "ColiseuEvent",
+      "Reward": {
+        "Diamonds": 200
+      },
+      "Text": "Participe de um evento",
+      "Timer": "Event",
+      "Track": "Events"
+    },
+    {
+      "Goal": 1,
+      "Guide": "Tower",
+      "Icon": "🗼",
+      "Id": "TowerNovice",
+      "Reward": {
+        "Diamonds": 500
+      },
+      "Text": "Complete o Novato da Torre",
+      "Track": "TowerStage"
+    },
+    {
+      "Goal": 1,
+      "Guide": "Gym",
+      "Icon": "🏋️",
+      "Id": "Gym",
+      "Reward": {
+        "Diamonds": 150
+      },
+      "Text": "Ponha um brainrot para treinar na Academia",
+      "Track": "Training"
+    },
+    {
+      "Goal": 1,
+      "Guide": "Vending",
+      "Icon": "🛒",
+      "Id": "Vending",
+      "Reward": {
+        "Diamonds": 150
+      },
+      "Text": "Compre um item na Máquina de Vendas",
+      "Track": "ShopBuys"
+    },
+    {
+      "Goal": 10,
+      "Guide": "Coliseu",
+      "Icon": "🗑️",
+      "Id": "Junk",
+      "Reward": {
+        "Diamonds": 150
+      },
+      "Text": "Entregue 10 tralhas no terreno",
+      "Track": "JunkSold"
+    },
+    {
+      "Goal": 3,
+      "Guide": "Pedestals",
+      "Icon": "⬆️",
+      "Id": "PedestalLevel",
+      "Reward": {
+        "Diamonds": 300
+      },
+      "Text": "Evolua um pedestal até o nível 3",
+      "Track": "PedestalLevel"
+    },
+    {
+      "Goal": 1,
+      "Guide": "Crates",
+      "Icon": "📦",
+      "Id": "Crate",
+      "Reward": {
+        "Diamonds": 200
+      },
+      "Text": "Abra uma caixa da Loja de Caixas",
+      "Track": "CratesOpened"
+    },
+    {
+      "Goal": 1,
+      "Guide": "Inventory",
+      "Icon": "🗡️",
+      "Id": "Artifact",
+      "Reward": {
+        "Diamonds": 200
+      },
+      "Text": "Equipe um artefato num brainrot",
+      "Track": "Artifacts"
+    },
+    {
+      "Goal": 1,
+      "Guide": "Fusion",
+      "Icon": "⭐",
+      "Id": "Star",
+      "Reward": {
+        "Diamonds": 400
+      },
+      "Text": "Funda um brainrot até 1 estrela",
+      "Track": "Stars"
+    },
+    {
+      "Goal": 2,
+      "Guide": "House",
+      "Icon": "🏠",
+      "Id": "House",
+      "Reward": {
+        "Diamonds": 300
+      },
+      "Text": "Evolua sua casa para o nível 2",
+      "Track": "HouseLevel"
+    },
+    {
+      "Goal": 5,
+      "Guide": "Skills",
+      "Icon": "🌟",
+      "Id": "Skills",
+      "Reward": {
+        "Diamonds": 300
+      },
+      "Text": "Chegue a 5 níveis de Skills",
+      "Track": "SkillRanks"
+    },
+    {
+      "Goal": 3,
+      "Guide": "PvP",
+      "Icon": "⚔️",
+      "Id": "Pvp",
+      "Reward": {
+        "Diamonds": 400
+      },
+      "Text": "Lute 3 vezes no PvP",
+      "Track": "PvpFights"
+    },
+    {
+      "Goal": 15,
+      "Guide": "EggField",
+      "Icon": "📖",
+      "Id": "Index",
+      "Reward": {
+        "Diamonds": 300,
+        "Egg": "CrystalEgg"
+      },
+      "Text": "Descubra 15 brainrots no Index",
+      "Track": "Index"
+    },
+    {
+      "Goal": 2,
+      "Guide": "Tower",
+      "Icon": "🗼",
+      "Id": "TowerEasy",
+      "Reward": {
+        "Diamonds": 1000
+      },
+      "Text": "Complete o Fácil da Torre",
+      "Track": "TowerStage"
+    },
+    {
+      "Goal": 3,
+      "Guide": "Tower",
+      "Icon": "🗼",
+      "Id": "TowerMedium",
+      "Reward": {
+        "Diamonds": 1500,
+        "Egg": "ThunderEgg"
+      },
+      "Text": "Complete o Médio da Torre",
+      "Track": "TowerStage"
+    },
+    {
+      "Goal": 4,
+      "Guide": "Tower",
+      "Icon": "🗼",
+      "Id": "TowerHard",
+      "Reward": {
+        "Diamonds": 3000
+      },
+      "Text": "Complete o Difícil da Torre",
+      "Track": "TowerStage"
+    },
+    {
+      "AfterInferno": true,
+      "Goal": 1,
+      "Guide": "Tower",
+      "Icon": "👑",
+      "Id": "SuperBoss",
+      "Reward": {
+        "Diamonds": 1500
+      },
+      "Text": "Vença o Super chefe da Torre",
+      "Track": "SuperBoss"
+    },
+    {
+      "AfterInferno": true,
+      "Goal": 1,
+      "Guide": "Mine",
+      "Icon": "⛏️",
+      "Id": "MineExpedition",
+      "Reward": {
+        "Diamonds": 1500
+      },
+      "Text": "Comece uma expedição na Mina",
+      "Track": "Expeditions"
+    },
+    {
+      "AfterInferno": true,
+      "Goal": 50,
+      "Guide": "Tower",
+      "Icon": "🕳️",
+      "Id": "Abyss",
+      "Reward": {
+        "Diamonds": 3000
+      },
+      "Text": "Alcance o andar 50 no Abismo",
+      "Track": "AbyssFloor"
+    }
+  ]
+}

@@ -940,19 +940,19 @@
         "Spd": 210
       },
       "BrawlPassiveByStars": [
-        "30% de chance de o ataque ser uma onda que acerta TODOS os inimigos: o primeiro leva 1.75x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
-        "45% de chance de o ataque ser uma onda que acerta TODOS os inimigos: o primeiro leva 2.62x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
-        "60% de chance de o ataque ser uma onda que acerta TODOS os inimigos: o primeiro leva 3.5x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
-        "75% de chance de o ataque ser uma onda que acerta TODOS os inimigos: o primeiro leva 4.38x do seu ataque e cada um a mais leva 40% a menos que o anterior."
+        "30% de chance de o ataque ser uma onda que acerta TODOS os inimigos: o primeiro leva 1.75x do seu ataque e cada um a mais leva 50% a menos que o anterior.",
+        "45% de chance de o ataque ser uma onda que acerta TODOS os inimigos: o primeiro leva 2.62x do seu ataque e cada um a mais leva 50% a menos que o anterior.",
+        "60% de chance de o ataque ser uma onda que acerta TODOS os inimigos: o primeiro leva 3.5x do seu ataque e cada um a mais leva 50% a menos que o anterior.",
+        "75% de chance de o ataque ser uma onda que acerta TODOS os inimigos: o primeiro leva 4.38x do seu ataque e cada um a mais leva 50% a menos que o anterior."
       ],
       "Id": "TralaleroTralala",
       "Name": "Tralalero Tralala",
-      "Passive": "30% de chance de o ataque ser uma onda que acerta todos os inimigos perto: o primeiro leva 1.75x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
+      "Passive": "30% de chance de o ataque ser uma onda que acerta todos os inimigos perto: o primeiro leva 1.75x do seu ataque e cada um a mais leva 50% a menos que o anterior.",
       "PassiveByStars": [
-        "30% de chance de o ataque ser uma onda que acerta todos os inimigos perto: o primeiro leva 1.75x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
-        "45% de chance de o ataque ser uma onda que acerta todos os inimigos perto: o primeiro leva 2.62x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
-        "60% de chance de o ataque ser uma onda que acerta todos os inimigos perto: o primeiro leva 3.5x do seu ataque e cada um a mais leva 40% a menos que o anterior.",
-        "75% de chance de o ataque ser uma onda que acerta todos os inimigos perto: o primeiro leva 4.38x do seu ataque e cada um a mais leva 40% a menos que o anterior."
+        "30% de chance de o ataque ser uma onda que acerta todos os inimigos perto: o primeiro leva 1.75x do seu ataque e cada um a mais leva 50% a menos que o anterior.",
+        "45% de chance de o ataque ser uma onda que acerta todos os inimigos perto: o primeiro leva 2.62x do seu ataque e cada um a mais leva 50% a menos que o anterior.",
+        "60% de chance de o ataque ser uma onda que acerta todos os inimigos perto: o primeiro leva 3.5x do seu ataque e cada um a mais leva 50% a menos que o anterior.",
+        "75% de chance de o ataque ser uma onda que acerta todos os inimigos perto: o primeiro leva 4.38x do seu ataque e cada um a mais leva 50% a menos que o anterior."
       ],
       "Rarity": "Secret",
       "Role": "Speedy",

@@ -1,0 +1,491 @@
+{
+  "AnnounceFromRank": 4,
+  "Board": {
+    "MaxDistance": 20,
+    "PromptDistance": 12,
+    "SwapSeconds": 8
+  },
+  "Bots": {
+    "Artifacts": [
+      {
+        "Count": 1,
+        "Rank": "Platinum"
+      },
+      {
+        "Count": 2,
+        "Rank": "Diamond"
+      }
+    ],
+    "Curve": "Linear",
+    "From": {
+      "Level": 10,
+      "Rarity": 1.33333,
+      "Size": 40,
+      "Stars": 0,
+      "Talent": 30
+    },
+    "MaxLevelFromRank": "Platinum",
+    "Name": "🤖 Desafiante do PvP",
+    "Profiles": {
+      "Diamond": {
+        "Level": [
+          200,
+          200
+        ],
+        "Mutation": {
+          "Golden": 38,
+          "None": 55,
+          "Rainbow": 7
+        },
+        "Rarities": {
+          "Legendary": 8,
+          "Mythic": 52,
+          "Secret": 40
+        },
+        "Size": [
+          280,
+          400
+        ],
+        "Stars": [
+          5,
+          70,
+          25
+        ],
+        "TalentCurrent": [
+          0.8,
+          1
+        ],
+        "TalentMax": [
+          75,
+          100
+        ]
+      },
+      "Gold": {
+        "Level": [
+          150,
+          195
+        ],
+        "Mutation": {
+          "Golden": 10,
+          "None": 90
+        },
+        "Rarities": {
+          "Legendary": 50,
+          "Mythic": 45,
+          "Secret": 5
+        },
+        "Size": [
+          220,
+          320
+        ],
+        "Stars": [
+          20,
+          70,
+          10
+        ],
+        "TalentCurrent": [
+          0.75,
+          1
+        ],
+        "TalentMax": [
+          60,
+          90
+        ]
+      },
+      "Legend": {
+        "Level": [
+          200,
+          200
+        ],
+        "Mutation": {
+          "Golden": 70,
+          "None": 10,
+          "Rainbow": 20
+        },
+        "Rarities": {
+          "Mythic": 20,
+          "Secret": 80
+        },
+        "Size": [
+          300,
+          400
+        ],
+        "Stars": {
+          "2": 30,
+          "3": 70
+        },
+        "TalentCurrent": [
+          0.8,
+          1
+        ],
+        "TalentMax": [
+          80,
+          100
+        ]
+      },
+      "Master": {
+        "Level": [
+          200,
+          200
+        ],
+        "Mutation": {
+          "Golden": 58,
+          "None": 30,
+          "Rainbow": 12
+        },
+        "Rarities": {
+          "Legendary": 8,
+          "Mythic": 40,
+          "Secret": 52
+        },
+        "Size": [
+          300,
+          400
+        ],
+        "Stars": {
+          "2": 55,
+          "3": 45
+        },
+        "TalentCurrent": [
+          0.8,
+          1
+        ],
+        "TalentMax": [
+          80,
+          100
+        ]
+      },
+      "Platinum": {
+        "Level": [
+          200,
+          200
+        ],
+        "Mutation": {
+          "Golden": 22,
+          "None": 75,
+          "Rainbow": 3
+        },
+        "Rarities": {
+          "Legendary": 30,
+          "Mythic": 55,
+          "Secret": 15
+        },
+        "Size": [
+          250,
+          360
+        ],
+        "Stars": [
+          10,
+          75,
+          15
+        ],
+        "TalentCurrent": [
+          0.8,
+          1
+        ],
+        "TalentMax": [
+          70,
+          95
+        ]
+      },
+      "Silver": {
+        "Level": [
+          130,
+          170
+        ],
+        "Mutation": {
+          "Golden": 3,
+          "None": 97
+        },
+        "Rarities": {
+          "Epic": 25,
+          "Legendary": 60,
+          "Mythic": 15
+        },
+        "Size": [
+          200,
+          290
+        ],
+        "Stars": [
+          30,
+          65,
+          5
+        ],
+        "TalentCurrent": [
+          0.7,
+          1
+        ],
+        "TalentMax": [
+          55,
+          85
+        ]
+      }
+    },
+    "StatBonus": {
+      "From": {
+        "Percent": 0.1,
+        "Rank": "Platinum"
+      },
+      "To": {
+        "Percent": 0.3,
+        "Rank": "Legend"
+      }
+    },
+    "To": {
+      "Level": 200,
+      "Rarity": 7,
+      "Size": 330,
+      "Stars": 3,
+      "Talent": 85
+    },
+    "WarmupFights": 3
+  },
+  "Defense": {
+    "DailyLossCap": 30,
+    "DailyWinCap": 20,
+    "InboxPollSeconds": 300,
+    "InboxSize": 30,
+    "LogSize": 10,
+    "LossShare": 0.25,
+    "ShieldLosses": 3,
+    "ShieldWindow": 3600,
+    "ShowNotices": false,
+    "WinTrophies": 2
+  },
+  "DivisionCoins": {
+    "11": 4000000,
+    "12": 8000000,
+    "14": 15000000,
+    "15": 30000000,
+    "17": 60000000,
+    "18": 125000000,
+    "2": 60000,
+    "20": 250000000,
+    "21": 500000000,
+    "3": 120000,
+    "5": 240000,
+    "6": 480000,
+    "8": 1000000,
+    "9": 2000000
+  },
+  "DivisionEggs": {
+    "21": "SecretEgg"
+  },
+  "DivisionNames": [
+    "III",
+    "II",
+    "I"
+  ],
+  "LadderReset": {
+    "Key": "LadderEpoch",
+    "PollSeconds": 120
+  },
+  "Leaderboard": {
+    "BoardRows": 10,
+    "ReadEvery": 120,
+    "Size": 100,
+    "WriteEvery": 60
+  },
+  "LegendEggRoll": [
+    {
+      "Egg": "LegendaryEgg",
+      "Weight": 60
+    },
+    {
+      "Egg": "MythicEgg",
+      "Weight": 30
+    },
+    {
+      "Egg": "SecretEgg",
+      "Weight": 10
+    }
+  ],
+  "Matchmaking": {
+    "DefenseCacheSeconds": 300,
+    "DefenseSaveEvery": 60,
+    "FetchCount": 50,
+    "MaxPerFoePerDay": 2,
+    "MinCandidates": 3,
+    "PoolTtl": 259200,
+    "PoolUpdateEvery": 30,
+    "Ranges": [
+      100,
+      250,
+      600
+    ],
+    "RecentSize": 10,
+    "RevealSeconds": 2,
+    "SearchSeconds": 1,
+    "WeightDiff": 50
+  },
+  "RankBoosts": [
+    {
+      "Bonus": 1,
+      "Division": 1,
+      "Rank": "Platinum"
+    },
+    {
+      "Bonus": 3,
+      "Division": 3,
+      "Rank": "Master"
+    }
+  ],
+  "Ranked": {
+    "DiffFactor": 0.08,
+    "Field": "ArenaRanked",
+    "MaxPause": 120,
+    "Name": "Arena",
+    "Opponents": 3,
+    "Places": [
+      {
+        "Base": 58.5,
+        "Max": 78,
+        "Min": 46
+      },
+      {
+        "Base": 5,
+        "Max": 9,
+        "Min": 3
+      },
+      {
+        "LossFactor": 1.5
+      },
+      {
+        "LossFactor": 3
+      }
+    ],
+    "PrepTime": 60,
+    "ResetVersion": 1,
+    "WinPlaces": 2
+  },
+  "Ranks": [
+    {
+      "Color": "#cd7f32",
+      "Divisions": [
+        0,
+        100,
+        200
+      ],
+      "Icon": "🟤",
+      "Id": "Bronze",
+      "LossBase": 4,
+      "Name": "Bronze"
+    },
+    {
+      "Color": "#c8cdd7",
+      "Divisions": [
+        300,
+        450,
+        600
+      ],
+      "Icon": "⚪",
+      "Id": "Silver",
+      "LossBase": 8,
+      "Name": "Prata",
+      "Prize": {
+        "Diamonds": 1000,
+        "Egg": "RareEgg"
+      }
+    },
+    {
+      "Color": "#ffc828",
+      "Divisions": [
+        800,
+        1000,
+        1250
+      ],
+      "Icon": "🟡",
+      "Id": "Gold",
+      "LossBase": 12,
+      "Name": "Ouro",
+      "Prize": {
+        "Diamonds": 2500,
+        "Egg": "EpicEgg"
+      }
+    },
+    {
+      "Color": "#5ac8e6",
+      "Divisions": [
+        1500,
+        1800,
+        2150
+      ],
+      "Icon": "🔷",
+      "Id": "Platinum",
+      "LossBase": 15,
+      "Name": "Platina",
+      "Prize": {
+        "Diamonds": 5000,
+        "Egg": "EpicEgg"
+      }
+    },
+    {
+      "Color": "#78a0ff",
+      "Divisions": [
+        2500,
+        3000,
+        3500
+      ],
+      "Icon": "💎",
+      "Id": "Diamond",
+      "LossBase": 18,
+      "Name": "Diamante",
+      "Prize": {
+        "Diamonds": 7500,
+        "Egg": "LegendaryEgg"
+      }
+    },
+    {
+      "Color": "#ff643c",
+      "Divisions": [
+        4000,
+        4600,
+        5300
+      ],
+      "Icon": "🔥",
+      "Id": "Master",
+      "LossBase": 24,
+      "Name": "Mestre",
+      "Prize": {
+        "Egg": "MythicEgg"
+      }
+    },
+    {
+      "Color": "#ffe15a",
+      "Divisions": [
+        6000,
+        7000,
+        8000
+      ],
+      "Icon": "👑",
+      "Id": "Legend",
+      "LossBase": 35,
+      "Name": "Lenda",
+      "Prize": {
+        "Diamonds": 15000,
+        "Egg": "MythicEgg",
+        "EggCount": 2
+      }
+    }
+  ],
+  "ResetTrophies": 800,
+  "ResetVersion": 3,
+  "Season": {
+    "ResetAbove": 800,
+    "ResetKeep": 0.5,
+    "WarnDays": 3
+  },
+  "Trophies": {
+    "DiffFactor": 0.08,
+    "LossSpread": 10,
+    "StreakBonus": {
+      "3": 5,
+      "4": 10,
+      "5": 15
+    },
+    "StreakBonusBelowRank": "Master",
+    "WinBase": 35,
+    "WinMax": 45,
+    "WinMin": 25
+  }
+}

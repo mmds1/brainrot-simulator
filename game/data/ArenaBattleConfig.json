@@ -1,0 +1,145 @@
+{
+  "AreaRadius": 12.75,
+  "AttackRange": 11.25,
+  "Bots": {
+    "HeadColor": "#f5cd30",
+    "LegColor": "#a4bd47",
+    "Name": "Robô",
+    "TorsoColor": "#0d69ac"
+  },
+  "BusyTextHeight": 9,
+  "Camera": {
+    "Distance": 66.3,
+    "Fov": 70,
+    "Height": 47.4,
+    "LookHeight": 4.5,
+    "LookRadius": 13.95
+  },
+  "CenterRadius": 5.25,
+  "CenterSpotRadius": 9.3,
+  "ComboLinger": 0.3,
+  "ComboSettle": 0.18,
+  "CornerGap": 9,
+  "CornerSpotInward": 8.25,
+  "CountdownTime": 3,
+  "EndHold": 6,
+  "EndTail": 1.2,
+  "FixedLevel": 50,
+  "FixedSize": 50,
+  "FixedStars": 0,
+  "FixedTalent": 50,
+  "FloorLift": 0.05,
+  "FormationRadius": 33,
+  "FormationSpacing": 9,
+  "GuardSpots": {
+    "Angles": [
+      23,
+      -23,
+      69,
+      -69
+    ],
+    "MinGap": 6.5,
+    "Radius": 9.5
+  },
+  "HpMultiplier": 2,
+  "LobbyTime": 20,
+  "MaxPlayers": 4,
+  "MaxSeconds": 150,
+  "Overtime": {
+    "Bonus": 3,
+    "Every": 10,
+    "ShowSeconds": 2.5,
+    "Start": 32
+  },
+  "PerExtraPlayer": 0.4,
+  "PlaceShares": [
+    1,
+    0.4,
+    0.25,
+    0.1
+  ],
+  "PrepTime": 10,
+  "QuickLobbyTime": 10,
+  "ReactionTime": 0.45,
+  "RecoverTime": 0.5,
+  "RetryTime": 0.6,
+  "Reward": {
+    "DiamondsMax": 1400,
+    "DiamondsMin": 500,
+    "VaultShare": 3
+  },
+  "Ring": {
+    "Color": "#55de78",
+    "PadTop": 5.33,
+    "Radius": 18,
+    "WallBottom": 0.35,
+    "WallHeight": 5
+  },
+  "RingLabelHeight": 10.5,
+  "Rings": [
+    {
+      "Label": "ARENA 1",
+      "Offset": {
+        "X": 21,
+        "Y": 0,
+        "Z": 0
+      }
+    },
+    {
+      "Label": "ARENA 2",
+      "Offset": {
+        "X": -21,
+        "Y": 0,
+        "Z": 0
+      }
+    }
+  ],
+  "SettleTime": 0.15,
+  "ShotAim": 0.95,
+  "ShotLane": 4,
+  "Stand": {
+    "FeetY": 8.46,
+    "Radius": 53.25
+  },
+  "StrikeGap": {
+    "Attack": 0.45,
+    "Blow": 0.32,
+    "Counter": 0.3,
+    "Extra": 0.45
+  },
+  "SwitchAfterHits": 2,
+  "Teams": [
+    {
+      "Angle": 45,
+      "Color": "#78d778",
+      "Name": "Verde",
+      "Side": "A"
+    },
+    {
+      "Angle": 135,
+      "Color": "#f06955",
+      "Name": "Vermelho",
+      "Side": "B"
+    },
+    {
+      "Angle": 225,
+      "Color": "#64aaf0",
+      "Name": "Azul",
+      "Side": "C"
+    },
+    {
+      "Angle": 315,
+      "Color": "#f5c846",
+      "Name": "Amarelo",
+      "Side": "D"
+    }
+  ],
+  "TimeStop": {
+    "Gap": 0.2,
+    "Intro": 0.5,
+    "Outro": 0.25
+  },
+  "TurnSeconds": 2.5,
+  "UnitScale": 1.5,
+  "WalkSpeed": 21
+}

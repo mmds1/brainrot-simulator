@@ -1,0 +1,92 @@
+{
+  "Afk": {
+    "RejoinAfter": 1080,
+    "WarnAfter": 1020
+  },
+  "CombatTag": {
+    "ClearDelay": 3,
+    "Color": "#ff5046",
+    "MaxDistance": 180,
+    "Size": {
+      "X": 4.2,
+      "Y": 1
+    },
+    "Text": "EM COMBATE"
+  },
+  "Debug": true,
+  "DoubleJump": {
+    "MinDelay": 0.18
+  },
+  "GameName": "Brainrot Fighter",
+  "IntroCamera": {
+    "Distance": 33.2,
+    "Pitch": 32.9,
+    "Yaw": -22
+  },
+  "NetStats": {
+    "Enabled": true,
+    "Every": 30,
+    "PartsBurst": 300,
+    "SlowHandler": 0.5,
+    "Top": 8
+  },
+  "OutsideArenaSpeed": 1.4,
+  "PlayerCollisionGroup": "Players",
+  "PlayerInfo": {
+    "Distance": 180,
+    "NameDistance": 150
+  },
+  "PlayerMaxHealth": 100,
+  "PlotCamera": {
+    "Distance": 28,
+    "Pitch": 22,
+    "Yaw": 0
+  },
+  "SmallTeamZones": [
+    {
+      "MaxX": -10,
+      "MaxZ": -245,
+      "MinX": -145,
+      "MinZ": -460
+    },
+    {
+      "MaxX": 47,
+      "MaxZ": -245,
+      "MinX": -47,
+      "MinZ": -345
+    }
+  ],
+  "SmoothOthers": {
+    "CatchUpSpeed": 70,
+    "Correction": 12,
+    "Enabled": false,
+    "MaxExtrapolate": 0.4,
+    "PinHold": 0.1,
+    "SnapDistance": 70,
+    "StillSpeed": 1
+  },
+  "Swim": {
+    "MaxDepth": 2.5
+  },
+  "TowerBarrier": {
+    "Center": {
+      "X": 0.75,
+      "Y": 0,
+      "Z": -307.7
+    },
+    "HalfX": 35.5,
+    "HalfZ": 31.5,
+    "Margin": 4,
+    "Message": "Você precisa ter {n} brainrots para liberar a Torre!"
+  },
+  "TutorialBarrier": {
+    "HalfSize": 82.8,
+    "Height": 250,
+    "Margin": 4,
+    "Message": "Você precisa completar o tutorial antes de entrar aqui!",
+    "MessageSeconds": 3,
+    "Thickness": 4
+  },
+  "Version": "0.9.0",
+  "WalkSpeed": 28.8
+}

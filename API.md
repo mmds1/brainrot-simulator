@@ -3,6 +3,9 @@
 Simulador das lutas do **Brainrot Fighter** (Roblox). O motor é o mesmo código Luau do jogo (`engine.luau`), então o
 resultado é o mesmo do jogo. Não tem servidor: tudo roda no navegador (ou no seu terminal, com o Lune).
 
+> **Full game API:** everything else about the game (systems, events, shops, economy, every config number) is in
+> [`game/`](game/README.md): start at `game/index.json` or `game/llms.txt`. Static files, separate from the simulator.
+>
 > **For AI agents (English summary):** this is a static site. Modes: 3v3 PvP fight, Piñata, `"Mode": "Tower"`
 > (full Inferno climb, floors 181–210, with `Rebirths` 0–15) and `"Mode": "Dungeon"` (5000 Portal Dungeon fights,
 > `Difficulty` 1–3: cards that took your team deepest, enemies that hit hardest, your team's damage) and `"Mode": "Super"`

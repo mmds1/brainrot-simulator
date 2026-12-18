@@ -1,0 +1,494 @@
+{
+  "AnnounceCrates": {
+    "ChestPremium": true
+  },
+  "Brainrot": {
+    "AnnounceRarities": {
+      "Secret": true
+    },
+    "Chance": 5,
+    "Featured": {
+      "Secret": {
+        "Share": 0.4,
+        "Species": "PrrPrrAquapim"
+      }
+    },
+    "FullText": "🎒 Mochila de brainrots cheia!\nNão pescará mais brainrots",
+    "MinSize": 100,
+    "MinTalent": 35,
+    "MinTalentByRarity": {
+      "Secret": 50
+    },
+    "MutationChance": {
+      "Golden": 0.04,
+      "Rainbow": 0.01
+    },
+    "OverLimit": 5,
+    "RarityChance": {
+      "Common": 49,
+      "Epic": 8,
+      "Legendary": 4.5,
+      "Mythic": 2.5,
+      "Rare": 13,
+      "Secret": 1,
+      "Uncommon": 22
+    },
+    "ShrinkFrom": 0.85,
+    "SizeBands": {
+      "ByRarity": {
+        "Secret": [
+          {
+            "From": 100,
+            "To": 200,
+            "Weight": 38
+          },
+          {
+            "From": 201,
+            "To": 250,
+            "Weight": 28
+          },
+          {
+            "From": 251,
+            "To": 300,
+            "Weight": 20
+          },
+          {
+            "From": 301,
+            "To": 350,
+            "Weight": 12
+          },
+          {
+            "From": 351,
+            "To": 400,
+            "Weight": 2
+          }
+        ]
+      },
+      "Default": [
+        {
+          "From": 100,
+          "To": 150,
+          "Weight": 32
+        },
+        {
+          "From": 151,
+          "To": 200,
+          "Weight": 26
+        },
+        {
+          "From": 201,
+          "To": 250,
+          "Weight": 20
+        },
+        {
+          "From": 251,
+          "To": 300,
+          "Weight": 13
+        },
+        {
+          "From": 301,
+          "To": 350,
+          "Weight": 7
+        },
+        {
+          "From": 351,
+          "To": 400,
+          "Weight": 2
+        }
+      ]
+    },
+    "TalentBands": {
+      "ByRarity": {
+        "Secret": [
+          {
+            "From": 50,
+            "To": 79,
+            "Weight": 55
+          },
+          {
+            "From": 80,
+            "To": 99,
+            "Weight": 44
+          },
+          {
+            "From": 100,
+            "To": 100,
+            "Weight": 1
+          }
+        ]
+      },
+      "Default": [
+        {
+          "From": 35,
+          "To": 59,
+          "Weight": 40
+        },
+        {
+          "From": 60,
+          "To": 79,
+          "Weight": 37
+        },
+        {
+          "From": 80,
+          "To": 99,
+          "Weight": 22
+        },
+        {
+          "From": 100,
+          "To": 100,
+          "Weight": 1
+        }
+      ]
+    }
+  },
+  "Catch": {
+    "ArcHeight": 7,
+    "ArcSide": 3,
+    "Burst": 18,
+    "CardSeconds": 2.4,
+    "CardSecondsRare": 3.2,
+    "EndScale": 0.35,
+    "FlySeconds": 0.75,
+    "IconPixel": 8,
+    "MaxDistance": 260,
+    "NewText": "NOVO!",
+    "PopSeconds": 0.14,
+    "RareFrom": "Legendary",
+    "ShrinkFrom": 0.6,
+    "SizeExponent": 1,
+    "SizeScaleMax": 10,
+    "SizeScaleMin": 0.5,
+    "Spins": 1.25
+  },
+  "CrateChance": 5,
+  "Crates": [
+    {
+      "Colors": {
+        "Band": "#4e5862",
+        "Body": "#707c88",
+        "Lock": "#3c424a"
+      },
+      "Id": "TrashCan",
+      "Rarity": "Common",
+      "Shape": "Bin",
+      "Size": 1.6,
+      "Weight": 52
+    },
+    {
+      "Colors": {
+        "Band": "#603e26",
+        "Body": "#96623a",
+        "Lock": "#c4c6ce"
+      },
+      "Id": "ChestWood",
+      "Rarity": "Rare",
+      "Size": 1.6,
+      "Weight": 41
+    },
+    {
+      "Colors": {
+        "Band": "#b07014",
+        "Body": "#ecb028",
+        "Lock": "#ffee96"
+      },
+      "Id": "ChestGold",
+      "Rarity": "Mythic",
+      "Size": 2,
+      "Weight": 6
+    },
+    {
+      "Colors": {
+        "Band": "#ecba3c",
+        "Body": "#c42c38",
+        "Lock": "#fff0aa"
+      },
+      "Id": "ChestPremium",
+      "Rarity": "Secret",
+      "Size": 2.4,
+      "Weight": 1
+    }
+  ],
+  "HookChanceMax": 12,
+  "LengthMultiplier": 1,
+  "LengthPerKg": 1.1,
+  "List": [
+    {
+      "Id": "Sardine",
+      "Kg": 0.1,
+      "Length": 2.4,
+      "Name": "Sardinha",
+      "Price": 80,
+      "Rarity": "Common",
+      "Weight": 1
+    },
+    {
+      "Id": "Lambari",
+      "Kg": 0.03,
+      "Length": 2.4,
+      "Name": "Lambari",
+      "Price": 200,
+      "Rarity": "Common",
+      "Weight": 1
+    },
+    {
+      "Id": "Tilapia",
+      "Kg": 1,
+      "Length": 3,
+      "Name": "Tilápia",
+      "Price": 1000,
+      "Rarity": "Uncommon",
+      "Weight": 1
+    },
+    {
+      "Id": "Catfish",
+      "Kg": 3,
+      "Length": 3.2,
+      "Name": "Bagre",
+      "Price": 2000,
+      "Rarity": "Uncommon",
+      "Weight": 1
+    },
+    {
+      "Id": "RainbowTrout",
+      "Kg": 1.5,
+      "Length": 3.2,
+      "Name": "Truta-arco-íris",
+      "Price": 10000,
+      "Rarity": "Rare",
+      "Weight": 1
+    },
+    {
+      "Id": "Snook",
+      "Kg": 4,
+      "Length": 3.4,
+      "Name": "Robalo",
+      "Price": 18000,
+      "Rarity": "Rare",
+      "Weight": 1
+    },
+    {
+      "Id": "Salmon",
+      "Kg": 5,
+      "Length": 3.8,
+      "Name": "Salmão",
+      "Price": 40000,
+      "Rarity": "Epic",
+      "Weight": 1
+    },
+    {
+      "Id": "Dorado",
+      "Kg": 7,
+      "Length": 3.8,
+      "Name": "Dourado",
+      "Price": 60000,
+      "Rarity": "Epic",
+      "Weight": 1
+    },
+    {
+      "Id": "BluefinTuna",
+      "Kg": 250,
+      "Length": 6.92957,
+      "Name": "Atum-rabilho",
+      "Price": 200000,
+      "Rarity": "Legendary",
+      "Weight": 1
+    },
+    {
+      "Id": "Coelacanth",
+      "Kg": 80,
+      "Length": 4.73976,
+      "Name": "Celacanto",
+      "Price": 300000,
+      "Rarity": "Legendary",
+      "Weight": 1
+    },
+    {
+      "Id": "BlueMarlin",
+      "Kg": 200,
+      "Length": 6.43284,
+      "Name": "Marlim-azul",
+      "Price": 1600000,
+      "Rarity": "Mythic",
+      "Weight": 1
+    },
+    {
+      "Id": "Hammerhead",
+      "Kg": 250,
+      "Length": 6.92957,
+      "Name": "Tubarão-martelo",
+      "Price": 2600000,
+      "Rarity": "Mythic",
+      "Weight": 1
+    },
+    {
+      "Id": "Swordfish",
+      "Kg": 90,
+      "Length": 6,
+      "Name": "Peixe-espada",
+      "Price": 20000000,
+      "Rarity": "Secret",
+      "Weight": 1
+    },
+    {
+      "Id": "WhaleShark",
+      "Kg": 15000,
+      "Length": 27.1283,
+      "Name": "Tubarão-baleia",
+      "Price": 30000000,
+      "Rarity": "Secret",
+      "Weight": 1
+    }
+  ],
+  "LuckWeights": {
+    "Crate": {
+      "Mythic": 2.5,
+      "Secret": 8.22
+    },
+    "Fish": {
+      "Epic": 1.5,
+      "Legendary": 2,
+      "Mythic": 3.54,
+      "Secret": 7.93
+    }
+  },
+  "RarityChance": {
+    "Common": 49,
+    "Epic": 8,
+    "Legendary": 4.5,
+    "Mythic": 2.5,
+    "Rare": 13,
+    "Secret": 1,
+    "Uncommon": 22
+  },
+  "Shop": {
+    "Barrier": {
+      "Center": {
+        "X": -56.5,
+        "Y": 3,
+        "Z": -359.2
+      },
+      "Message": "Fale com o Anafaldo na Peixaria primeiro!",
+      "Width": 30,
+      "Yaw": 24
+    },
+    "BubbleSeconds": 2.6,
+    "CloseDistance": 24,
+    "Greeting": "Como posso ajudar?",
+    "LetterSeconds": 0.02,
+    "LookDistance": 22,
+    "NameDistance": 126,
+    "NpcHeight": 6.1,
+    "NpcName": "Anafaldo",
+    "NpcTag": "FishShopNpc",
+    "NpcTitle": "Peixeiro",
+    "OpenDelay": 0.75,
+    "PromptDistance": 10,
+    "PromptTag": "FishShopPrompt",
+    "SellDistance": 30,
+    "Sign": {
+      "Height": 11,
+      "Subtitle": "Venda seus peixes",
+      "Title": "🐟 Peixaria"
+    }
+  },
+  "Size": {
+    "Bands": [
+      {
+        "Chance": 10.5,
+        "From": 50,
+        "Luck": 0,
+        "To": 70
+      },
+      {
+        "Chance": 17,
+        "From": 71,
+        "Luck": 0,
+        "To": 90
+      },
+      {
+        "Chance": 25,
+        "From": 91,
+        "Luck": 0,
+        "To": 120
+      },
+      {
+        "Chance": 18,
+        "From": 121,
+        "Luck": 0.5,
+        "To": 160
+      },
+      {
+        "Chance": 13,
+        "From": 161,
+        "Luck": 1,
+        "To": 220
+      },
+      {
+        "Chance": 8.5,
+        "From": 221,
+        "Luck": 1.5,
+        "To": 300
+      },
+      {
+        "Chance": 5,
+        "From": 301,
+        "Luck": 2,
+        "To": 450
+      },
+      {
+        "Chance": 2.5,
+        "From": 451,
+        "Luck": 2.5,
+        "To": 700
+      },
+      {
+        "Chance": 0.5,
+        "From": 701,
+        "Luck": 3,
+        "To": 1000
+      }
+    ],
+    "Max": 1000,
+    "Min": 50,
+    "ModelAtMax": 10,
+    "Names": [
+      {
+        "Name": "Minúsculo",
+        "UpTo": 70
+      },
+      {
+        "Name": "Pequeno",
+        "UpTo": 90
+      },
+      {
+        "Name": "Médio",
+        "UpTo": 120
+      },
+      {
+        "Name": "Grande",
+        "UpTo": 160
+      },
+      {
+        "Name": "Muito grande",
+        "UpTo": 220
+      },
+      {
+        "Name": "Enorme",
+        "UpTo": 300
+      },
+      {
+        "Name": "Gigante",
+        "UpTo": 450
+      },
+      {
+        "Name": "Golias",
+        "UpTo": 700
+      },
+      {
+        "Name": "Titã",
+        "UpTo": 1000
+      }
+    ],
+    "PriceAtMax": 5
+  }
+}

@@ -1,0 +1,229 @@
+{
+  "AdminAbuse": {
+    "AnnounceNow": "⚡ ADMIN ABUSE! Ovos GIGANTES no campo agora!",
+    "AnnounceSoon": "⚡ ADMIN ABUSE! Os próximos ovos virão GIGANTES!",
+    "Key": "PressedAt",
+    "MinSize": 250,
+    "Name": "ADMIN ABUSE",
+    "Title": "ADMIN ABUSE EM",
+    "TitleColor": "#ff5adc",
+    "TtlSeconds": 3600
+  },
+  "Area": "EggField",
+  "Bat": {
+    "Cooldown": 2,
+    "DownSeconds": 2,
+    "GetUpShield": 1,
+    "GripTilt": 10,
+    "HitBelow": 4,
+    "HitHeight": 12.6,
+    "KnockStuds": 28.8,
+    "LaunchSpin": 3.2,
+    "LaunchUp": 48,
+    "LimbLag": 0.6,
+    "Model": "Taco",
+    "Name": "Taco do centro",
+    "PlayerDamage": 40,
+    "Range": 10.5,
+    "Swing": {
+      "ActiveTime": 0.15,
+      "Blend": 0.06,
+      "HitDelay": 0.3,
+      "Species": "TungTungTungSahur"
+    },
+    "Tip": "Taco do centro: clique para bater (quem leva derruba o ovo)"
+  },
+  "BatGraceSeconds": 3,
+  "BatOnlyHitsInside": true,
+  "BlitzMode": {
+    "ActiveTitle": "BLITZ! OVOS NOVOS EM",
+    "AnnounceNow": "⚡ MODO BLITZ! Ovos novos no centro a cada 20 s por 2 min 40 s!",
+    "AnnounceSoon": "⚡ MODO BLITZ! Na próxima troca os ovos do centro trocam a cada 20 s por 2 min 40 s!",
+    "Chance": 0.04,
+    "Duration": 160,
+    "EndingTitle": "MODO BLITZ FINALIZANDO EM",
+    "Name": "BLITZ",
+    "SwapSeconds": 20,
+    "Title": "MODO BLITZ EM",
+    "TitleColor": "#5ac8ff"
+  },
+  "Bot": {
+    "Max": 6,
+    "PickDistance": 4,
+    "SpawnAhead": 8,
+    "WalkStuds": 50
+  },
+  "CarryMaterial": "Enum.Material.Fabric",
+  "CarrySlowPoints": [
+    [
+      0,
+      0.35
+    ],
+    [
+      300,
+      0.7
+    ],
+    [
+      400,
+      0.85
+    ]
+  ],
+  "Center": {
+    "X": 0,
+    "Y": 0,
+    "Z": 0
+  },
+  "DeliveryLine": {
+    "Banner": {
+      "Above": 8,
+      "Bob": 0.6,
+      "BobSeconds": 1.4,
+      "Height": 4.6,
+      "PixelsPerStud": 40,
+      "Squares": 22,
+      "SubText": "zona segura",
+      "Text": "Saída",
+      "TextColor": "#46e66e"
+    },
+    "Color": "#ff2828",
+    "DeckTop": 0,
+    "Depth": 0.8,
+    "Height": 0.1,
+    "Lift": 0.04,
+    "PulseSeconds": 0.6,
+    "PulseTransparency": 0.45,
+    "Width": 11.7
+  },
+  "DivineOnly": {
+    "Diamond": true
+  },
+  "EggByRarity": {
+    "Common": "NestEgg",
+    "Diamond": "DiamondEgg",
+    "Epic": "CrystalEgg",
+    "Legendary": "ThunderEgg",
+    "Mythic": "FireEgg",
+    "Rare": "SpottedEgg",
+    "Secret": "StellarEgg",
+    "Uncommon": "StripedEgg"
+  },
+  "EggHeight": 3.6,
+  "FilledCommon": 26,
+  "FilledRare": 8,
+  "HistorySeconds": 3,
+  "HoldDuration": 0.5,
+  "KindRarity": {
+    "Diamond": "Secret"
+  },
+  "KnockToss": {
+    "Arc": 5,
+    "Distance": 15,
+    "Time": 0.7,
+    "Tumble": 140
+  },
+  "LabelDistance": 60,
+  "LineApothem": 124.6,
+  "LooseAfterSwap": 6,
+  "LooseBlinkSeconds": 3,
+  "LooseSeconds": 10,
+  "MaxDrops": 5,
+  "MutatedEggs": {
+    "Alert": {
+      "Line": "apareceu no campo!",
+      "Seconds": 6
+    },
+    "Beam": {
+      "BottomTransparency": 0.2,
+      "GrowFrom": 100,
+      "GrowPerStep": 0.3,
+      "GrowStep": 50,
+      "Height": 24,
+      "Lift": 0.2,
+      "Radius": 0.7
+    },
+    "Chance": {
+      "Golden": 0.15,
+      "Rainbow": 0.035
+    },
+    "MinSize": [
+      50,
+      75
+    ],
+    "Order": [
+      "Rainbow",
+      "Golden"
+    ]
+  },
+  "PickSound": {
+    "MaxDistance": 100,
+    "MinDistance": 15,
+    "Volume": 0.72
+  },
+  "PickupBlock": 1,
+  "PromptDistance": 8,
+  "RareFrom": "Legendary",
+  "RarityChance": {
+    "Common": 33,
+    "Diamond": 44.93,
+    "Epic": 10,
+    "Legendary": 64.02,
+    "Mythic": 41.564,
+    "Rare": 20,
+    "Secret": 20.782,
+    "Uncommon": 30
+  },
+  "RarityOrder": [
+    "Common",
+    "Uncommon",
+    "Rare",
+    "Epic",
+    "Legendary",
+    "Mythic",
+    "Secret",
+    "Diamond"
+  ],
+  "ResetTimer": {
+    "Height": 34,
+    "MaxDistance": 450,
+    "TextHeight": 11,
+    "TimeColor": "#ffffff",
+    "Title": "OVOS NOVOS EM",
+    "TitleColor": "#fff078",
+    "Width": 30
+  },
+  "RushHour": {
+    "AnnounceNow": "🔥 HORA DO RUSH! Ovos GRANDES no campo agora!",
+    "AnnounceSoon": "🔥 HORA DO RUSH! Na próxima troca os ovos virão GRANDES!",
+    "Every": 10,
+    "MinSize": 150,
+    "Name": "RUSH",
+    "Title": "HORA DO RUSH EM",
+    "TitleColor": "#ff8c28"
+  },
+  "Seed": 20261111,
+  "SpotTag": "EggFieldSpot",
+  "SuperAdminAbuse": {
+    "AnnounceNow": "⚡⚡ SUPER ADMIN ABUSE! Lojas cheias e ovos raros GIGANTES agora!",
+    "AnnounceSoon": "⚡⚡ SUPER ADMIN ABUSE! Na próxima troca: lojas cheias e ovos raros GIGANTES!",
+    "Key": "PressedAt",
+    "MinRarity": "Legendary",
+    "MinSize": 200,
+    "Name": "SUPER ADMIN ABUSE",
+    "ShopCopies": 3,
+    "Title": "SUPER ADMIN ABUSE EM",
+    "TitleColor": "#ffdc28",
+    "TtlSeconds": 3600
+  },
+  "TeleportPoint": {
+    "X": 0,
+    "Y": 0,
+    "Z": 81
+  },
+  "Tick": 0.1,
+  "TutorialNestSize": 50,
+  "WaterRewind": 0.75,
+  "Wobble": {
+    "Angle": 24,
+    "Time": 1
+  }
+}

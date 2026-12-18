@@ -1,0 +1,118 @@
+{
+  "ActionTime": 100,
+  "AutoSkipGap": 0.35,
+  "BaseCritChance": 0.1,
+  "BaseCritMultiplier": 1.75,
+  "BaseDodgeChance": 0,
+  "BaseThornsPercent": 0,
+  "CritOverflowDamage": 0.5,
+  "DamageMax": 1,
+  "DamageMin": 0.8,
+  "EventTime": {
+    "Attack": 0.6,
+    "Blow": 0.2,
+    "Bubble": 1.1,
+    "BubbleHold": 0.45,
+    "Buff": 0.15,
+    "Burn": 0.3,
+    "Charge": 0.15,
+    "Counter": 0.35,
+    "Death": 0.5,
+    "Debuff": 0.3,
+    "Extra": 0.45,
+    "Grab": 1.4,
+    "Heal": 0.25,
+    "LetGo": 0.6,
+    "Overtime": 1.2,
+    "Reflect": 0.2,
+    "Release": 1.8,
+    "Revive": 0.9,
+    "Rush": 0.4,
+    "Shell": 0.8,
+    "ShellHold": 0.45,
+    "ShellOut": 0.3,
+    "ShieldBreak": 0.35,
+    "Skip": 0.45,
+    "Start": 1,
+    "TimeResume": 0,
+    "TimeStop": 0.5,
+    "TimeStopHit": 0.2
+  },
+  "MaxDamageReduction": 0.9,
+  "MaxTurns": 200,
+  "MinDebuffTurns": 1,
+  "MinStatFactor": 0.5,
+  "Opening": {
+    "AnnounceAfter": 0.5,
+    "Events": {
+      "Charge": true,
+      "Charges": true,
+      "Debuff": "Announce",
+      "Expire": true,
+      "Initiative": "Announce",
+      "Shield": "Announce",
+      "Slows": true,
+      "Status": true
+    }
+  },
+  "PassiveMaxChance": 1,
+  "PassiveMaxReduction": 0.9,
+  "PassiveStarBonus": 0.5,
+  "RealtimeAttack": {
+    "High": {
+      "PerSecond": 2,
+      "Spd": 2500
+    },
+    "Low": {
+      "PerSecond": 1,
+      "Spd": 500
+    },
+    "MinPerSecond": 0.25,
+    "PowerSpeed": 500
+  },
+  "ResultBannerTime": 2,
+  "RetryCooldownFactor": 0.5,
+  "SequentialAreaFx": {
+    "TireRoll": true,
+    "Wave": true
+  },
+  "SkillPace": {
+    "Max": 4.25,
+    "Min": 1.7,
+    "PerSecond": 1.4,
+    "Seconds": {
+      "Bombs": 1.28,
+      "Gororoba": 1,
+      "HeadJump": 1.25,
+      "Slingshot": 1.1,
+      "Thump": 2.3,
+      "TireRoll": 1.2,
+      "Tung": 0,
+      "Wave": 1.7
+    }
+  },
+  "SkipRetry": 0.3,
+  "SkippedBannerTime": 1.15,
+  "SpeedModes": [
+    "Tower",
+    "Abyss",
+    "TowerBoss",
+    "Arena",
+    "Dungeon",
+    "Training",
+    "Ranked"
+  ],
+  "SuddenDeath": {
+    "Bonus": 3,
+    "Every": 5,
+    "StartTurn": 30
+  },
+  "ThornsAreaShare": 0.33,
+  "TieEpsilon": 1e-6,
+  "TimeStopHits": {
+    "Delay": 0.5,
+    "Gap": 0.2
+  },
+  "TrueDamageColor": "#e61e8c",
+  "ViewTimeoutSlack": 15
+}

@@ -1,0 +1,194 @@
+{
+  "BarAboveHead": 1,
+  "BarLiftFullAt": 300,
+  "BarMaxHeight": 10.7,
+  "BattleHalfWidth": 0.75,
+  "BattleRoom": {
+    "TralaleroTralala": {
+      "Back": 1,
+      "Front": 0.8
+    }
+  },
+  "BattleVisualMax": 500,
+  "BattleVisualShare": 0.166667,
+  "EggBands": [
+    {
+      "Chance": 0.2673,
+      "From": 0,
+      "To": 25
+    },
+    {
+      "Chance": 0.1978,
+      "From": 25,
+      "To": 50
+    },
+    {
+      "Chance": 0.1464,
+      "From": 50,
+      "To": 75
+    },
+    {
+      "Chance": 0.1083,
+      "From": 75,
+      "To": 100
+    },
+    {
+      "Chance": 0.0802,
+      "From": 100,
+      "To": 125
+    },
+    {
+      "Chance": 0.0804,
+      "From": 125,
+      "To": 150
+    },
+    {
+      "Chance": 0.0595,
+      "From": 150,
+      "To": 175
+    },
+    {
+      "Chance": 0.0201,
+      "From": 175,
+      "To": 200
+    },
+    {
+      "Chance": 0.0144,
+      "From": 200,
+      "To": 225
+    },
+    {
+      "Chance": 0.0086,
+      "From": 225,
+      "To": 250
+    },
+    {
+      "Chance": 0.0052,
+      "From": 250,
+      "To": 275
+    },
+    {
+      "Chance": 0.0031,
+      "From": 275,
+      "To": 300
+    },
+    {
+      "Chance": 0.0017,
+      "From": 300,
+      "To": 325
+    },
+    {
+      "Chance": 0.0023,
+      "From": 325,
+      "To": 350
+    },
+    {
+      "Chance": 0.0023,
+      "From": 350,
+      "To": 375
+    },
+    {
+      "Chance": 0.0024,
+      "From": 375,
+      "To": 400
+    }
+  ],
+  "EggScaleSteps": [
+    {
+      "From": 0,
+      "Per": 0.01
+    },
+    {
+      "From": 150,
+      "Per": 0.014
+    },
+    {
+      "From": 200,
+      "Per": 0.02
+    },
+    {
+      "From": 300,
+      "Per": 0.03
+    },
+    {
+      "From": 350,
+      "Per": 0.05
+    }
+  ],
+  "FollowBack": {
+    "BodyHalfWidth": 3,
+    "BodyHeight": 6.5,
+    "Every": 100,
+    "Gap": 3,
+    "Studs": 1
+  },
+  "FollowSpread": [
+    {
+      "AtLeast": 150,
+      "Extra": 0.6
+    },
+    {
+      "AtLeast": 200,
+      "Extra": 0.8
+    },
+    {
+      "AtLeast": 250,
+      "Extra": 1.3
+    },
+    {
+      "AtLeast": 300,
+      "Extra": 1.7
+    },
+    {
+      "AtLeast": 350,
+      "Extra": 2.1
+    },
+    {
+      "AtLeast": 400,
+      "Extra": 2.3
+    }
+  ],
+  "FollowerScale": 0.75,
+  "Max": 400,
+  "Names": [
+    {
+      "Name": "Minúsculo",
+      "UpTo": 30
+    },
+    {
+      "Name": "Pequeno",
+      "UpTo": 60
+    },
+    {
+      "Name": "Médio",
+      "UpTo": 100
+    },
+    {
+      "Name": "Grande",
+      "UpTo": 150
+    },
+    {
+      "Name": "Muito grande",
+      "UpTo": 200
+    },
+    {
+      "Name": "Enorme",
+      "UpTo": 250
+    },
+    {
+      "Name": "Gigante",
+      "UpTo": 300
+    },
+    {
+      "Name": "Golias",
+      "UpTo": 350
+    },
+    {
+      "Name": "Titã",
+      "UpTo": 400
+    }
+  ],
+  "NpcMax": 100000,
+  "NpcName": "Colossal",
+  "StatBonusAtMax": 2
+}

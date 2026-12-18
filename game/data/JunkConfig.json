@@ -1,0 +1,285 @@
+{
+  "BeamHeight": 15,
+  "CarryArmAngle": 165,
+  "CarryCapacity": 4,
+  "Categories": {
+    "Common": {
+      "Coins": 45,
+      "Color": "#c8c8cd",
+      "Halo": false,
+      "MaleName": "Comum",
+      "Name": "Comum"
+    },
+    "Epic": {
+      "Beam": true,
+      "Coins": 400,
+      "Color": "#af55f0",
+      "MaleName": "Épico",
+      "Name": "Épica",
+      "Spins": true
+    },
+    "Legendary": {
+      "Announce": true,
+      "Beam": true,
+      "Coins": 3000,
+      "Color": "#ffaa1e",
+      "MaleName": "Lendário",
+      "Name": "Lendária",
+      "Spins": true
+    },
+    "Rare": {
+      "Beam": true,
+      "Coins": 200,
+      "Color": "#3c8cff",
+      "MaleName": "Raro",
+      "Name": "Rara"
+    },
+    "Uncommon": {
+      "Beam": true,
+      "Coins": 100,
+      "Color": "#50d25f",
+      "MaleName": "Incomum",
+      "Name": "Incomum"
+    }
+  },
+  "DeliverAbove": 12,
+  "DeliverBelow": 2,
+  "DropFastAfter": 3,
+  "DropFastLifetime": 1,
+  "DropFloorSearch": 500,
+  "DropPickupBlock": 0.75,
+  "DropRadius": 5.5,
+  "DroppedLifetime": 20,
+  "Halo": {
+    "Diameter": 6.8,
+    "LayerOpacity": 0.075,
+    "Layers": 8
+  },
+  "HitboxSize": {
+    "X": 1.5,
+    "Y": 2,
+    "Z": 1.5
+  },
+  "List": [
+    {
+      "Category": "Common",
+      "Icon": "⭕",
+      "Id": "JunkTire",
+      "Name": "Pneu Velho",
+      "SpawnWeight": 1,
+      "Weight": 1
+    },
+    {
+      "Category": "Common",
+      "Icon": "🥥",
+      "Id": "JunkCoconut",
+      "Name": "Coco Vazio",
+      "SpawnWeight": 1,
+      "Weight": 1
+    },
+    {
+      "Category": "Common",
+      "Icon": "🥫",
+      "Id": "JunkBeerCans",
+      "Name": "Latinhas Amassadas",
+      "SpawnWeight": 1,
+      "Weight": 1
+    },
+    {
+      "Category": "Common",
+      "Icon": "🦀",
+      "Id": "JunkCrab",
+      "Name": "Caranguejo de Bandeja",
+      "SpawnWeight": 1,
+      "Weight": 1
+    },
+    {
+      "Category": "Common",
+      "Icon": "🗑️",
+      "Id": "JunkGarbageBags",
+      "Name": "Sacos de Lixo",
+      "SpawnWeight": 1,
+      "Weight": 1
+    },
+    {
+      "Category": "Common",
+      "Icon": "🚧",
+      "Id": "JunkCone",
+      "Name": "Cone de Trânsito",
+      "SpawnWeight": 1,
+      "Weight": 1
+    },
+    {
+      "Category": "Common",
+      "Icon": "🌱",
+      "Id": "JunkPlantPot",
+      "Name": "Vaso de Planta",
+      "SpawnWeight": 1,
+      "StackHeight": 0.5,
+      "Weight": 1
+    },
+    {
+      "Category": "Uncommon",
+      "Icon": "📻",
+      "Id": "JunkRadio",
+      "Name": "Rádio Velho",
+      "SpawnWeight": 1,
+      "Weight": 2
+    },
+    {
+      "Category": "Uncommon",
+      "Icon": "🥤",
+      "Id": "JunkBlender",
+      "Name": "Liquidificador",
+      "SpawnWeight": 1,
+      "Weight": 2
+    },
+    {
+      "Category": "Uncommon",
+      "Icon": "🚸",
+      "Id": "JunkPedestrianSign",
+      "Name": "Placa de Pedestre",
+      "SpawnWeight": 1,
+      "Weight": 2
+    },
+    {
+      "Category": "Epic",
+      "Icon": "🧾",
+      "Id": "JunkRegister",
+      "Name": "Caixa Registradora",
+      "SpawnWeight": 1,
+      "Weight": 2
+    },
+    {
+      "Category": "Rare",
+      "Icon": "🍱",
+      "Id": "JunkLunchTray",
+      "Name": "Bandeja de Lanche",
+      "SpawnWeight": 1,
+      "Weight": 3
+    },
+    {
+      "Category": "Rare",
+      "Icon": "💻",
+      "Id": "JunkLaptop",
+      "Name": "Notebook Rachado",
+      "SpawnWeight": 1,
+      "Weight": 3
+    },
+    {
+      "Category": "Epic",
+      "Icon": "🍳",
+      "Id": "JunkStove",
+      "Name": "Fogão Velho",
+      "SpawnWeight": 1,
+      "Weight": 4
+    },
+    {
+      "Category": "Rare",
+      "Icon": "🛋️",
+      "Id": "JunkArmchair",
+      "Name": "Poltrona Rasgada",
+      "SpawnWeight": 1,
+      "Weight": 4
+    },
+    {
+      "Category": "Epic",
+      "Icon": "📺",
+      "Id": "JunkTelevision",
+      "Name": "TV Antiga",
+      "SpawnWeight": 1,
+      "Weight": 4
+    },
+    {
+      "Category": "Epic",
+      "Icon": "🧊",
+      "Id": "JunkFridge",
+      "Name": "Geladeira Enferrujada",
+      "SpawnWeight": 1,
+      "Weight": 5
+    },
+    {
+      "Category": "Legendary",
+      "Icon": "🧳",
+      "Id": "JunkSuitcase",
+      "Name": "Mala Perdida",
+      "SpawnWeight": 1,
+      "Weight": 5
+    },
+    {
+      "Article": "Um",
+      "Category": "Legendary",
+      "Diamonds": 45,
+      "Float": {
+        "Bob": 0.3,
+        "Height": 1.2,
+        "Period": 2.4
+      },
+      "Icon": "💎",
+      "Id": "JunkDiamondBag",
+      "Name": "Saco de Diamantes",
+      "SpawnWeight": 1,
+      "Weight": 5
+    },
+    {
+      "Category": "Rare",
+      "Icon": "🪑",
+      "Id": "JunkLuxuryChair",
+      "Name": "Cadeira de Luxo",
+      "SpawnWeight": 1,
+      "StackHeight": 0.5,
+      "Weight": 5
+    }
+  ],
+  "MaxSlow": 0.6,
+  "MaxStackShown": 10,
+  "RarityChance": {
+    "Common": 57,
+    "Epic": 6,
+    "Legendary": 2.5,
+    "Rare": 12,
+    "Uncommon": 22.5
+  },
+  "RarityOrder": [
+    "Common",
+    "Uncommon",
+    "Rare",
+    "Epic",
+    "Legendary"
+  ],
+  "SkillCoinsFactor": {
+    "Common": 1,
+    "Epic": 5,
+    "Legendary": 13.3,
+    "Rare": 2.5,
+    "Uncommon": 1.5
+  },
+  "SlowFirst": 0.08,
+  "SlowFirstCount": 3,
+  "SlowPerJunk": 0.05,
+  "Spawn": {
+    "Apothem": 39,
+    "BlinkSeconds": 10,
+    "Count": [
+      8,
+      12
+    ],
+    "DropHeight": 25,
+    "EmptySpeed": 2,
+    "Interval": [
+      11.25,
+      18.75
+    ],
+    "Lifetime": 210,
+    "LowCount": 2,
+    "LowCut": 0.5,
+    "MaxOnFloor": 25,
+    "MinSpacing": 4,
+    "PostEventCount": 7,
+    "SpacingTries": 8,
+    "StartCount": 6
+  },
+  "StackScale": 0.55,
+  "TeamHideAbove": 60,
+  "WarningCooldown": 3
+}

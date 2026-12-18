@@ -1,0 +1,54 @@
+{
+  "ByRarity": [
+    "Rainbow",
+    "Golden"
+  ],
+  "EggChance": {
+    "Golden": 0.02,
+    "Rainbow": 0.003
+  },
+  "Mutations": {
+    "Golden": {
+      "Color": "#ffcd32",
+      "DiamondBonus": 2,
+      "EggLook": {
+        "BeamColor": "#ffd232",
+        "Color": "#ffc41e",
+        "Emoji": "✨",
+        "Material": "Enum.Material.Metal",
+        "Reflectance": 0.3,
+        "Scale": 1.03,
+        "Tint": "#ffe16e",
+        "Transparency": 0.5
+      },
+      "GoldBonus": 2,
+      "HatchText": "DOURADO!",
+      "Icon": "Golden",
+      "Name": "Dourado",
+      "Order": 1,
+      "StatBonus": 0.25
+    },
+    "Rainbow": {
+      "Color": "#ff78dc",
+      "DiamondBonus": 5,
+      "EggLook": {
+        "BeamColor": "#ff78dc",
+        "Color": "#ffa0dc",
+        "Emoji": "🌈",
+        "Material": "Enum.Material.SmoothPlastic",
+        "Reflectance": 0,
+        "Scale": 1.03,
+        "Speed": 0.42,
+        "Tint": "#ffffff",
+        "Transparency": 0.55
+      },
+      "GoldBonus": 5,
+      "HatchText": "ARCO-ÍRIS!",
+      "Icon": "Rainbow",
+      "Name": "Arco-íris",
+      "Order": 2,
+      "Rainbow": true,
+      "StatBonus": 0.5
+    }
+  }
+}

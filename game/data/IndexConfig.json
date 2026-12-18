@@ -1,0 +1,11 @@
+{
+  "Rewards": {
+    "Common": 600,
+    "Epic": 2000,
+    "Legendary": 2500,
+    "Mythic": 3000,
+    "Rare": 1500,
+    "Secret": 6000,
+    "Uncommon": 1000
+  }
+}

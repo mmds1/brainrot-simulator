@@ -1,0 +1,18 @@
+{
+  "EndReward": {
+    "Coins": 250,
+    "Diamonds": 15
+  },
+  "EndScreenSeconds": 8,
+  "Pvp": {
+    "Count": 3,
+    "Level": 5
+  },
+  "SkillLesson": {
+    "Skill": "Coins"
+  },
+  "Tower": {
+    "Brainrots": 3,
+    "SeenRadius": 50
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "HiddenGroup": "KnockHidden",
+  "HitSound": {
+    "MaxDistance": 204,
+    "MinDistance": 25.5,
+    "Volume": 1.36
+  },
+  "PuppetGroup": "KnockPuppet",
+  "StandBlend": 0.18,
+  "StandUpLift": 2,
+  "SwingSound": {
+    "MaxDistance": 204,
+    "MinDistance": 25.5,
+    "Volume": 2.03
+  }
+}

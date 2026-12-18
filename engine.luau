@@ -85,6 +85,11 @@ function ArenaEngine.run(teams: { TeamInput }, options: { Seed: number? }): { [s
 	-- Depois da última pancada do padrão (Tung): quanto o próximo turno espera para a animação dela terminar
 	-- (ComboTiming.settle até ComboLinger + ComboSettle; 25/11/2026)
 	local comboWait = 0
+	-- Habilidade com animação longa nesta ação (CombatConfig.SkillPace; 18/12/2026, pedido do usuário): skillPace = o
+	-- ritmo dela (no lugar do turnRate), skillEnd = quando a animação acaba (o próximo golpe espera)
+	local skillPace: number? = nil
+	local skillEnd = 0
+	local actor: any = nil -- quem age agora
 	local stopEvent: { [string]: any }? = nil
 	local stopCursor, stopStrikes, totalStop = 0, 0, 0
 	local lastAt = 0
@@ -282,8 +287,27 @@ function ArenaEngine.run(teams: { TeamInput }, options: { Seed: number? }): { [s
 			event.StopAt = round2(stopCursor)
 			return true
 		end
+		-- Habilidade com animação longa (CombatConfig.SkillPace): anda no ritmo dela e o próximo golpe espera ela acabar.
+		-- Pace vai para a tela tocar a animação nesse ritmo
+		local striker = byKey[event.U]
+		-- Só de quem age agora (revide de outro no meio da ação não conta)
+		if STRIKES[kind] and striker and striker == actor and CombatConfig.isPacedSkill(event.Fx) then
+			-- Esquivou (evento sem Rate): a velocidade de agora de quem bateu
+			local rate = tonumber(event.Rate) or 1 / CombatConfig.attackInterval(core.speedOf(striker))
+			event.Rate = event.Rate or rate
+			local pace = CombatConfig.skillPace(rate)
+			event.Pace = round2(pace)
+			if not skillPace then
+				skillPace = pace
+				turnRate = pace
+				-- Fim: a hora do 1º golpe dela + a animação inteira (a sobra = o começo do próximo golpe)
+				skillEnd = clock + cursor + (CombatConfig.skillSeconds(event.Fx, rate) or 0)
+			end
+		end
 		if counted then
-			turnRate = math.max(turnRate, tonumber(event.Rate) or 1)
+			if not skillPace then
+				turnRate = math.max(turnRate, tonumber(event.Rate) or 1)
+			end
 			if kind == "Blow" then
 				-- Pancadas seguidas do padrão (Tung): no ritmo das animações de golpe do modelo
 				local unit = byKey[event.U]
@@ -605,7 +629,8 @@ function ArenaEngine.run(teams: { TeamInput }, options: { Seed: number? }): { [s
 		end
 		core.takeTurn(state, unit)
 		if unit.Alive then
-			unit.Next = math.max(unit.Next, clock + cursor + math.max(config.RecoverTime, comboWait) / turnRate)
+			unit.Next =
+				math.max(unit.Next, clock + cursor + math.max(config.RecoverTime, comboWait) / turnRate, skillEnd)
 		end
 	end
 
@@ -696,6 +721,7 @@ function ArenaEngine.run(teams: { TeamInput }, options: { Seed: number? }): { [s
 			})
 		end
 		clock, cursor, strikes, comboBase, turnRate, comboWait = math.max(clock, time), 0, 0, 0, 1, 0
+		skillPace, skillEnd, actor = nil, 0, if thinking then nil else chosen
 		if thinking then
 			think(chosen)
 		else
@@ -2395,10 +2421,11 @@ local function strike(
 		end
 	end
 	-- Assassino das sombras (OpeningDodge, carta do Portal da Masmorra; 10/12/2026, pedido do usuário): esquiva de tudo
-	-- até acabar o Turns-ésimo turno dele. Contra-ataque e revide também (10/12/2026, pedido do usuário: o revide do
-	-- Cappuccino matava o Lirilì com a carta)
+	-- até acabar o Turns-ésimo turno GLOBAL (de qualquer um; 17/12/2026, pedido do usuário: era turno dele e brainrot
+	-- lento, como a Vaca Saturno, esquivava de tudo por muito tempo). Contra-ataque e revide também (10/12/2026, pedido
+	-- do usuário: o revide do Cappuccino matava o Lirilì com a carta)
 	local opening = if not noDodge then effects(target, "OpeningDodge")[1] else nil
-	if opening and ((target :: any).OwnTurns or 0) <= ((opening :: any).Turns or 0) then
+	if opening and state.turns <= ((opening :: any).Turns or 0) then
 		emit(state, {
 			T = kind,
 			U = attacker.Key,
@@ -2849,7 +2876,7 @@ local function extraFires(state: State, _unit: Unit, effect: Effect): boolean
 end
 
 -- Golpe em área com queda (Falloff; Tralalero, 26/11/2026, pedido do usuário): o alvo de sempre primeiro com o
--- Multiplier inteiro e cada alvo a mais leva Falloff a menos que o anterior (1.75x → 1.05x → 0.63x com 0.4). Na Arena,
+-- Multiplier inteiro e cada alvo a mais leva Falloff a menos que o anterior (1.75x → 0.875x → 0.4375x com 0.5). Na Arena,
 -- os outros pela distância de quem surfa (o mais perto primeiro)
 local function falloffOrder(unit: Unit, primary: Unit, list: { Unit }): { Unit }
 	local rest = {}
@@ -3715,7 +3742,6 @@ local function playTurn(state: State, unit: Unit)
 		tickGlobalDebuffs(state)
 	end
 	local own = unit :: any
-	own.OwnTurns = (own.OwnTurns or 0) + 1 -- turnos dele (Assassino das sombras: OpeningDodge)
 	-- Fúria berserk: o turno roubado = os golpes seguidos (nem atordoamento segura) e depois cai. Se o outro time
 	-- acabou nesse meio tempo, ele venceu e fica de pé com 1 de Vida; se curou, fica de pé com o que curou
 	if own.LastStandHits then
@@ -5443,6 +5469,23 @@ function BrawlSkills.withClock(clock: () -> number, delay: (number, () -> ()) ->
 	end
 end
 
+-- Aviso de habilidade (ctx.emit) que também marca a animação longa dela: o próximo golpe espera ela acabar
+-- (skillCooldown; 18/12/2026, pedido do usuário: o Tralalero mordia enquanto surfava)
+local function emit(ctx: any, unit: any, name: string, fx: string?, ...: any)
+	local seconds = CombatConfig.skillSeconds(fx, 1 / BrawlSkills.attackInterval(unit, Time.clock()))
+	if seconds and seconds > 0 then
+		unit.SkillLock = math.max(unit.SkillLock or 0, seconds)
+	end
+	ctx.emit(unit, name, fx, ...)
+end
+
+-- Espera do próximo golpe com a animação longa marcada neste turno (emit)
+local function skillCooldown(unit: any, cooldown: number): number
+	local lock = unit.SkillLock
+	unit.SkillLock = nil
+	return if lock then math.max(cooldown, lock) else cooldown
+end
+
 -- Za Warudo sai neste ataque? Com First (Lirilì; 13/11/2026, pedido do usuário): no 1º ataque e depois a cada Every
 -- (1º, 5º, 9º... com Every 4); sem First: no Every-ésimo (4º, 8º...). Os golpes da própria habilidade não contam
 local function timeStopFires(effect: any, attacks: number): boolean
@@ -5621,7 +5664,7 @@ local function countHit(ctx: any, unit: any, dealt: boolean)
 		local count = if effect.Dealt then (if dealt then unit.DealtCount else 0) else unit.HitCount
 		if (effect.Every or 0) > 0 and count > 0 and count % effect.Every == 0 and not unit.Ko then
 			heal(ctx, unit, (effect.Percent or 0) * unit.MaxHp)
-			ctx.emit(unit, effect.Name or unit.PassiveName, if effect.Name then "ArtifactHeal" else "Heal")
+			emit(ctx, unit, effect.Name or unit.PassiveName, if effect.Name then "ArtifactHeal" else "Heal")
 		end
 	end
 end
@@ -5691,7 +5734,7 @@ local function damage(ctx: any, source: any?, target: any, amount: number, indir
 			target.Vulnerable = 0
 			target.Fury += revive.Fury or 0
 			ctx.onRevive(target)
-			ctx.emit(target, target.PassiveName)
+			emit(ctx, target, target.PassiveName)
 		else
 			target.Hp = 0
 			target.Ko = true
@@ -5717,7 +5760,7 @@ local function damage(ctx: any, source: any?, target: any, amount: number, indir
 		-- Na briga a Vida fica guardada entre as entradas: marca que a Vida voltou a passar (cura) fica pronta de novo
 		if PassivePower.crossThresholds(effect, target.RushCrossed, target.Hp / target.MaxHp, true) then
 			target.Cooldown = 0
-			ctx.emit(target, target.PassiveName, target.PassiveFx)
+			emit(ctx, target, target.PassiveName, target.PassiveFx)
 		end
 	end
 end
@@ -5730,7 +5773,7 @@ local function tryStun(ctx: any, source: any, target: any, turns: number, now: n
 	local seconds = turns * SKILLS.TurnSeconds
 	target.StunUntil = now + seconds
 	target.StunImmuneUntil = now + seconds + SKILLS.StunImmuneSeconds
-	ctx.emit(source, source.PassiveName)
+	emit(ctx, source, source.PassiveName)
 end
 
 local function addDebuff(ctx: any, source: any, target: any, effect: any, now: number): boolean
@@ -5743,7 +5786,7 @@ local function addDebuff(ctx: any, source: any, target: any, effect: any, now: n
 		return false
 	end
 	target.Debuffs[key] = { Stat = effect.Stat or "Atk", Percent = effect.Percent or 0, Until = untilTime }
-	ctx.emit(source, source.PassiveName)
+	emit(ctx, source, source.PassiveName)
 	return true
 end
 
@@ -5761,7 +5804,7 @@ local function onHit(ctx: any, attacker: any, target: any, stunTurns: number?, n
 			target.BurnUntil = now + (effect.Turns or 1) * SKILLS.TurnSeconds
 			target.BurnPercent = effect.Percent or 0
 			target.BurnSource = attacker
-			ctx.emit(attacker, attacker.PassiveName)
+			emit(ctx, attacker, attacker.PassiveName)
 		end
 	end
 	for _, effect in effects(attacker, "Debuff") do
@@ -5792,15 +5835,26 @@ function BrawlSkills.animRate(unit: any, now: number): number
 	return math.max(1, 1 / BrawlSkills.attackInterval(unit, now))
 end
 
+-- Velocidade da animação de um efeito: habilidade com animação longa (onda, NUKE, pneu...) no ritmo do
+-- CombatConfig.SkillPace (18/12/2026, pedido do usuário); o resto pelo animRate
+function BrawlSkills.paceFor(unit: any, fx: string?, now: number): number
+	if CombatConfig.isPacedSkill(fx) then
+		return CombatConfig.skillPace(1 / BrawlSkills.attackInterval(unit, now))
+	end
+	return BrawlSkills.animRate(unit, now)
+end
+
 -- Segundos depois do começo do golpe em que a pancada `hit` acerta. Pulo na Cabeça (Fx "HeadJump", Chimpanzini): cada
 -- pulo cai a Seconds/Hops do anterior, e o dano sai quando ele TOCA o alvo, inclusive no 1º (13/11/2026: o 1º saía
 -- quando o pulo começava); os outros, no ritmo das animações (ComboTiming)
 local function hitDelay(unit: any, step: any?, hit: number): number
+	-- Habilidade com animação longa: no ritmo dela (BrawlSkills.paceFor; 18/12/2026)
+	local pace = BrawlSkills.paceFor(unit, step and step.Fx, Time.clock())
 	if step and step.Fx == "HeadJump" then
 		local jump = BattleFxConfig.HeadJump
-		return hit * jump.Seconds / jump.Hops
+		return hit * jump.Seconds / jump.Hops / pace
 	end
-	return ComboTiming.offset(unit.Species or "", hit) / BrawlSkills.animRate(unit, Time.clock())
+	return ComboTiming.offset(unit.Species or "", hit) / pace
 end
 
 -- Casca de Coco: conta um golpe dado ou levado (definida perto do attack)
@@ -5851,13 +5905,13 @@ local function strike(ctx: any, attacker: any, target: any, now: number, options
 		-- Esquiva garantida do 1º golpe (Golpe Ninja): um crítico dele deixa pronta de novo (até Recharges vezes)
 		if effects(target, "FirstDodge")[1] and not target.FirstDodgeSpent then
 			target.FirstDodgeSpent = true
-			ctx.emit(target, target.PassiveName, "Dodge")
+			emit(ctx, target, target.PassiveName, "Dodge")
 			riposte(ctx, target, attacker, now)
 			return
 		end
 		for _, dodge in effects(target, "Dodge") do
 			if roll(ctx, dodge.Chance) then
-				ctx.emit(target, target.PassiveName, "Dodge")
+				emit(ctx, target, target.PassiveName, "Dodge")
 				if dodge.NextAttackBonus then
 					target.PendingBonus = dodge.NextAttackBonus
 				end
@@ -5901,7 +5955,7 @@ local function strike(ctx: any, attacker: any, target: any, now: number, options
 		end
 	end
 	if critByPassive then
-		ctx.emit(attacker, attacker.PassiveName)
+		emit(ctx, attacker, attacker.PassiveName)
 	end
 	if crit > 1 then
 		for _, effect in effects(attacker, "FirstDodge") do
@@ -5951,7 +6005,7 @@ local function strike(ctx: any, attacker: any, target: any, now: number, options
 	if crit > 1 and not target.Ko then
 		local lost = hpBefore - target.Hp
 		if lost >= 1 then
-			ctx.emit(target, "", "Crit", math.floor(lost + 0.5))
+			emit(ctx, target, "", "Crit", math.floor(lost + 0.5))
 		end
 	end
 	-- Jakalopita (artefato, MaxHpHit; 13/11/2026): mais Percent da Vida máxima do alvo, à parte; a tela mostra o número
@@ -5964,7 +6018,7 @@ local function strike(ctx: any, attacker: any, target: any, now: number, options
 		if share > 0 then
 			local extra = math.max(1, share * target.MaxHp)
 			damage(ctx, attacker, target, extra)
-			ctx.emit(target, "", "MaxHpHit", math.floor(extra + 0.5))
+			emit(ctx, target, "", "MaxHpHit", math.floor(extra + 0.5))
 		end
 	end
 	-- Julgamento de Eyros (artefato, FirstStrike; 14/11/2026): durante o 1º "turno" deste brainrot na briga (um
@@ -5981,7 +6035,7 @@ local function strike(ctx: any, attacker: any, target: any, now: number, options
 			local efficacy = if full then 1 else ArtifactConfig.FirstStrikeAreaShare
 			local extra = math.max(1, share * efficacy * role.Damage)
 			damage(ctx, attacker, target, extra)
-			ctx.emit(target, "", "FirstStrike", math.floor(extra + 0.5))
+			emit(ctx, target, "", "FirstStrike", math.floor(extra + 0.5))
 		end
 	end
 
@@ -6014,9 +6068,9 @@ local function strike(ctx: any, attacker: any, target: any, now: number, options
 				-- Espinhos passam pela redução de dano de quem bateu (19/11/2026, pedido do usuário; teto de 90%)
 				thorns = math.max(1, thorns * steadyKept(attacker))
 				damage(ctx, target, attacker, thorns, true)
-				ctx.emit(target, target.PassiveName, "ThornBurst")
+				emit(ctx, target, target.PassiveName, "ThornBurst")
 				-- O número laranja em quem bateu (15/11/2026, como o "MaxHpHit": no ALVO dos espinhos, com o valor)
-				ctx.emit(attacker, "", "Thorns", math.floor(thorns + 0.5))
+				emit(ctx, attacker, "", "Thorns", math.floor(thorns + 0.5))
 			end
 		end
 	end
@@ -6029,7 +6083,7 @@ local function strike(ctx: any, attacker: any, target: any, now: number, options
 	-- Guarda do 1º golpe: de pé, revida (Multiplier × um golpe normal dele) e atordoa quem bateu por StunTurns turnos
 	if guardHit and not target.Ko and not attacker.Ko then
 		for _, effect in effects(target, "FirstHitGuard") do
-			ctx.emit(target, target.PassiveName, "Counter") -- nome e som do revide (04/12/2026; BrawlController)
+			emit(ctx, target, target.PassiveName, "Counter") -- nome e som do revide (04/12/2026; BrawlController)
 			strike(ctx, target, attacker, now, { Multiplier = effect.Multiplier or 1, NoReaction = true })
 			if (effect.StunTurns or 0) > 0 and not attacker.Ko then
 				tryStun(ctx, target, attacker, effect.StunTurns, now)
@@ -6042,7 +6096,7 @@ local function strike(ctx: any, attacker: any, target: any, now: number, options
 			for _, effect in effects(target, "Shield") do
 				if (effect.BreakHpDamage or 0) > 0 then
 					damage(ctx, target, attacker, (effect.BreakHpDamage or 0) * target.MaxHp, true)
-					ctx.emit(target, target.PassiveName)
+					emit(ctx, target, target.PassiveName)
 				end
 			end
 		end
@@ -6078,7 +6132,7 @@ riposte = function(ctx: any, dodger: any, attacker: any, now: number)
 		strike(ctx, dodger, attacker, now, { Multiplier = effect.Multiplier or 1, NoReaction = true })
 		-- Soco de sangue em quem levou o revide (24/11/2026, efeito do usuário; BattleFxConfig.BloodPunch, Client/UI/BloodPunch)
 		if attacker.Hp < hpBefore and (BattleFxConfig :: any).BloodPunch.Species[dodger.Species or ""] then
-			ctx.emit(attacker, "", "BloodPunch")
+			emit(ctx, attacker, "", "BloodPunch")
 		end
 		-- 17/11/2026 (igual ao BattleEngine): o parry paralisa quem levou o revide
 		if (effect.StunTurns or 0) > 0 and not attacker.Ko then
@@ -6102,7 +6156,7 @@ local function everyExtra(ctx: any, unit: any, target: any?, now: number, deal: 
 	for _, effect in effects(unit, "ExtraAttack") do
 		if effect.Every and (unit.Attacks - 1) % effect.Every == 0 then
 			fired = true
-			ctx.emit(unit, unit.PassiveName, effect.Fx)
+			emit(ctx, unit, unit.PassiveName, effect.Fx)
 			if deal then
 				deal(effect.Multiplier or 1)
 			elseif effect.AllTargets then
@@ -6124,7 +6178,7 @@ local function stackFury(ctx: any, unit: any)
 		local before = unit.Fury
 		unit.Fury = math.min(effect.Max or 0, unit.Fury + (effect.PerTurn or 0))
 		if unit.Fury > before then
-			ctx.emit(unit, unit.PassiveName)
+			emit(ctx, unit, unit.PassiveName)
 		end
 	end
 end
@@ -6135,7 +6189,7 @@ local function zaWarudo(ctx: any, unit: any, target: any?, deal: ((number) -> ()
 	for _, effect in effects(unit, "TimeStop") do
 		if timeStopFires(effect, unit.Attacks) and (deal or (target and not target.Ko)) then
 			fired = true
-			ctx.emit(unit, unit.PassiveName, "TimeStop")
+			emit(ctx, unit, unit.PassiveName, "TimeStop")
 			-- AllTargets (Lirilì; 13/11/2026): na briga, todo brainrot inimigo de pé no Coliseu
 			local victims = if deal
 				then {}
@@ -6182,7 +6236,7 @@ local function extraAttacks(ctx: any, unit: any, target: any, replace: boolean, 
 			count += 1
 			fired = true
 			if effect.AllTargets then
-				ctx.emit(unit, unit.PassiveName, effect.Fx)
+				emit(ctx, unit, unit.PassiveName, effect.Fx)
 				local wave = {}
 				local foes = ctx.enemiesNear(unit, SKILLS.AreaRadius)
 				-- Falloff (Tralalero, 26/11/2026, igual ao BattleEngine): o alvo de sempre com o Multiplier inteiro, os outros
@@ -6204,7 +6258,7 @@ local function extraAttacks(ctx: any, unit: any, target: any, replace: boolean, 
 					strike(ctx, unit, foe, now, { Multiplier = multiplier, Wave = wave })
 				end
 			else
-				ctx.emit(unit, unit.PassiveName, effect.Fx)
+				emit(ctx, unit, unit.PassiveName, effect.Fx)
 				strike(ctx, unit, target, now, { Multiplier = effect.Multiplier or 1 })
 			end
 		end
@@ -6246,7 +6300,7 @@ local function shellBlocks(ctx: any, unit: any, _now: number): boolean
 			table.remove(list, index)
 		end
 	end
-	ctx.emit(unit, "", "CocoShellOut")
+	emit(ctx, unit, "", "CocoShellOut")
 	return false
 end
 
@@ -6292,7 +6346,7 @@ shellCount = function(ctx: any, unit: any, now: number, attacker: any?, action: 
 	unit.Shield = (unit.Shield or 0) + (effect.Shield or 0) * unit.MaxHp
 	-- LastBy/LastAt = a ação que o fez entrar: as pancadas que faltam dela não contam (como o motor)
 	unit.Shell = { Hits = 0, LastBy = attacker, LastAt = action or now, Added = added }
-	ctx.emit(unit, unit.PassiveName, "CocoShellIn") -- "CocoShell" sozinho é o efeito genérico da passiva (PassiveFx)
+	emit(ctx, unit, unit.PassiveName, "CocoShellIn") -- "CocoShell" sozinho é o efeito genérico da passiva (PassiveFx)
 end
 
 local function attackTurn(ctx: any, unit: any, target: any, now: number)
@@ -6304,7 +6358,7 @@ local function attackTurn(ctx: any, unit: any, target: any, now: number)
 					ally.Shield += (effect.Percent or 0) * (if effect.OwnMaxHp then ally.MaxHp else unit.MaxHp)
 				end
 			end
-			ctx.emit(unit, unit.PassiveName, "Shield")
+			emit(ctx, unit, unit.PassiveName, "Shield")
 		end
 	end
 	for _, effect in effects(unit, "TeamHeal") do
@@ -6321,7 +6375,7 @@ local function attackTurn(ctx: any, unit: any, target: any, now: number)
 			end
 			if worst then
 				heal(ctx, worst, (effect.Percent or 0) * unit.MaxHp)
-				ctx.emit(unit, unit.PassiveName, "Heal")
+				emit(ctx, unit, unit.PassiveName, "Heal")
 			end
 		end
 	end
@@ -6338,7 +6392,7 @@ local function attackTurn(ctx: any, unit: any, target: any, now: number)
 		if unit.InitiativeHits > 0 then
 			unit.InitiativeHits -= 1
 		end
-		unit.Cooldown = interval + hitDelay(unit, nil, 1)
+		unit.Cooldown = skillCooldown(unit, interval + hitDelay(unit, nil, 1))
 		unit.Hitting = true
 		return
 	end
@@ -6351,7 +6405,7 @@ local function attackTurn(ctx: any, unit: any, target: any, now: number)
 	local charge = unit.Charged or 1
 	unit.Charged = nil
 	if charge > 1 and not special then
-		ctx.emit(unit, unit.PassiveName)
+		emit(ctx, unit, unit.PassiveName)
 	end
 	local hits = if step and step.Hits then step.Hits else 1
 	local baseMultiplier = (1 + bonus) * charge * ownHpMultiplier(unit, step)
@@ -6364,7 +6418,8 @@ local function attackTurn(ctx: any, unit: any, target: any, now: number)
 		end
 	end
 	if special then
-		ctx.emit(
+		emit(
+			ctx,
 			unit,
 			unit.PassiveName,
 			step and step.Fx,
@@ -6425,7 +6480,7 @@ local function attackTurn(ctx: any, unit: any, target: any, now: number)
 	if unit.InitiativeHits > 0 then
 		unit.InitiativeHits -= 1
 	end
-	unit.Cooldown = interval + hitDelay(unit, step, hits)
+	unit.Cooldown = skillCooldown(unit, interval + hitDelay(unit, step, hits))
 	unit.Hitting = true
 end
 
@@ -6476,7 +6531,7 @@ function BrawlSkills.bagAttack(
 			do
 				count += 1
 				fired = true
-				ctx.emit(unit, unit.PassiveName, effect.Fx)
+				emit(ctx, unit, unit.PassiveName, effect.Fx)
 				deal(effect.Multiplier or 1)
 			end
 		end
@@ -6487,7 +6542,8 @@ function BrawlSkills.bagAttack(
 	-- Turno de habilidade (15/11/2026): Za Warudo e onda de Every no lugar do golpe
 	if zaWarudo(ctx, unit, nil, deal) or everyExtra(ctx, unit, nil, now, deal) or extras(true) then
 		stackFury(ctx, unit)
-		unit.Cooldown = BrawlSkills.attackInterval(unit, now) + hitDelay(unit, nil, 1)
+		local interval = BrawlSkills.attackInterval(unit, now)
+		unit.Cooldown = skillCooldown(unit, interval + hitDelay(unit, nil, 1))
 		unit.Hitting = true
 		return
 	end
@@ -6505,7 +6561,7 @@ function BrawlSkills.bagAttack(
 	if critChance >= 1 or roll(ctx, critChance) then
 		crit = critMultiplier + CombatConfig.critOverflow(critChance)
 		if critNamed then
-			ctx.emit(unit, unit.PassiveName)
+			emit(ctx, unit, unit.PassiveName)
 		end
 	end
 	local base = (1 + unit.PendingBonus) * (unit.Charged or 1) * (1 + unit.Fury) * debuffFactor(unit, "Atk", now)
@@ -6519,7 +6575,7 @@ function BrawlSkills.bagAttack(
 			base *= step.Multiplier or 1
 		end
 		if next(step) ~= nil then
-			ctx.emit(unit, unit.PassiveName, step.Fx, if step.Fx then 1 else nil, ctx.bagGround())
+			emit(ctx, unit, unit.PassiveName, step.Fx, if step.Fx then 1 else nil, ctx.bagGround())
 		end
 		if step.HealPercent then
 			heal(ctx, unit, step.HealPercent * unit.MaxHp)
@@ -6540,14 +6596,14 @@ function BrawlSkills.bagAttack(
 		local final = if step and step.FinalMultiplier and hit == hits then step.FinalMultiplier else 1
 		Time.delay(hitDelay(unit, step, hit), function()
 			if not unit.Ko then
-				ctx.emit(unit, unit.PassiveName, step and step.Fx, hit, ctx.bagGround())
+				emit(ctx, unit, unit.PassiveName, step and step.Fx, hit, ctx.bagGround())
 				deal(base * final)
 			end
 		end)
 	end
 	extras(false)
 	stackFury(ctx, unit)
-	unit.Cooldown = BrawlSkills.attackInterval(unit, now) + hitDelay(unit, step, hits)
+	unit.Cooldown = skillCooldown(unit, BrawlSkills.attackInterval(unit, now) + hitDelay(unit, step, hits))
 	unit.Hitting = true
 end
 
@@ -6564,7 +6620,7 @@ function BrawlSkills.runQueue(ctx: any, unit: any, now: number): boolean
 	if now >= queued.At then
 		table.remove(unit.Queue, 1)
 		if queued.Fx then
-			ctx.emit(unit, unit.PassiveName, queued.Fx, queued.Hit, queued.Target.Position)
+			emit(ctx, unit, unit.PassiveName, queued.Fx, queued.Hit, queued.Target.Position)
 		end
 		strike(ctx, unit, queued.Target, now, { Multiplier = queued.Multiplier, Push = true, Action = queued.Action })
 		unit.Hitting = true
@@ -6588,13 +6644,13 @@ local function startSkills(ctx: any, unit: any, allies: { any })
 	unit.FirstStrikeAt = nil
 	for _, effect in effects(unit, "Shield") do
 		unit.Shield = math.max(unit.Shield, (effect.Percent or 0) * unit.MaxHp)
-		ctx.emit(unit, unit.PassiveName)
+		emit(ctx, unit, unit.PassiveName)
 	end
 	local initiative = effects(unit, "Initiative")[1]
 	if initiative then
 		unit.InitiativeHits = initiative.Turns or 1
 		unit.Cooldown = 0
-		ctx.emit(unit, unit.PassiveName)
+		emit(ctx, unit, unit.PassiveName)
 	end
 	for _, effect in effects(unit, "TeamShield") do
 		for _, ally in allies do
@@ -6603,18 +6659,18 @@ local function startSkills(ctx: any, unit: any, allies: { any })
 				ally.Shield = math.max(ally.Shield, amount)
 			end
 		end
-		ctx.emit(unit, unit.PassiveName, "Shield")
+		emit(ctx, unit, unit.PassiveName, "Shield")
 	end
 	-- Golpe de abertura (NUKE do Bombardiro): só com alvo de evento (Patapim, piñata); sem evento não tem em quem
 	-- (13/11/2026: soltava a NUKE no chão sozinho com o Coliseu vazio)
 	if ctx.bagGround() then
 		for _, effect in effects(unit, "OpeningStrike") do
-			ctx.emit(unit, unit.PassiveName, effect.Fx, nil, ctx.bagGround())
+			emit(ctx, unit, unit.PassiveName, effect.Fx, nil, ctx.bagGround())
 			ctx.hitBag(unit, effect.Multiplier or 1)
 		end
 		-- Napalm do Bombombini (15/11/2026): na briga o único alvo é o de evento
 		for _, effect in effects(unit, "OpeningSnipe") do
-			ctx.emit(unit, unit.PassiveName, effect.Fx, nil, ctx.bagGround())
+			emit(ctx, unit, unit.PassiveName, effect.Fx, nil, ctx.bagGround())
 			ctx.hitBag(unit, effect.Multiplier or 1)
 		end
 	end
@@ -6677,7 +6733,7 @@ function BrawlSkills.tick(ctx: any, unit: any, dt: number, now: number)
 				for _, effect in allyHealing do
 					heal(ctx, worst, (effect.Percent or 0) * unit.MaxHp)
 				end
-				ctx.emit(unit, unit.PassiveName, "Heal")
+				emit(ctx, unit, unit.PassiveName, "Heal")
 			end
 		end
 	end
@@ -9584,7 +9640,6 @@ local BattleFxConfig = {
 		PressTime = 0.09, -- empurra o alvo para dentro do chão
 		Stay = 1.75,
 		Home = 2.15,
-		ArenaRate = 1.4, -- na Arena e na briga tudo mais rápido (os ataques lá saem a cada ~1 s)
 		JumpHeight = 9.5,
 		MinDrop = 4, -- alvo alto: o pulo passa pelo menos isto por cima dele
 		Hang = 0.5, -- sobe mais um pouquinho parado no alto
@@ -10147,6 +10202,27 @@ local BattleFxConfig = {
 	-- Som de reviver (Sete Vidas do Trippi Troppi, evento Revive; 27/11/2026, pedido do usuário): 30% mais rápido e agudo
 	-- (Pitch 1,3), no volume das habilidades. Torre, Chefão, Duelo e Arena
 	ReviveSound = { Id = "rbxassetid://112485797063762", Volume = 0.45, Pitch = 1.3 },
+	-- Easter egg do Chupa-cabra (18/12/2026, pedido do usuário; Client/UI/ChupaCabraFx): brainrot SEU que cai na
+	-- masmorra com Chupa-cabra = a luta congela, branco 50% → 0 em FlashTime, "CHUPA-CABRA" tremendo com raios e
+	-- brilhos, confetes das laterais e, depois de Hold s, tudo some de uma vez e volta o revive normal
+	ChupaCabra = {
+		Hold = 3, -- s do branco até sumir tudo
+		FlashTime = 0.25,
+		FlashStart = 0.5, -- transparência do branco quando bate
+		Colors = { Color3.fromRGB(255, 92, 190), Color3.fromRGB(255, 222, 60), Color3.fromRGB(70, 170, 255) },
+		Confetti = 220,
+		ConfettiSize = { 0.028, 0.048 }, -- largura de cada confete, em altura da tela
+		-- Texto: nasce pequeno, explode até Peak em Time s e quica até 1; tremor só nos primeiros ShakeTime s
+		TextBurst = { Time = 0.16, Peak = 1.75, Damping = 5, Bounce = 16 },
+		ShakeTime = 0.8, -- peças, metade de cada lado
+		-- Sons: At = segundos depois do branco; Count/Over = spam (Count toques espalhados em Over s)
+		Sounds = {
+			{ Id = "rbxassetid://111050438392103", Volume = 0.6, At = 0, Duration = 0.5, FadeOutLast = 0.25 },
+			{ Id = "rbxassetid://132844961288199", Volume = 0.6, At = 0.2 },
+			{ Id = "rbxassetid://133030775976421", Volume = 0.6, At = 0.3 },
+			{ Id = "rbxassetid://121351852050830", Volume = 0.45, At = 0.3, Count = 15, Over = 1.25 },
+		},
+	},
 	-- Som da onda do Tralalero e do Orcalero (Fx "Wave"; 27/11/2026, pedido do usuário): começa com a onda e, quando ela
 	-- acaba, todas as camadas somem em FadeOut s. Torre, Chefão, Duelo e Arena; os atingidos tocam também o som de levar
 	-- golpe (Client/UI/HitSound). 2ª camada (27/11/2026, pedido do usuário) 30% mais baixa que a 1ª
@@ -11130,6 +11206,48 @@ function CombatConfig.attackInterval(speed: number): number
 	return 1 / math.max(config.MinPerSecond, perSecond)
 end
 
+-- Velocidade das animações de habilidade nas lutas em tempo real (Arena, briga e Piñata; 18/12/2026, pedido do usuário:
+-- com muita Velocidade o Tralalero mordia várias vezes enquanto surfava). A animação anda PerSecond × ataques por
+-- segundo, entre Min e Max vezes a original (a onda de 1,7 s fica entre 1 s e 0,4 s).
+-- O brainrot só ataca de novo quando ela acaba. Seconds = duração da animação inteira na velocidade 1 (o tempo de espera depois do 1º golpe dela);
+-- 0 = anda nesse ritmo, mas a espera já vem das animações (combo do Tung, ComboTiming). Habilidade nova com animação
+-- longa = uma linha aqui
+CombatConfig.SkillPace = {
+	PerSecond = 1.4,
+	Min = 1.7,
+	Max = 4.25,
+	Seconds = {
+		Wave = 1.7, -- onda (Tralalero, Orcalero): sobe, passa, desce e volta
+		Bombs = 1.28, -- NUKE (Bombardiro): voa, solta a TNT e volta
+		TireRoll = 1.2, -- Pneu (Boneca Ambalabu): vira pneu e atropela (BattleFxConfig.TireRoll.BrawlTime)
+		Thump = 2.3, -- Esmagão (Morangofanto): pulo, queda e volta
+		HeadJump = 1.25, -- Pulo na Cabeça (Chimpanzini): 3 pulos e a volta
+		Slingshot = 1.1, -- Pedrada (Indo Ali)
+		Gororoba = 1, -- Gororoba (Pa Pa Pim)
+		Tung = 0, -- 3 pancadas do Tung
+	},
+}
+
+-- Quantas vezes mais rápida que a original a animação de habilidade anda, pelos ataques por segundo
+function CombatConfig.skillPace(perSecond: number): number
+	local config = CombatConfig.SkillPace
+	return math.clamp(config.PerSecond * perSecond, config.Min, config.Max)
+end
+
+-- A habilidade deste Fx anda no ritmo acima?
+function CombatConfig.isPacedSkill(fx: string?): boolean
+	return fx ~= nil and CombatConfig.SkillPace.Seconds[fx] ~= nil
+end
+
+-- Segundos da animação da habilidade (0 se a espera vem de outro lugar; nil se o Fx não está na lista)
+function CombatConfig.skillSeconds(fx: string?, perSecond: number): number?
+	local seconds = fx and CombatConfig.SkillPace.Seconds[fx]
+	if not seconds then
+		return nil
+	end
+	return seconds / CombatConfig.skillPace(perSecond)
+end
+
 -- Golpes em área que passam por um alvo de cada vez (onda, pneu): para a Maçã Dourada (e o Trulimero) cada alvo
 -- conta um golpe de quem bateu; explosões e o resto da área contam um só (11/12/2026, pedido do usuário)
 CombatConfig.SequentialAreaFx = { Wave = true, TireRoll = true }
@@ -11456,10 +11574,11 @@ DungeonConfig.Blessings = {
 		Effect = "DeathBurst",
 		NoBoss = true, -- 13/12/2026 (pedido do usuário): Guardião não explode, só os inimigos comuns
 		Field = "Percent",
-		Value = 0.05,
+		Value = 0.04,
 		-- 11/12/2026 (pedido do usuário): valor próprio por raridade (era 10% × o bônus da raridade: 10/15/25%).
 		-- 12/12/2026 (pedido do usuário): Comum 5%, Rara 10%, Lendária 18% (eram 7/15/25%)
-		Values = { Common = 0.05, Rare = 0.1, Legendary = 0.18 },
+		-- 18/12/2026 (pedido do usuário): Comum 4%, Rara 8%, Lendária 16%
+		Values = { Common = 0.04, Rare = 0.08, Legendary = 0.16 },
 		-- 13/12/2026 (pedido do usuário): no máximo 20% somado (era 60%; a que passa do teto conta só o
 		-- que falta) e, chegou, não sai mais. Só da sala em que os inimigos começam a ganhar bênção Rara (BlessingRarities)
 		Cap = 0.2,
@@ -11937,7 +12056,8 @@ DungeonConfig.Cards = {
 		Values = { Legendary = 0.05 },
 		Cap = 0.05,
 	},
-	-- Só rara (10/12/2026, pedido do usuário): o Assassino esquiva de tudo até acabar o 3º turno dele (OpeningDodge)
+	-- Só rara (10/12/2026, pedido do usuário): o Assassino esquiva de tudo até acabar o 5º turno GLOBAL (OpeningDodge;
+	-- 17/12/2026, pedido do usuário: era o 3º turno dele, e brainrot lento esquivava por muito tempo)
 	{
 		Id = "AssassinShadow",
 		Name = "Assassino das sombras",
@@ -11948,9 +12068,9 @@ DungeonConfig.Cards = {
 		Field = "Turns",
 		Extra = { Name = "Assassino das sombras" },
 		Flag = true,
-		Text = "100% de esquiva nos 3 primeiros turnos",
-		Values = { Rare = 3 },
-		Cap = 3,
+		Text = "100% de esquiva nos 5 primeiros turnos globais",
+		Values = { Rare = 5 },
+		Cap = 5,
 	},
 
 	-- Lutador (meio)
@@ -15948,7 +16068,7 @@ local LIST: { Species } = {
 		Passive = {
 			Name = "Surfe Tralalá",
 			-- 26/11/2026 (pedido do usuário): cada alvo a mais leva 40% a menos que o anterior
-			-- 15/12/2026 (pedido do usuário): 1º alvo 1.75x (1.05x, 0.63x...) e a onda é o ataque do turno, sem golpe básico depois
+			-- 15/12/2026 (pedido do usuário): 1º alvo 1.75x (0.875x, 0.4375x... desde 18/12/2026) e a onda é o ataque do turno, sem golpe básico depois
 			Description = "{1.Chance} de chance de o ataque ser uma onda que acerta TODOS os inimigos: o primeiro leva {1.Multiplier} do seu ataque e cada um a mais leva {1.Falloff} a menos que o anterior.",
 			ArenaDescription = "{1.Chance} de chance de o ataque ser uma onda que acerta todos os inimigos perto: o primeiro leva {1.Multiplier} do seu ataque e cada um a mais leva {1.Falloff} a menos que o anterior.",
 			Effects = {
@@ -15956,7 +16076,7 @@ local LIST: { Species } = {
 					Type = "ExtraAttack",
 					Chance = 0.3, -- 19/11/2026 (pedido do usuário): era 0.35
 					Multiplier = 1.75, -- 15/12/2026 (pedido do usuário): era 1.5 (antes 1.25 em todos, 1.5, 0.7)
-					Falloff = 0.4, -- 26/11/2026 (pedido do usuário): cada alvo a mais leva 40% a menos que o anterior
+					Falloff = 0.5, -- 18/12/2026 (pedido do usuário): cada alvo a mais leva 50% a menos que o anterior (era 40%: 1.75x → 0.875x → 0.4375x)
 					Replace = true, -- 15/12/2026 (pedido do usuário): no lugar do golpe (antes saía antes dele)
 					AllTargets = true,
 					Fx = "Wave",

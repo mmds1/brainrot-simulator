@@ -1,0 +1,22 @@
+# Brainrot Fighter — full game API
+
+> Everything about the Roblox game Brainrot Fighter as static files (Portuguese). Start with index.json, then fluxo.md.
+> JSON = current numbers from the game's config; .md = rules and mechanics. No key, no server.
+
+- [index.json](https://mmds1.github.io/brainrot-simulator/game/index.json): topics, guide and data URLs
+- [README.md](https://mmds1.github.io/brainrot-simulator/game/README.md): same index as text + how to read the JSON
+- [everything.md](https://mmds1.github.io/brainrot-simulator/game/everything.md): all guides in one file
+- [all-data.json](https://mmds1.github.io/brainrot-simulator/game/all-data.json): all configs in one file
+- [Fluxo do jogo (visão geral)](https://mmds1.github.io/brainrot-simulator/game/fluxo.md): O que é o jogo, o caminho do jogador do 1º minuto ao fim, moedas, agenda global e onde fica cada coisa no mapa.
+- [Brainrots (personagens)](https://mmds1.github.io/brainrot-simulator/game/brainrots.md): Espécies, raridades, stats, nível, talento, tamanho, estrelas e fusão, mutações, moedas/s e diamantes de cada um.
+- [Ovos, campo de ovos e Sorte](https://mmds1.github.io/brainrot-simulator/game/ovos.md): Todos os ovos e as chances, o campo de ovos do centro (Rush, Blitz, ovos mutados), Sorte e doação de ovo.
+- [Terreno, economia e progressão da conta](https://mmds1.github.io/brainrot-simulator/game/terreno.md): Pedestais, Cofre, casa e academia, tralhas, árvore de skills, moedas offline, Depósito e Rebirth.
+- [Combate (lutas, habilidades, artefatos, status)](https://mmds1.github.io/brainrot-simulator/game/combate.md): Como a luta por turnos e a luta em tempo real funcionam, crítico, esquiva, escudo, status, cargas, artefatos e as habilidades especiais.
+- [Torre, Super chefe, Abismo, Masmorra e Treino](https://mmds1.github.io/brainrot-simulator/game/pve.md): Todo o conteúdo contra o computador: as 7 dificuldades da Torre, o Super chefe que troca a cada 3 dias, o Abismo semanal, o Portal da Masmorra e o Treino.
+- [PvP (Ranqueado Solo, Arena Ranqueada e Duelo)](https://mmds1.github.io/brainrot-simulator/game/pvp.md): Elo, ranks, robôs, prêmios e regras do PvP.
+- [Eventos (Coliseu e ilha)](https://mmds1.github.io/brainrot-simulator/game/eventos.md): A agenda global, cada evento do Coliseu e da ilha (regras, ataques, tempos, prêmios), tacos e tralhas do Coliseu.
+- [Lojas e mercado](https://mmds1.github.io/brainrot-simulator/game/lojas.md): Máquina de Vendas, Loja de Caixas (artefatos e baús), Loja de Cosméticos e o Correio (mercado entre servidores).
+- [Pesca, Peixaria e mar](https://mmds1.github.io/brainrot-simulator/game/pesca.md): Píer, barra de força, minigame, peixes, baús e brainrots no anzol, iscas, roleta da Peixaria e o Tralalero do mar.
+- [Mina (expedições)](https://mmds1.github.io/brainrot-simulator/game/mina.md): Carrinhos, profundidades, prêmios, chance de retorno e fragmentos de mapa.
+- [Tutorial, missões, conquistas, Index e atualizações](https://mmds1.github.io/brainrot-simulator/game/metas.md): O que guia o jogador: tutorial, missões em ordem, conquistas, prêmios do Index e o histórico de atualizações.
+- Battle simulator API (fight outcomes): https://mmds1.github.io/brainrot-simulator/llms.txt

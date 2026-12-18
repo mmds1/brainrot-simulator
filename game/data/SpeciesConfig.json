@@ -1,0 +1,1464 @@
+{
+  "List": [
+    {
+      "Base": {
+        "Atk": 55,
+        "Hp": 1190,
+        "Spd": 38
+      },
+      "Description": "Polvo-mirtilo que vive no fundo do mar entre corais e bolhas, e mancha tudo de roxo.",
+      "Growth": {
+        "Atk": 5.3,
+        "Hp": 14.7,
+        "Spd": 2.3
+      },
+      "Id": "BlueberriniOctopussini",
+      "Name": "Blueberrini Octopussini",
+      "Passive": {
+        "ArenaDescription": "Começa a partida com {1.Percent} de redução de dano até levar o primeiro golpe.\n\nO primeiro golpe que levar na partida, revida com {1.Multiplier} do seu ataque e atordoa o atacante por {1.StunTurns:s}.",
+        "Description": "Começa a partida com {1.Percent} de redução de dano até levar o primeiro golpe.\n\nO primeiro golpe que levar na partida, revida com {1.Multiplier} do seu ataque e atordoa o atacante por {1.StunTurns} turnos.",
+        "Effects": [
+          {
+            "ArenaFreeze": 0.6,
+            "Multiplier": 1,
+            "Percent": 0.5,
+            "StunTurns": 2,
+            "Type": "FirstHitGuard"
+          }
+        ],
+        "Name": "Tentáculos"
+      },
+      "Rarity": "Epic",
+      "Role": "Fighter",
+      "Shout": "Blueberrini octopussini!"
+    },
+    {
+      "Base": {
+        "Atk": 40,
+        "Hp": 280,
+        "Spd": 40
+      },
+      "Description": "Água-viva feita de um cacho de uvas que dá choquinho em quem tenta comer uma.",
+      "Growth": {
+        "Atk": 3.7,
+        "Hp": 3.6,
+        "Spd": 2
+      },
+      "Id": "GraipussiMedussi",
+      "Name": "Graipussi Medussi",
+      "Passive": {
+        "ArenaDescription": "{1.Chance} de chance de atordoar o alvo por {1.Turns:s}.",
+        "Description": "{1.Chance} de chance de dar um choque que atordoa o inimigo.",
+        "Effects": [
+          {
+            "Chance": 0.15,
+            "Turns": 1,
+            "Type": "Stun"
+          }
+        ],
+        "Name": "Choque de Uva"
+      },
+      "Rarity": "Common",
+      "Role": "Speedy",
+      "Shout": "Graipussi medussi!"
+    },
+    {
+      "Base": {
+        "Atk": 40,
+        "Hp": 280,
+        "Spd": 40
+      },
+      "Description": "Zebra com corpo de melancia que galopa pela savana espalhando sementes.",
+      "Growth": {
+        "Atk": 3.9,
+        "Hp": 3.5,
+        "Spd": 1.9
+      },
+      "Id": "ZibraZubraZibralini",
+      "Name": "Zibra Zubra Zibralini",
+      "Passive": {
+        "Description": "{1.Chance} de chance de esquivar. Depois de esquivar, o próximo golpe dá +{1.NextAttackBonus}.",
+        "Effects": [
+          {
+            "Chance": 0.15,
+            "NextAttackBonus": 0.2,
+            "Type": "Dodge"
+          }
+        ],
+        "Name": "Galope"
+      },
+      "Rarity": "Common",
+      "Role": "Speedy",
+      "Shout": "Zibra zubra zibralini!"
+    },
+    {
+      "Base": {
+        "Atk": 35,
+        "Hp": 440,
+        "Spd": 20
+      },
+      "Description": "Pinguim que se mudou para dentro de um coco para fugir do frio e agora reclama do calor.",
+      "Growth": {
+        "Atk": 3.3,
+        "Hp": 5.6,
+        "Spd": 0.8
+      },
+      "Id": "PenguinoCocosino",
+      "Name": "Penguino Cocosino",
+      "Passive": {
+        "Description": "Recebe {1.Percent} menos dano.",
+        "Effects": [
+          {
+            "Percent": 0.1,
+            "Type": "DamageReduction"
+          }
+        ],
+        "Name": "Casca Dura"
+      },
+      "Rarity": "Common",
+      "Role": "Tank",
+      "Shout": "Penguino cocosino!"
+    },
+    {
+      "Base": {
+        "Atk": 35,
+        "Hp": 480,
+        "Spd": 20
+      },
+      "Description": "Castor que roeu um coco por dentro e decidiu morar lá mesmo.",
+      "Growth": {
+        "Atk": 3.4,
+        "Hp": 6,
+        "Spd": 0.8
+      },
+      "Id": "BobriniCococosini",
+      "Name": "Bobrini Cococosini",
+      "Passive": {
+        "Description": "{1.Chance} de chance de crítico com uma mordida.",
+        "Effects": [
+          {
+            "Chance": 0.2,
+            "Type": "Crit"
+          }
+        ],
+        "Name": "Dentes de Castor"
+      },
+      "Rarity": "Common",
+      "Role": "Tank",
+      "Shout": "Bobrini cococosini!"
+    },
+    {
+      "Base": {
+        "Atk": 40,
+        "Hp": 280,
+        "Spd": 40
+      },
+      "Description": "Camelo fundido com um fusquinha que atravessa o deserto buzinando sem parar.",
+      "Growth": {
+        "Atk": 3.7,
+        "Hp": 3.6,
+        "Spd": 1.9
+      },
+      "Id": "TracotucotuluDelapeladustuz",
+      "Name": "Tracotucotulu Delapeladustuz",
+      "Passive": {
+        "ArenaDescription": "No começo da luta, sai na frente e ganha +{1.SpeedBonus} de Velocidade por {1.Turns:s}.",
+        "Description": "No começo da luta, sai na frente e ganha +{1.SpeedBonus} de Velocidade por {1.Turns} turnos.",
+        "Effects": [
+          {
+            "AtStart": true,
+            "SpeedBonus": 0.3,
+            "Turns": 2,
+            "Type": "Initiative"
+          }
+        ],
+        "Name": "Arrancada"
+      },
+      "Rarity": "Common",
+      "Role": "Speedy",
+      "Shout": "Tracotucotulu!"
+    },
+    {
+      "Base": {
+        "Atk": 60,
+        "Hp": 320,
+        "Spd": 25
+      },
+      "Description": "Esqueleto chorão que implora por um roteador de internet com o celular sem sinal na mão.",
+      "Growth": {
+        "Atk": 5.7,
+        "Hp": 3.5,
+        "Spd": 1.3
+      },
+      "Id": "PotHotspot",
+      "Name": "Pot Hotspot",
+      "Passive": {
+        "ArenaDescription": "Quando a Vida dele cai abaixo de {1.Thresholds}, ataca na hora (uma vez em cada marca).",
+        "Description": "Quando a Vida dele cai abaixo de {1.Thresholds}, o próximo turno é dele (uma vez em cada marca).",
+        "Effects": [
+          {
+            "StarThresholds": [
+              [
+                0.33,
+                0.66
+              ],
+              [
+                0.25,
+                0.5,
+                0.75
+              ],
+              [
+                0.2,
+                0.4,
+                0.6,
+                0.8
+              ]
+            ],
+            "Thresholds": [
+              0.5
+            ],
+            "Type": "LowHpRush"
+          }
+        ],
+        "Name": "Sem Sinal"
+      },
+      "Rarity": "Common",
+      "Role": "Attacker",
+      "Shout": "Hotspot, bro!"
+    },
+    {
+      "Base": {
+        "Atk": 40,
+        "Hp": 360,
+        "Spd": 25
+      },
+      "Description": "Copo de chá gelado com pés gigantes descalços que pisa em quem pede sem açúcar.",
+      "Growth": {
+        "Atk": 4.2,
+        "Hp": 4.3,
+        "Spd": 1.4
+      },
+      "Id": "BrrEsTehPatipum",
+      "Name": "Brr Es Teh Patipum",
+      "Passive": {
+        "ArenaDescription": "{1.Chance} de chance de deixar o alvo {1.Percent} mais lento por {1.Turns:s}.",
+        "Description": "{1.Chance} de chance de deixar o inimigo {1.Percent} mais lento por {1.Turns} turnos.",
+        "Effects": [
+          {
+            "Chance": 0.2,
+            "Percent": 0.2,
+            "Stat": "Spd",
+            "Turns": 2,
+            "Type": "Debuff"
+          }
+        ],
+        "Name": "Gelo no Copo"
+      },
+      "Rarity": "Common",
+      "Role": "Fighter",
+      "Shout": "Brr es teh patipum!"
+    },
+    {
+      "Base": {
+        "Atk": 50,
+        "Hp": 280,
+        "Spd": 25
+      },
+      "Description": "Lápis com pés humanos que corrige a prova de todo mundo, menos a dele.",
+      "Growth": {
+        "Atk": 5.2,
+        "Hp": 3.4,
+        "Spd": 1.3
+      },
+      "Id": "Pakrahmatmamat",
+      "Name": "Pakrahmatmamat",
+      "Passive": {
+        "Description": "{1.Chance} de chance de crítico.",
+        "Effects": [
+          {
+            "Chance": 0.15,
+            "Type": "Crit"
+          }
+        ],
+        "Name": "Ponta Afiada"
+      },
+      "Rarity": "Common",
+      "Role": "Attacker",
+      "Shout": "Pakrahmatmamat!"
+    },
+    {
+      "Base": {
+        "Atk": 40,
+        "Hp": 360,
+        "Spd": 25
+      },
+      "Description": "Bule de chá de pernas compridas e olhos azuis arregalados que acorda a vizinhança apitando.",
+      "Growth": {
+        "Atk": 4.2,
+        "Hp": 4.6,
+        "Spd": 1.4
+      },
+      "Id": "TaTaTaSahur",
+      "Name": "Ta Ta Ta Sahur",
+      "Passive": {
+        "ArenaDescription": "Começa o combate com {chargesStart} cargas.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será um apito que atordoa o alvo por {1.Pattern.1.StunTurns:s}.",
+        "Description": "Começa o combate com {chargesStart} cargas.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será um apito que atordoa o alvo: ele perde o próximo turno.",
+        "Effects": [
+          {
+            "Pattern": [
+              {
+                "StunTurns": 1
+              }
+            ],
+            "Repeat": true,
+            "Type": "AttackPattern"
+          }
+        ],
+        "Name": "Apito do Sahur"
+      },
+      "Rarity": "Common",
+      "Role": "Fighter",
+      "Shout": "Ta ta ta... sahur!"
+    },
+    {
+      "Base": {
+        "Atk": 55,
+        "Hp": 480,
+        "Spd": 35
+      },
+      "Description": "Orangotango com corpo de abacaxi que se recusa a entrar em qualquer salada de frutas.",
+      "Growth": {
+        "Atk": 5.3,
+        "Hp": 5.8,
+        "Spd": 1.8
+      },
+      "Id": "OrangutiniAnanassini",
+      "Name": "Orangutini Ananassini",
+      "Passive": {
+        "Description": "Recebe {1.Percent} menos dano e devolve {2.Percent} do dano que leva.",
+        "Effects": [
+          {
+            "Percent": 0.1,
+            "Type": "DamageReduction"
+          },
+          {
+            "Percent": 0.12,
+            "Type": "Reflect"
+          }
+        ],
+        "Name": "Coroa de Folhas"
+      },
+      "Rarity": "Uncommon",
+      "Role": "Fighter",
+      "Shout": "Orangutini ananassini!"
+    },
+    {
+      "Base": {
+        "Atk": 70,
+        "Hp": 400,
+        "Spd": 35
+      },
+      "Description": "A versão de preto da Ballerina Cappuccina: uma dama com xícara de espresso na cabeça, amarga e elegante.",
+      "Growth": {
+        "Atk": 7.3,
+        "Hp": 4.6,
+        "Spd": 1.7
+      },
+      "Id": "EspressonaSignora",
+      "Name": "Espressona Signora",
+      "Passive": {
+        "Description": "{1.Chance} de chance de bater de novo, até {1.Chain} vezes seguidas.",
+        "Effects": [
+          {
+            "Chain": 2,
+            "Chance": 0.15,
+            "Type": "ExtraAttack"
+          }
+        ],
+        "Name": "Dose Dupla"
+      },
+      "Rarity": "Uncommon",
+      "Role": "Attacker",
+      "Shout": "Espressona, signora!"
+    },
+    {
+      "Base": {
+        "Atk": 80,
+        "Hp": 700,
+        "Spd": 10
+      },
+      "Description": "Copo de frappé marombeiro de tutu e sapatilha que dança balé levantando peso.",
+      "Growth": {
+        "Atk": 4.3,
+        "Hp": 7.3,
+        "Spd": 1.1
+      },
+      "Id": "BallerinoLololo",
+      "Name": "Ballerino Lololo",
+      "Passive": {
+        "Description": "No começo da luta, ganha escudo de {1.Percent} da Vida. Quando quebra, explode em quem quebrou com dano de {1.BreakHpDamage} da sua Vida máxima.",
+        "Effects": [
+          {
+            "BreakHpDamage": 0.1,
+            "Percent": 0.15,
+            "Type": "Shield"
+          }
+        ],
+        "Name": "Músculo de Frappé"
+      },
+      "Rarity": "Uncommon",
+      "Role": "Tank",
+      "Shout": "Ballerino lololo!"
+    },
+    {
+      "Base": {
+        "Atk": 55,
+        "Hp": 480,
+        "Spd": 35
+      },
+      "Description": "Passarinho legionário romano de capacete, capa e espada que se acha o imperador do galinheiro.",
+      "Growth": {
+        "Atk": 5.6,
+        "Hp": 6,
+        "Spd": 1.7
+      },
+      "Id": "BrriBrriBicusDicusBombicus",
+      "Name": "Brri Brri Bicus Dicus Bombicus",
+      "Passive": {
+        "Description": "{1.Chance} de chance de bloquear {1.Percent} de um golpe.",
+        "Effects": [
+          {
+            "Chance": 0.2,
+            "Percent": 0.5,
+            "Type": "DamageReduction"
+          }
+        ],
+        "Name": "Escudo Romano"
+      },
+      "Rarity": "Uncommon",
+      "Role": "Fighter",
+      "Shout": "Brri brri bicus dicus!"
+    },
+    {
+      "Base": {
+        "Atk": 50,
+        "Hp": 360,
+        "Spd": 50
+      },
+      "Description": "Orca de três pernas e tênis branco que jura que não copiou o primo tubarão.",
+      "Growth": {
+        "Atk": 4.9,
+        "Hp": 4.7,
+        "Spd": 2.5
+      },
+      "Id": "OrcaleroOrcala",
+      "Name": "Orcalero Orcala",
+      "Passive": {
+        "ArenaDescription": "Começa o combate com {chargesStart} cargas.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma onda em todos os inimigos perto com {1.Multiplier} do seu ataque.",
+        "Description": "Começa o combate com {chargesStart} cargas.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma onda que acerta TODOS os inimigos com {1.Multiplier} do seu ataque.",
+        "Effects": [
+          {
+            "AllTargets": true,
+            "Every": 3,
+            "Multiplier": 0.5,
+            "Type": "ExtraAttack"
+          }
+        ],
+        "Name": "Onda"
+      },
+      "Rarity": "Uncommon",
+      "Role": "Speedy",
+      "Shout": "Orcalero orcalà!"
+    },
+    {
+      "Base": {
+        "Atk": 50,
+        "Hp": 360,
+        "Spd": 50
+      },
+      "Description": "Pombo espião croata de sobretudo e óculos escuros que fotografa tudo o que você faz.",
+      "Growth": {
+        "Atk": 5.1,
+        "Hp": 4.6,
+        "Spd": 2.4
+      },
+      "Id": "SpioniroGolubiro",
+      "Name": "Spioniro Golubiro",
+      "Passive": {
+        "Description": "O 1º golpe é crítico garantido, com {1.Pattern.1.Multiplier} do seu ataque.",
+        "Effects": [
+          {
+            "Pattern": [
+              {
+                "Crit": true,
+                "Multiplier": 2
+              }
+            ],
+            "Repeat": false,
+            "Type": "AttackPattern"
+          }
+        ],
+        "Name": "Dossiê"
+      },
+      "Rarity": "Uncommon",
+      "Role": "Speedy",
+      "Shout": "Spioniro golubiro!"
+    },
+    {
+      "Base": {
+        "Atk": 70,
+        "Hp": 400,
+        "Spd": 35
+      },
+      "Description": "Um pé de chulé lendário vestido de chefão da máfia, com corrente de ouro e óculos aviador.",
+      "Growth": {
+        "Atk": 7.1,
+        "Hp": 4.5,
+        "Spd": 1.8
+      },
+      "Id": "GangsterFootera",
+      "Name": "Gangster Footera",
+      "Passive": {
+        "ArenaDescription": "{1.Chance} de chance de tirar {1.Percent} do Ataque do alvo por {1.Turns:s}.",
+        "Description": "{1.Chance} de chance de deixar o inimigo tonto (−{1.Percent} de Ataque por {1.Turns} turnos).",
+        "Effects": [
+          {
+            "Chance": 0.2,
+            "Percent": 0.2,
+            "Stat": "Atk",
+            "Turns": 2,
+            "Type": "Debuff"
+          }
+        ],
+        "Name": "Chulé Mafioso"
+      },
+      "Rarity": "Uncommon",
+      "Role": "Attacker",
+      "Shout": "Footera!"
+    },
+    {
+      "Base": {
+        "Atk": 55,
+        "Hp": 440,
+        "Spd": 35
+      },
+      "Description": "Um saleiro e um pote de mel de pernas cabeludas que nunca se separam, nem para lutar.",
+      "Growth": {
+        "Atk": 5.2,
+        "Hp": 5.5,
+        "Spd": 1.7
+      },
+      "Id": "Garamararamararaman",
+      "Name": "Garamararamararaman dan Madudungdung tak tuntung perkuntung",
+      "Passive": {
+        "Description": "Alterna: um golpe cura {1.Pattern.1.HealPercent} da Vida dele, o seguinte dá {1.Pattern.2.Multiplier} do seu ataque.",
+        "Effects": [
+          {
+            "Pattern": [
+              {
+                "HealPercent": 0.06
+              },
+              {
+                "Multiplier": 1.25
+              }
+            ],
+            "Repeat": true,
+            "Type": "AttackPattern"
+          }
+        ],
+        "Name": "Doce e Salgado"
+      },
+      "Rarity": "Uncommon",
+      "Role": "Fighter",
+      "Shout": "Garamararam... madudungdung!"
+    },
+    {
+      "Base": {
+        "Atk": 65,
+        "Hp": 480,
+        "Spd": 65
+      },
+      "Description": "Golfinho de banana que salta tão alto que esquece de descascar no caminho.",
+      "Growth": {
+        "Atk": 6.5,
+        "Hp": 6.2,
+        "Spd": 3.2
+      },
+      "Id": "BananitaDolphinita",
+      "Name": "Bananita Dolphinita",
+      "Passive": {
+        "Description": "{1.Chance} de chance de esquivar e revidar com {1.CounterPercent} do seu ataque.",
+        "Effects": [
+          {
+            "Chance": 0.15,
+            "CounterPercent": 0.6,
+            "Type": "Dodge"
+          }
+        ],
+        "Name": "Salto"
+      },
+      "Rarity": "Rare",
+      "Role": "Speedy",
+      "Shout": "Bananita dolphinita!"
+    },
+    {
+      "Base": {
+        "Atk": 80,
+        "Hp": 2000,
+        "Spd": 100
+      },
+      "Description": "Capivara que mora dentro de um coco e não sai de lá nem para resolver os próprios problemas.",
+      "Growth": {
+        "Atk": 5.6,
+        "Hp": 9.9,
+        "Spd": 1.4
+      },
+      "Id": "BurbaloniLuliloli",
+      "Name": "Burbaloni Luliloli",
+      "Passive": {
+        "Description": "Ao atacar ou ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom {charges} cargas, se enfia no coco na hora e ganha {1.Shield} da Vida máxima como escudo: recebe {1.Percent} menos dano, mas não ataca.\n\nSai do coco quando o escudo quebra.",
+        "Effects": [
+          {
+            "Every": 3,
+            "Percent": 0.4,
+            "Shield": 0.02,
+            "Type": "CocoShell"
+          }
+        ],
+        "Name": "Casca de Coco"
+      },
+      "Rarity": "Mythic",
+      "Role": "Tank",
+      "Shout": "Burbaloni luliloli!"
+    },
+    {
+      "Base": {
+        "Atk": 55,
+        "Hp": 760,
+        "Spd": 30
+      },
+      "Description": "Cacto gigante com cabeça de hipopótamo muito sério, de sandálias brilhantes enormes.",
+      "Growth": {
+        "Atk": 5.8,
+        "Hp": 9.7,
+        "Spd": 1.4
+      },
+      "Id": "IlCactoHipopotamo",
+      "Name": "Il Cacto Hipopotamo",
+      "Passive": {
+        "Description": "Devolve {1.Percent} do dano que leva.",
+        "Effects": [
+          {
+            "Percent": 0.15,
+            "Type": "Reflect"
+          }
+        ],
+        "Name": "Espinhos"
+      },
+      "Rarity": "Rare",
+      "Role": "Tank",
+      "Shout": "Il cacto hipopotamo!"
+    },
+    {
+      "Base": {
+        "Atk": 45,
+        "Hp": 777,
+        "Spd": 104
+      },
+      "Description": "Girafa-melancia astronauta de botas, sempre voltando de uma viagem pelo espaço.",
+      "Growth": {
+        "Atk": 4.55,
+        "Hp": 9.45,
+        "Spd": 7.65
+      },
+      "Id": "GiraffaCeleste",
+      "Name": "Giraffa Celeste",
+      "Passive": {
+        "ArenaDescription": "A cada {turn}, cura o aliado mais ferido em {1.Percent} da Vida máxima dela. Não cura a si mesma.",
+        "Description": "No começo de cada turno dela, cura o aliado mais ferido em {1.Percent} da Vida máxima dela. Não cura a si mesma.",
+        "Effects": [
+          {
+            "Percent": 0.15,
+            "Type": "TurnHealAlly"
+          }
+        ],
+        "Name": "Gravidade Zero"
+      },
+      "Rarity": "Epic",
+      "Role": "Fighter",
+      "Shout": "Giraffa celeste!"
+    },
+    {
+      "Base": {
+        "Atk": 55,
+        "Hp": 800,
+        "Spd": 30
+      },
+      "Description": "Filhote de elefante com corpo de coco cabeludo que pinga leite de coco quando se emociona.",
+      "Growth": {
+        "Atk": 5.8,
+        "Hp": 10.2,
+        "Spd": 1.3
+      },
+      "Id": "CocofantoElefanto",
+      "Name": "Cocofanto Elefanto",
+      "Passive": {
+        "ArenaDescription": "Cura {1.Percent} da Vida a cada {turn}.",
+        "Description": "Cura {1.Percent} da Vida por turno.",
+        "Effects": [
+          {
+            "Percent": 0.04,
+            "Type": "HealPerTurn"
+          }
+        ],
+        "Name": "Água de Coco"
+      },
+      "Rarity": "Rare",
+      "Role": "Tank",
+      "Shout": "Cocofanto elefanto!"
+    },
+    {
+      "Base": {
+        "Atk": 95,
+        "Hp": 520,
+        "Spd": 45
+      },
+      "Description": "Rinoceronte-torradeira sorridente que serve torrada quentinha antes de dar a chifrada.",
+      "Growth": {
+        "Atk": 9.2,
+        "Hp": 6.2,
+        "Spd": 2.4
+      },
+      "Id": "RhinoToasterino",
+      "Name": "Rhino Toasterino",
+      "Passive": {
+        "ArenaDescription": "{1.Chance} de chance de queimar o alvo: ele perde {1.Percent} da Vida a cada {turn}, por {1.Turns:s}.",
+        "Description": "{1.Chance} de chance de queimar o inimigo ({1.Percent} da Vida dele por {1.Turns} turnos globais).",
+        "Effects": [
+          {
+            "Chance": 0.25,
+            "Percent": 0.05,
+            "Turns": 2,
+            "Type": "Burn"
+          }
+        ],
+        "Name": "Torrada Quente"
+      },
+      "Rarity": "Rare",
+      "Role": "Attacker",
+      "Shout": "Rhino toasterino!"
+    },
+    {
+      "Base": {
+        "Atk": 145,
+        "Hp": 537,
+        "Spd": 140
+      },
+      "Description": "Castor gângster de sobretudo e chapéu que comanda a máfia dos brainrots com uma metralhadora de brinquedo.",
+      "Growth": {
+        "Atk": 13.9,
+        "Hp": 6.2,
+        "Spd": 6.9
+      },
+      "Id": "BobritoBandito",
+      "Name": "Bobrito Bandito",
+      "Passive": {
+        "ArenaDescription": "Ao atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma rajada de {1.Pattern.3.Hits} balas no alvo, cada uma com {1.Pattern.3.Multiplier} do seu ataque.",
+        "Description": "Ao atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma rajada de {1.Pattern.3.Hits} balas no inimigo da frente, cada uma com {1.Pattern.3.Multiplier} do seu ataque.",
+        "Effects": [
+          {
+            "Pattern": [
+              {
+                "Hits": 5,
+                "Multiplier": 0.4
+              }
+            ],
+            "Repeat": true,
+            "Type": "AttackPattern"
+          }
+        ],
+        "Name": "Rajada"
+      },
+      "Rarity": "Legendary",
+      "Role": "Attacker",
+      "Shout": "Bobrito bandito!"
+    },
+    {
+      "Base": {
+        "Atk": 75,
+        "Hp": 1000,
+        "Spd": 40
+      },
+      "Description": "Vaca-planeta com anel de Saturno e pernas humanas, que passeia pelo espaço como se fosse um pasto.",
+      "Growth": {
+        "Atk": 7.4,
+        "Hp": 12.4,
+        "Spd": 1.8
+      },
+      "Id": "LaVacaSaturnoSaturnita",
+      "Name": "La Vaca Saturno Saturnita",
+      "Passive": {
+        "ArenaDescription": "Os inimigos da sua linha começam a luta {1.Percent} mais lentos por {1.Turns:s}.",
+        "Description": "Os inimigos começam a luta {1.Percent} mais lentos por {1.Turns} turnos globais (os anéis puxam todo mundo).",
+        "Effects": [
+          {
+            "AtStart": true,
+            "Global": true,
+            "Percent": 0.25,
+            "Stat": "Spd",
+            "Turns": 3,
+            "Type": "Debuff"
+          }
+        ],
+        "Name": "Gravidade"
+      },
+      "Rarity": "Epic",
+      "Role": "Tank",
+      "Shout": "Muuu... Saturnita!"
+    },
+    {
+      "Base": {
+        "Atk": 140,
+        "Hp": 1060,
+        "Spd": 160
+      },
+      "Description": "Ganso que virou caça a jato e grasna mais alto que a própria turbina.",
+      "Growth": {
+        "Atk": 13.9,
+        "Hp": 13.2,
+        "Spd": 7.1
+      },
+      "Id": "BombombiniGusini",
+      "Name": "Bombombini Gusini",
+      "Passive": {
+        "ArenaDescription": "No começo da luta, solta um napalm no inimigo com menos Vida: {1.Multiplier} do seu ataque. Ao cair, explode em quem o derrubou: {2.Multiplier} do seu ataque.",
+        "Description": "Antes de todos agirem, voa por cima do inimigo com menos Vida e solta um napalm nele: {1.Multiplier} do seu ataque. Ao cair, explode em quem o derrubou: {2.Multiplier} do seu ataque.",
+        "Effects": [
+          {
+            "Multiplier": 2.5,
+            "Type": "OpeningSnipe"
+          },
+          {
+            "Multiplier": 2,
+            "Type": "DeathBlast"
+          }
+        ],
+        "Name": "Napalm"
+      },
+      "Rarity": "Mythic",
+      "Role": "Speedy",
+      "Shout": "Bombombini gusini!"
+    },
+    {
+      "Base": {
+        "Atk": 157,
+        "Hp": 890,
+        "Spd": 78
+      },
+      "Description": "Laranja marombeira que vive flexionando os bíceps, também conhecida como Udin Din Din Dun.",
+      "Growth": {
+        "Atk": 15.2,
+        "Hp": 10.3,
+        "Spd": 4.1
+      },
+      "Id": "OdinDinDinDun",
+      "Name": "Odin Din Din Dun",
+      "Passive": {
+        "ArenaDescription": "Ganha +{1.PerTurn} de Ataque a cada {turn}, até +{1.Max}.",
+        "Description": "+{1.PerTurn} de Ataque a cada turno (até +{1.Max}).",
+        "Effects": [
+          {
+            "Max": 0.6,
+            "PerTurn": 0.1,
+            "Type": "AttackStacking"
+          }
+        ],
+        "Name": "Suco de Ataque"
+      },
+      "Rarity": "Legendary",
+      "Role": "Attacker",
+      "Shout": "Odin din din dun!"
+    },
+    {
+      "Base": {
+        "Atk": 125,
+        "Hp": 1052,
+        "Spd": 83
+      },
+      "Description": "Crocodilo com corpo de melancia que anda pelo pântano oferecendo fatia a quem passa.",
+      "Growth": {
+        "Atk": 13,
+        "Hp": 13.4,
+        "Spd": 4
+      },
+      "Id": "GlorboFruttodrillo",
+      "Name": "Glorbo Fruttodrillo",
+      "Passive": {
+        "ArenaDescription": "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma mordida com {1.Step.Multiplier} do seu ataque, que atordoa o alvo por {1.Step.StunTurns:s}.",
+        "Description": "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma mordida com {1.Step.Multiplier} do seu ataque, que atordoa o alvo por {1.Step.StunTurns} turno e puxa ele para o seu time: cada aliado dá um ataque nele.\n\nSe ao morder tiver {1.Step.SoloFinish} aliado vivo ou nenhum, ele solta o alvo e dá um ataque básico nele.",
+        "Effects": [
+          {
+            "Need": 3,
+            "Step": {
+              "Grab": true,
+              "Multiplier": 0.75,
+              "SoloFinish": 1,
+              "StunTurns": 1
+            },
+            "Type": "HitCharge"
+          }
+        ],
+        "Name": "Mordida Suculenta"
+      },
+      "Rarity": "Legendary",
+      "Role": "Fighter",
+      "Shout": "Glorbo fruttodrillo!"
+    },
+    {
+      "Base": {
+        "Atk": 85,
+        "Hp": 600,
+        "Spd": 85
+      },
+      "Description": "Peixe prateado com cabeça de gato e quatro pernas humanas que passeia pela praia como se fosse normal.",
+      "Growth": {
+        "Atk": 8.1,
+        "Hp": 7.6,
+        "Spd": 4.3
+      },
+      "Id": "TrulimeroTrulichina",
+      "Name": "Trulimero Trulichina",
+      "Passive": {
+        "Description": "Ao atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque também cura {1.Percent} da Vida.",
+        "Effects": [
+          {
+            "Dealt": true,
+            "Every": 3,
+            "Percent": 0.3,
+            "Type": "HealEveryHits"
+          }
+        ],
+        "Name": "Nadadeiras Rápidas"
+      },
+      "Rarity": "Epic",
+      "Role": "Speedy",
+      "Shout": "Trulimero trulichina!"
+    },
+    {
+      "Base": {
+        "Atk": 160,
+        "Hp": 2350,
+        "Spd": 120
+      },
+      "Description": "Macaco-árvore narigudo de pés gigantes, com um chapéu dourado onde o sapinho Slim se esconde.",
+      "Growth": {
+        "Atk": 20.8,
+        "Hp": 35.4,
+        "Spd": 5
+      },
+      "Id": "BrrBrrPatapim",
+      "Name": "Brr Brr Patapim",
+      "Passive": {
+        "ArenaDescription": "Recebe {1.Percent} menos dano. Quem bate nele com ataque básico fica {2.Percent} mais lento por {2.Turns:s}.",
+        "Description": "Recebe {1.Percent} menos dano e quem bate nele com ataque básico fica {2.Percent} mais lento por {2.Turns} turno.",
+        "Effects": [
+          {
+            "Percent": 0.12,
+            "Type": "DamageReduction"
+          },
+          {
+            "Chance": 1,
+            "Percent": 0.25,
+            "Stat": "Spd",
+            "Turns": 1,
+            "Type": "RetaliateDebuff"
+          }
+        ],
+        "Name": "Raízes Fundas"
+      },
+      "Rarity": "Secret",
+      "Role": "Tank",
+      "Shout": "Brr brr patapim!"
+    },
+    {
+      "Base": {
+        "Atk": 160,
+        "Hp": 2840,
+        "Spd": 120
+      },
+      "Description": "Patapim das águas, de barba e braços de nadador, que prende os inimigos em bolhas de sabão.",
+      "Growth": {
+        "Atk": 20.8,
+        "Hp": 35.4,
+        "Spd": 5
+      },
+      "Id": "PrrPrrAquapim",
+      "Name": "Prr Prr Aquapim",
+      "Passive": {
+        "ArenaDescription": "Começa o combate com {chargesStart} cargas.\n\nAo ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma habilidade que prende o primeiro inimigo numa bolha com {1.Multiplier} do seu ataque por {1.ArenaSeconds} s: ele fica atordoado. No fim a bolha estoura e causa mais {1.PopBonus} de todo o dano que ele levou dentro dela, sem contar a redução de dano dele, em dano verdadeiro. Bolha em quem já está numa bolha estoura a antiga na hora.",
+        "Description": "Começa o combate com {chargesStart} cargas.\n\nAo ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma habilidade que prende o primeiro inimigo numa bolha com {1.Multiplier} do seu ataque: ele fica atordoado até ser atacado. O golpe que estourar a bolha causa mais {1.PopBonus} do dano dele, sem contar a redução de dano do alvo, em dano verdadeiro. Bolha em quem já está numa bolha estoura a antiga.",
+        "Effects": [
+          {
+            "ArenaSeconds": 5,
+            "Multiplier": 1,
+            "Need": 4,
+            "PopBonus": 0.4,
+            "StartCharges": 4,
+            "Type": "Bubble"
+          }
+        ],
+        "Name": "Bolha"
+      },
+      "Rarity": "Secret",
+      "Role": "Tank",
+      "Shout": "Prr prr aquapim!"
+    },
+    {
+      "Base": {
+        "Atk": 190,
+        "Hp": 2500,
+        "Spd": 100
+      },
+      "Description": "Gambá que mora dentro de uma panela de sopa estragada e bate na tampa com a colher no ritmo do nome.",
+      "Growth": {
+        "Atk": 22,
+        "Hp": 30,
+        "Spd": 6
+      },
+      "Id": "PaPaPimPaPaPum",
+      "Name": "Pa Pa Pim Pa Pa Pum",
+      "Passive": {
+        "ArenaDescription": "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando {2.Pattern.3.Multiplier} do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa metade do dano.\n\n<i>Veneno: o alvo sofre {1.Percent} da Vida máxima a cada {turn} como dano verdadeiro, podendo acumular até {1.MaxStacks} vezes.</i>",
+        "Description": "Todos os seus ataques e habilidades envenenam.\n\nAo sofrer um ataque básico, envenena o atacante.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, balança sua colher e taca uma gororoba tóxica no primeiro alvo, causando {2.Pattern.3.Multiplier} do seu ataque como dano. Esse ataque envenena.\n\nEm Super chefes, o veneno causa metade do dano.\n\n<i>Veneno: o alvo sofre {1.Percent} da Vida máxima por turno global como dano verdadeiro, podendo acumular até {1.MaxStacks} vezes.</i>",
+        "Effects": [
+          {
+            "MaxStacks": 5,
+            "OnHit": true,
+            "OnHurt": true,
+            "Percent": 0.015,
+            "SuperBossShare": 0.5,
+            "Type": "Poison"
+          },
+          {
+            "Pattern": [
+              {
+                "Multiplier": 2.5
+              }
+            ],
+            "Repeat": true,
+            "Type": "AttackPattern"
+          }
+        ],
+        "Name": "Cheiro de problema"
+      },
+      "Rarity": "Secret",
+      "Role": "Fighter",
+      "Shout": "Pa pa pim, pa pa pum!"
+    },
+    {
+      "Base": {
+        "Atk": 160,
+        "Hp": 3390,
+        "Spd": 100
+      },
+      "Description": "Elefante de morango que pula feito filhote e esquece que pesa três toneladas de fruta.",
+      "Growth": {
+        "Atk": 20.8,
+        "Hp": 40.4,
+        "Spd": 4.2
+      },
+      "Id": "Morangofanto",
+      "Name": "Morangofanto",
+      "Passive": {
+        "ArenaDescription": "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será um pulo bem alto que esmaga o alvo: quebra todo o escudo dele, causa {1.Step.OwnHpDamage} da própria Vida máxima como dano e atordoa o alvo por {1.Step.StunTurns:s}.",
+        "Description": "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será um pulo bem alto que esmaga o primeiro inimigo: quebra todo o escudo dele, causa {1.Step.OwnHpDamage} da própria Vida máxima como dano e atordoa o alvo por {1.Step.StunTurns} turno.",
+        "Effects": [
+          {
+            "Need": 3,
+            "Step": {
+              "BreakShield": true,
+              "Bury": true,
+              "OwnHpDamage": 0.13,
+              "StunTurns": 1
+            },
+            "Type": "HitCharge"
+          }
+        ],
+        "Name": "Esmagão"
+      },
+      "Rarity": "Secret",
+      "Role": "Tank",
+      "Shout": "Morangofanto... THUMP!"
+    },
+    {
+      "Base": {
+        "Atk": 130,
+        "Hp": 1600,
+        "Spd": 105
+      },
+      "Description": "Elefante-cacto de sandália que anda pelo deserto acompanhado de um despertador que flutua.",
+      "Growth": {
+        "Atk": 12.5,
+        "Hp": 13.6,
+        "Spd": 4.2
+      },
+      "Id": "LiriliLarila",
+      "Name": "Lirilì Larilà",
+      "Passive": {
+        "ArenaDescription": "Começa o combate com {chargesStart} cargas.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será o Za Warudo: para o tempo e dá {1.Actions} golpes de {1.Multiplier} do seu ataque em TODOS os inimigos da Arena.",
+        "Description": "Começa o combate com {chargesStart} cargas.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será o Za Warudo: para o tempo e dá {1.Actions} golpes de {1.Multiplier} do seu ataque em TODOS os inimigos.",
+        "Effects": [
+          {
+            "Actions": 4,
+            "AllTargets": true,
+            "Every": 5,
+            "First": true,
+            "Multiplier": 0.5,
+            "Type": "TimeStop"
+          }
+        ],
+        "Name": "Za Warudo"
+      },
+      "Rarity": "Mythic",
+      "Role": "Fighter",
+      "Shout": "Lirilì larilà!"
+    },
+    {
+      "Base": {
+        "Atk": 120,
+        "Hp": 1100,
+        "Spd": 170
+      },
+      "Description": "Gato azul de chapéu de cogumelo que está sempre indo ali, com um caracol de carona e o bolso cheio de pedra.",
+      "Growth": {
+        "Atk": 11.5,
+        "Hp": 10,
+        "Spd": 3
+      },
+      "Id": "IndoAli",
+      "Name": "Indo Ali",
+      "Passive": {
+        "ArenaDescription": "Não sai do lugar e sempre atira no inimigo com menos Vida.\n\nCausa {1.FarPercent} a mais de dano em quem não está perto dele.\n\nCausa mais {1.Percent} para cada brainrot entre ele e o alvo.",
+        "Description": "Sempre atira no último inimigo da fila.\n\nCausa {1.Percent} a mais de dano para cada brainrot entre ele e o alvo.",
+        "Effects": [
+          {
+            "FarPercent": 0.2,
+            "Percent": 0.1,
+            "Type": "BackShot"
+          }
+        ],
+        "Name": "Pedrada"
+      },
+      "Rarity": "Mythic",
+      "Role": "Speedy",
+      "Shout": "Indo ali... já volto!"
+    },
+    {
+      "Base": {
+        "Atk": 115,
+        "Hp": 840,
+        "Spd": 115
+      },
+      "Description": "Metade camarão, metade gato, cem por cento confuso: mia, nada e ninguém entende como.",
+      "Growth": {
+        "Atk": 11.8,
+        "Hp": 10.6,
+        "Spd": 5.6
+      },
+      "Id": "TrippiTroppi",
+      "Name": "Trippi Troppi",
+      "Passive": {
+        "Description": "Uma vez por luta, ao cair, volta com {1.Percent} da Vida e +{1.Fury} de Ataque.",
+        "Effects": [
+          {
+            "Fury": 0.3,
+            "Percent": 0.3,
+            "Type": "Revive",
+            "Uses": 1
+          }
+        ],
+        "Name": "Sete Vidas"
+      },
+      "Rarity": "Legendary",
+      "Role": "Speedy",
+      "Shout": "Trippi troppi, troppa trippa!"
+    },
+    {
+      "Base": {
+        "Atk": 90,
+        "Hp": 1850,
+        "Spd": 170
+      },
+      "Description": "Sapo de corpo de pneu e pernas humanas que encara todo mundo sem mudar a cara.",
+      "Growth": {
+        "Atk": 10.1,
+        "Hp": 16.9,
+        "Spd": 2.5
+      },
+      "Id": "BonecaAmbalabu",
+      "Name": "Boneca Ambalabu",
+      "Passive": {
+        "ArenaDescription": "Começa o combate com {chargesStart} cargas.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será atropelar todos os inimigos perto: {1.Pattern.1.Multiplier} do seu ataque e −{1.Pattern.1.Debuff.Percent} de Velocidade por {1.Pattern.1.Debuff.Turns:s}.",
+        "Description": "Começa o combate com {chargesStart} cargas.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será virar um pneu e atropelar TODOS os inimigos: {1.Pattern.1.Multiplier} do seu ataque em cada um e −{1.Pattern.1.Debuff.Percent} de Velocidade por {1.Pattern.1.Debuff.Turns} turnos.",
+        "Effects": [
+          {
+            "Pattern": [
+              {
+                "AllTargets": true,
+                "Debuff": {
+                  "Percent": 0.3,
+                  "Stat": "Spd",
+                  "Turns": 2
+                },
+                "Multiplier": 1
+              }
+            ],
+            "Repeat": true,
+            "Type": "AttackPattern"
+          }
+        ],
+        "Name": "Pneu Atropelador"
+      },
+      "Rarity": "Mythic",
+      "Role": "Tank",
+      "Shout": "Ambalabu! Ambalabu!"
+    },
+    {
+      "Base": {
+        "Atk": 125,
+        "Hp": 1080,
+        "Spd": 80
+      },
+      "Description": "Chimpanzé que mora dentro de uma banana descascada e não divide a fruta com ninguém.",
+      "Growth": {
+        "Atk": 12.2,
+        "Hp": 13.4,
+        "Spd": 4.3
+      },
+      "Id": "ChimpanziniBananini",
+      "Name": "Chimpanzini Bananini",
+      "Passive": {
+        "Description": "Ao atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será pular {1.Pattern.3.Hits} vezes na cabeça do alvo, com {1.Pattern.3.Multiplier} do seu ataque cada.",
+        "Effects": [
+          {
+            "Pattern": [
+              {
+                "Hits": 3,
+                "Multiplier": 0.75,
+                "SameTarget": true
+              }
+            ],
+            "Repeat": true,
+            "Type": "AttackPattern"
+          }
+        ],
+        "Name": "Pulo na Cabeça"
+      },
+      "Rarity": "Legendary",
+      "Role": "Fighter",
+      "Shout": "Chimpanzini bananini, wa-wa-wa!"
+    },
+    {
+      "Base": {
+        "Atk": 150,
+        "Hp": 1600,
+        "Spd": 140
+      },
+      "Description": "Bailarina de tutu rosa com uma xícara de cappuccino no lugar da cabeça, que nunca derrama uma gota.",
+      "Growth": {
+        "Atk": 14.4,
+        "Hp": 13.6,
+        "Spd": 7.3
+      },
+      "Id": "BallerinaCappuccina",
+      "Name": "Ballerina Cappuccina",
+      "Passive": {
+        "Description": "Ao ser atacada, recebe uma carga.\n\nCom {charges} carga, o seu próximo ataque dá {1.Multiplier} do seu ataque e ainda pode ser crítico.",
+        "Effects": [
+          {
+            "Multiplier": 2.75,
+            "Type": "HurtCharge"
+          }
+        ],
+        "Name": "Pirueta"
+      },
+      "Rarity": "Mythic",
+      "Role": "Speedy",
+      "Shout": "Ballerina Cappuccina, mi-mi-mi!"
+    },
+    {
+      "Base": {
+        "Atk": 380,
+        "Hp": 1200,
+        "Spd": 160
+      },
+      "Description": "Xícara de cappuccino ninja com duas katanas que ataca antes de você terminar o café.",
+      "Growth": {
+        "Atk": 22,
+        "Hp": 14.6,
+        "Spd": 5.5
+      },
+      "Id": "CappuccinoAssassino",
+      "Name": "Cappuccino Assassino",
+      "Passive": {
+        "ArenaDescription": "+{1.Chance} de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de {3.Multiplier} do seu ataque e congela o inimigo enquanto revida\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "Description": "+{1.Chance} de crítico\n\nComeça a partida com 100% de esquiva que dura até se esquivar.\n\nAté 3 vezes na partida, quando esquivar, revida com um golpe de {3.Multiplier} do seu ataque\n\nEm Super chefes, o revide causa metade do dano.\n\nAo causar um crítico, recebe 100% de esquiva que dura até se esquivar.",
+        "Effects": [
+          {
+            "Chance": 0.1,
+            "Type": "Crit"
+          },
+          {
+            "Type": "FirstDodge"
+          },
+          {
+            "ArenaFreeze": 0.85,
+            "Limit": 3,
+            "Multiplier": 0.3,
+            "SuperBossShare": 0.5,
+            "Type": "DodgeRiposte"
+          }
+        ],
+        "Name": "Golpe Ninja"
+      },
+      "Rarity": "Secret",
+      "Role": "Attacker",
+      "Shout": "Cappuccino assassino!"
+    },
+    {
+      "Base": {
+        "Atk": 135,
+        "Hp": 1920,
+        "Spd": 75
+      },
+      "Description": "Camelo de botas com corpo de geladeira, sempre pronto para atravessar o deserto gelado.",
+      "Growth": {
+        "Atk": 13.6,
+        "Hp": 23.8,
+        "Spd": 3.3
+      },
+      "Id": "FrigoCamelo",
+      "Name": "Frigo Camelo",
+      "Passive": {
+        "Description": "No começo da luta, dá a todo o time um escudo de {1.Percent} da Vida máxima do Frigo.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque também dá ao time mais {2.Percent} da Vida máxima dele de escudo.",
+        "Effects": [
+          {
+            "Percent": 0.1,
+            "Type": "TeamShield"
+          },
+          {
+            "Every": 3,
+            "Percent": 0.02,
+            "Type": "TeamShieldEvery"
+          }
+        ],
+        "Name": "Câmara Fria"
+      },
+      "Rarity": "Mythic",
+      "Role": "Tank",
+      "Shout": "Frigo camelo!"
+    },
+    {
+      "Base": {
+        "Atk": 210,
+        "Hp": 1750,
+        "Spd": 210
+      },
+      "Description": "Tubarão azul de três pernas que corre pela praia de tênis azul e jura que é o dono da trend.",
+      "Growth": {
+        "Atk": 21.2,
+        "Hp": 19.3,
+        "Spd": 10.3
+      },
+      "Id": "TralaleroTralala",
+      "Name": "Tralalero Tralala",
+      "Passive": {
+        "ArenaDescription": "{1.Chance} de chance de o ataque ser uma onda que acerta todos os inimigos perto: o primeiro leva {1.Multiplier} do seu ataque e cada um a mais leva {1.Falloff} a menos que o anterior.",
+        "Description": "{1.Chance} de chance de o ataque ser uma onda que acerta TODOS os inimigos: o primeiro leva {1.Multiplier} do seu ataque e cada um a mais leva {1.Falloff} a menos que o anterior.",
+        "Effects": [
+          {
+            "AllTargets": true,
+            "Chance": 0.3,
+            "Falloff": 0.5,
+            "Multiplier": 1.75,
+            "Replace": true,
+            "Type": "ExtraAttack"
+          }
+        ],
+        "Name": "Surfe Tralalá"
+      },
+      "Rarity": "Secret",
+      "Role": "Speedy",
+      "Shout": "Tralalero tralalà!"
+    },
+    {
+      "Base": {
+        "Atk": 280,
+        "Hp": 2200,
+        "Spd": 150
+      },
+      "Description": "Tronco de madeira de olhos arregalados que bate o taco na porta até você acordar para o sahur.",
+      "Growth": {
+        "Atk": 29.3,
+        "Hp": 18.9,
+        "Spd": 7.8
+      },
+      "Id": "TungTungTungSahur",
+      "Name": "Tung Tung Tung Sahur",
+      "Passive": {
+        "Description": "Ao atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será {1.Pattern.3.Hits} pancadas no alvo; a última dá {1.Pattern.3.FinalMultiplier} do seu ataque.\n\nTodo ataque destrói {2.Percent} do escudo máximo do alvo antes do dano.",
+        "Effects": [
+          {
+            "Pattern": [
+              {
+                "FinalMultiplier": 2.75,
+                "Hits": 3,
+                "SameTarget": true
+              }
+            ],
+            "Repeat": true,
+            "Type": "AttackPattern"
+          },
+          {
+            "Percent": 0.15,
+            "Type": "ShieldBreak"
+          }
+        ],
+        "Name": "Tung! Tung! Tung!"
+      },
+      "Rarity": "Secret",
+      "Role": "Attacker",
+      "Shout": "Tung tung tung... SAHUR!"
+    },
+    {
+      "Base": {
+        "Atk": 185,
+        "Hp": 1600,
+        "Spd": 170
+      },
+      "Description": "Crocodilo que virou avião bombardeiro e passa o dia sobrevoando a ilha de boca aberta.",
+      "Growth": {
+        "Atk": 18.9,
+        "Hp": 33,
+        "Spd": 4.3
+      },
+      "Id": "BombardiroCrocodilo",
+      "Name": "Bombardiro Crocodilo",
+      "Passive": {
+        "ArenaDescription": "Começa o combate com {chargesStart} cargas.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma NUKE em todos os inimigos da Arena com {1.Multiplier} do seu ataque.",
+        "Description": "Começa o combate com {chargesStart} cargas.\n\nAo atacar, recebe uma carga.\n\nCom {charges} cargas, o seu próximo ataque será uma NUKE em TODOS os inimigos com {1.Multiplier} do seu ataque.",
+        "Effects": [
+          {
+            "Every": 4,
+            "Multiplier": 3,
+            "Type": "OpeningStrike"
+          }
+        ],
+        "Name": "NUKE"
+      },
+      "Rarity": "Secret",
+      "Role": "Tank",
+      "Shout": "Bombardiro crocodilo!"
+    }
+  ]
+}

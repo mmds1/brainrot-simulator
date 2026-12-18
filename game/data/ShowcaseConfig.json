@@ -1,0 +1,94 @@
+{
+  "AutoCollectSeconds": 15,
+  "CollectCooldown": 1,
+  "IncomeTick": 1,
+  "LockDistance": 35,
+  "NameplateDistance": 60,
+  "PlotButtonsAbove": 40,
+  "SlotBaseDiamonds": 4,
+  "SlotDiamondsPerLevel": 1,
+  "SlotFirstColor": "#ffffff",
+  "SlotGlowHeight": 1.2,
+  "SlotLayerDarken": 0.86,
+  "SlotMaxLevel": 7,
+  "SlotPrices": [
+    0,
+    100,
+    500,
+    2000,
+    10000,
+    100000,
+    1000000,
+    5000000,
+    50000000,
+    500000000,
+    3000000000,
+    20000000000
+  ],
+  "SlotRarities": [
+    "Common",
+    "Uncommon",
+    "Rare",
+    "Epic",
+    "Legendary",
+    "Mythic",
+    "Secret"
+  ],
+  "SlotUpgradeCosts": [
+    3000,
+    15000,
+    100000,
+    1000000,
+    100000000,
+    1000000000
+  ],
+  "StartingSlots": 0,
+  "VaultCoins": {
+    "BurstGravity": 60,
+    "BurstScale": 1.5,
+    "BurstSpeed": [
+      22,
+      34
+    ],
+    "Color": "#ffcd28",
+    "Diameter": 1.5,
+    "GlowLonger": 1.6,
+    "HitDistance": 1.6,
+    "HomeAccel": 140,
+    "HomeDelay": [
+      0.28,
+      0.45
+    ],
+    "HomeSpeed": 12,
+    "HomeTurn": 6,
+    "MaxCount": 15,
+    "MaxLife": 3.5,
+    "MeshSize": {
+      "X": 2,
+      "Y": 0.446,
+      "Z": 2
+    },
+    "PerStage": 3,
+    "PitchStep": 0.025,
+    "SpawnSpread": 0.45,
+    "SpinSpeed": [
+      8,
+      16
+    ]
+  },
+  "VaultCollectAbove": 20,
+  "VaultCollectAnimations": [
+    "withdraw_money",
+    "withdraw_money2"
+  ],
+  "VaultCollectDistance": 30,
+  "VaultDisplayDistance": 55,
+  "VaultMinCap": 1000,
+  "VaultModel": "Cofre",
+  "VaultReachMargin": 0.5,
+  "VaultResetDelay": 0.15,
+  "VaultRingColor": "#ffcd46",
+  "VaultRingScale": 1.1,
+  "VaultStageBone": "estagio",
+  "VaultStages": 5
+}

@@ -3,6 +3,7 @@
 > Battle simulator for the Roblox game Brainrot Fighter (3v3 real-time PvP fights, the Piñata event, the Tower "Inferno" climb with 0–15 rebirths 5000-fight Portal Dungeon runs per difficulty and the Tower's rotating Super boss). Static site:
 > the game's own Luau combat engine runs in the browser (luau-web) or locally with Lune. No server, no API key.
 
+- [game/](https://mmds1.github.io/brainrot-simulator/game/llms.txt): **full game API** — every system, event, shop and number of the game (rules + config JSON), start at game/index.json
 - [API.md](https://mmds1.github.io/brainrot-simulator/API.md): request/response format (Portuguese, English summary at the top)
 - [data.json](https://mmds1.github.io/brainrot-simulator/data.json): species, role tags, abilities per star, artifacts, mutations, limits
 - [api.html](https://mmds1.github.io/brainrot-simulator/api.html): `api.html?q=<URL-encoded JSON>` runs fights in a browser and prints JSON in `<pre id="result">` (wait for `document.body.dataset.done == "1"`)

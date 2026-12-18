@@ -1,0 +1,59 @@
+{
+  "Airdrop": {
+    "AggroRadius": 20,
+    "CastRange": 6,
+    "Count": 0,
+    "GiveUpCooldown": 2,
+    "GiveUpSeconds": 2,
+    "HitCooldown": 5,
+    "SpawnBefore": 10,
+    "SpawnDistance": [
+      25,
+      45
+    ],
+    "WanderEvery": [
+      2,
+      4
+    ],
+    "WanderRadius": 40
+  },
+  "Balloon": {
+    "AggroRadius": 20,
+    "ChaseCooldown": 3,
+    "ChaseSeconds": 1,
+    "Count": 0,
+    "MaxPlayers": 2,
+    "SpawnDistance": [
+      20,
+      40
+    ],
+    "SwingRange": 15,
+    "WanderEvery": [
+      2,
+      4
+    ],
+    "WanderRadius": 40
+  },
+  "JumpMinDistance": 3,
+  "King": {
+    "AggroRadius": 10,
+    "CircleSpread": 0.6,
+    "Max": 8,
+    "SwingEvery": 3.5
+  },
+  "Path": {
+    "AgentHeight": 5,
+    "AgentRadius": 2,
+    "Every": 1.5,
+    "GoalMoved": 4,
+    "Reach": 3,
+    "Spacing": 6
+  },
+  "StepProbeAhead": 3.5,
+  "StepProbeHeight": 1.2,
+  "StuckCheck": 0.6,
+  "StuckStuds": 1.5,
+  "SwingRange": 7,
+  "Tag": "BatBot",
+  "Think": 0.1
+}

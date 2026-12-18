@@ -1,0 +1,220 @@
+{
+  "Artifacts": {
+    "AoE": {
+      "Arrow": 2,
+      "Boots": 1,
+      "Crystal": 4,
+      "Judgment": 4,
+      "Scythe": 2,
+      "Torch": 4,
+      "Trident": 3
+    },
+    "MultiHit": {
+      "Crystal": 4
+    },
+    "None": {
+      "Arrow": 2,
+      "Boots": 2,
+      "Chestplate": 3,
+      "Dagger": 2,
+      "GoldenApple": 2,
+      "Scythe": 3,
+      "Trident": 3
+    },
+    "Ranged": {
+      "Arrow": 4,
+      "Boots": 1,
+      "Crystal": 3,
+      "Judgment": 2,
+      "Torch": 3,
+      "Trident": 4
+    },
+    "SingleTarget": {
+      "Arrow": 4,
+      "Boots": 1,
+      "Crystal": 3,
+      "Judgment": 2,
+      "Scythe": 2,
+      "Torch": 3,
+      "Trident": 4
+    },
+    "Tank": {
+      "Cactus": 3,
+      "Chestplate": 4,
+      "GoldenApple": 3,
+      "Heart": 4,
+      "Scythe": 1,
+      "Wine": 4
+    }
+  },
+  "FixedArtifacts": {
+    "BobritoBandito": [
+      "Crystal"
+    ],
+    "BurbaloniLuliloli": [
+      "Cactus"
+    ],
+    "FrigoCamelo": [
+      "Chestplate"
+    ],
+    "LiriliLarila": [
+      "Crystal"
+    ],
+    "Morangofanto": [
+      "Chestplate"
+    ],
+    "Morangofanto2": [
+      "Chestplate"
+    ]
+  },
+  "PerfumeChance": {
+    "AoE": 0.12,
+    "Other": 0.06
+  },
+  "PerfumeSpecies": {
+    "BonecaAmbalabu": 0.12
+  },
+  "Species": {
+    "BallerinaCappuccina": [
+      "SingleTarget"
+    ],
+    "BallerinoLololo": [
+      "Tank"
+    ],
+    "BlueberriniOctopussini": [
+      "Tank"
+    ],
+    "BobriniCococosini": [
+      "Tank"
+    ],
+    "BobritoBandito": [
+      "SingleTarget",
+      "MultiHit"
+    ],
+    "BombardiroCrocodilo": [
+      "AoE"
+    ],
+    "BombombiniGusini": [
+      "SingleTarget"
+    ],
+    "BonecaAmbalabu": [
+      "Tank",
+      "AoE"
+    ],
+    "BrrBrrPatapim": [
+      "Tank"
+    ],
+    "BrriBrriBicusDicusBombicus": [
+      "Tank"
+    ],
+    "BurbaloniLuliloli": [
+      "Tank"
+    ],
+    "CappuccinoAssassino": [
+      "SingleTarget"
+    ],
+    "ChimpanziniBananini": [
+      "SingleTarget",
+      "MultiHit"
+    ],
+    "CocofantoElefanto": [
+      "Tank"
+    ],
+    "EspressonaSignora": [
+      "SingleTarget",
+      "MultiHit"
+    ],
+    "FrigoCamelo": [
+      "Tank"
+    ],
+    "GlorboFruttodrillo": [
+      "SingleTarget"
+    ],
+    "IlCactoHipopotamo": [
+      "Tank"
+    ],
+    "IndoAli": [
+      "SingleTarget",
+      "Ranged"
+    ],
+    "LaVacaSaturnoSaturnita": [
+      "Tank"
+    ],
+    "LiriliLarila": [
+      "AoE",
+      "MultiHit"
+    ],
+    "Morangofanto": [
+      "Tank"
+    ],
+    "Morangofanto2": [
+      "Tank"
+    ],
+    "OdinDinDinDun": [
+      "SingleTarget"
+    ],
+    "OrangutiniAnanassini": [
+      "Tank"
+    ],
+    "OrcaleroOrcala": [
+      "AoE"
+    ],
+    "PaPaPimPaPaPum": [
+      "SingleTarget"
+    ],
+    "Pakrahmatmamat": [
+      "SingleTarget"
+    ],
+    "PenguinoCocosino": [
+      "Tank"
+    ],
+    "PotHotspot": [
+      "SingleTarget"
+    ],
+    "PrrPrrAquapim": [
+      "Tank"
+    ],
+    "RhinoToasterino": [
+      "SingleTarget"
+    ],
+    "SpioniroGolubiro": [
+      "SingleTarget"
+    ],
+    "TralaleroTralala": [
+      "AoE",
+      "SingleTarget"
+    ],
+    "TungTungTungSahur": [
+      "SingleTarget",
+      "MultiHit"
+    ]
+  },
+  "SpeciesArtifacts": {
+    "BallerinoLololo": {
+      "Heart": 3
+    },
+    "BananitaDolphinita": {
+      "Dagger": 4
+    },
+    "BombardiroCrocodilo": {
+      "Judgment": 4,
+      "Torch": 3
+    },
+    "CappuccinoAssassino": {
+      "Dagger": 5
+    },
+    "IlCactoHipopotamo": {
+      "Cactus": 4
+    },
+    "LiriliLarila": {
+      "Judgment": 2,
+      "Torch": 2
+    },
+    "OrangutiniAnanassini": {
+      "Cactus": 3
+    },
+    "ZibraZubraZibralini": {
+      "Dagger": 4
+    }
+  }
+}

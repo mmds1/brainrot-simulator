@@ -1,0 +1,1267 @@
+{
+  "BlessingEvery": 5,
+  "BlessingRarities": [
+    {
+      "From": 30,
+      "Weights": [
+        {
+          "Chance": 0.3,
+          "Rarity": "Common"
+        },
+        {
+          "Chance": 0.7,
+          "Rarity": "Rare"
+        }
+      ]
+    },
+    {
+      "From": 50,
+      "Weights": [
+        {
+          "Chance": 0.3,
+          "Rarity": "Rare"
+        },
+        {
+          "Chance": 0.7,
+          "Rarity": "Legendary"
+        }
+      ]
+    }
+  ],
+  "BlessingRarityBonus": {
+    "Common": 1,
+    "Legendary": 2.5,
+    "Rare": 1.5
+  },
+  "Blessings": [
+    {
+      "Emoji": "⚔️",
+      "Id": "Atk",
+      "Name": "Fúria",
+      "Stat": "Atk",
+      "Text": "Ataque",
+      "Value": 0.12
+    },
+    {
+      "Effect": "Shield",
+      "Emoji": "🛡️",
+      "Field": "Percent",
+      "Id": "Shield",
+      "Name": "Couraça",
+      "Text": "Escudo inicial",
+      "Value": 0.12
+    },
+    {
+      "Effect": "Lifesteal",
+      "Emoji": "🩸",
+      "Field": "Percent",
+      "Id": "Lifesteal",
+      "Name": "Sanguessuga",
+      "Text": "Roubo de vida",
+      "Value": 0.1
+    },
+    {
+      "Cap": 0.35,
+      "Effect": "Reflect",
+      "Emoji": "🌵",
+      "Field": "Percent",
+      "Id": "Thorns",
+      "Name": "Espinhos",
+      "Text": "Espinhos",
+      "Value": 0.12
+    },
+    {
+      "Effect": "Crit",
+      "Emoji": "🎯",
+      "Field": "Chance",
+      "Id": "Crit",
+      "Name": "Olhar afiado",
+      "Text": "Crítico",
+      "Value": 0.12
+    },
+    {
+      "Emoji": "❤️",
+      "Id": "Hp",
+      "Name": "Vigor",
+      "Stat": "Hp",
+      "Text": "Vida",
+      "Value": 0.15
+    },
+    {
+      "Cap": 0.12,
+      "Effect": "Dodge",
+      "Emoji": "💨",
+      "Field": "Chance",
+      "Id": "Dodge",
+      "Name": "Agilidade",
+      "Text": "Esquiva",
+      "Value": 0.06
+    },
+    {
+      "Emoji": "⚡",
+      "Id": "Spd",
+      "Name": "Pressa",
+      "Stat": "Spd",
+      "Text": "Velocidade",
+      "Value": 0.1
+    },
+    {
+      "Effect": "DamageReduction",
+      "Emoji": "🐢",
+      "Field": "Percent",
+      "Id": "Armor",
+      "Name": "Pele grossa",
+      "Text": "Redução de dano",
+      "Value": 0.1,
+      "Values": {
+        "Legendary": 0.18,
+        "Rare": 0.1
+      }
+    },
+    {
+      "Cap": 0.4,
+      "Effect": "HealPerTurn",
+      "Emoji": "🌿",
+      "Field": "Percent",
+      "Id": "Regen",
+      "Name": "Regeneração",
+      "Text": "Cura por turno",
+      "Value": 0.03
+    },
+    {
+      "Cap": 0.2,
+      "Effect": "DeathBurst",
+      "Emoji": "💣",
+      "Field": "Percent",
+      "Id": "DeathBurst",
+      "MinRoom": 30,
+      "Name": "Mártir explosivo",
+      "NoBoss": true,
+      "Text": "Explosão ao cair dos inimigos comuns",
+      "Value": 0.04,
+      "Values": {
+        "Common": 0.04,
+        "Legendary": 0.16,
+        "Rare": 0.08
+      }
+    },
+    {
+      "Effect": "Revive",
+      "Emoji": "✨",
+      "Extra": {
+        "Name": "Ressurreição",
+        "Pool": "EnemyRevive",
+        "PoolUses": 1,
+        "Uses": 1
+      },
+      "Field": "Percent",
+      "Flat": true,
+      "Id": "Revive",
+      "MinRoom": 50,
+      "Name": "Ressurreição",
+      "Once": true,
+      "Rarity": "Legendary",
+      "Text": "O primeiro inimigo que cair revive com 50% da Vida",
+      "Value": 0.5
+    },
+    {
+      "Effect": "Scorch",
+      "Emoji": "🔥",
+      "Extra": {
+        "Percent": 0.08
+      },
+      "Field": "Stacks",
+      "Flat": true,
+      "Id": "Scorch",
+      "Name": "Brasa viva",
+      "Once": true,
+      "Rarity": "Rare",
+      "Text": "Golpes queimam: 8% do Ataque por acúmulo, a cada turno global",
+      "Value": 1
+    }
+  ],
+  "Boss": {
+    "BackLine": [
+      "GiraffaCeleste"
+    ],
+    "Every": 5,
+    "Groups": [
+      {
+        "Count": 2,
+        "From": 75,
+        "StatScale": {
+          "Atk": 0.7,
+          "Hp": 0.7,
+          "Spd": 0.7
+        }
+      },
+      {
+        "Count": 3,
+        "From": 95,
+        "StatScale": {
+          "Atk": 0.7,
+          "Hp": 0.7,
+          "Spd": 0.7
+        }
+      }
+    ],
+    "Late": {
+      "After": 40,
+      "Every": 5,
+      "Percent": 0.015,
+      "Stats": [
+        "Hp",
+        "Atk",
+        "Spd"
+      ]
+    },
+    "Name": "Guardião do Portal",
+    "Size": 500,
+    "SoloExclude": [
+      "GiraffaCeleste"
+    ],
+    "StatMultiplier": {
+      "Atk": 1.5,
+      "Hp": 3,
+      "Spd": 1.1
+    },
+    "StatPerGuardian": {
+      "Atk": 0.1,
+      "Spd": 0.03
+    }
+  },
+  "BossFinish": {
+    "FlashColor": "#fff0c8",
+    "Seconds": 1.1,
+    "Sound": {
+      "Volume": 0.6
+    },
+    "Zoom": 0.3
+  },
+  "CardCount": 3,
+  "CardRarities": [
+    {
+      "Color": "#bec3cd",
+      "Id": "Common",
+      "LuckFactor": 0,
+      "Name": "Comum",
+      "Weight": 74
+    },
+    {
+      "Color": "#4696ff",
+      "Id": "Rare",
+      "LuckFactor": 1.5,
+      "Name": "Raro",
+      "Weight": 20
+    },
+    {
+      "Color": "#ffbe28",
+      "Exact": true,
+      "Id": "Legendary",
+      "LuckFactor": 1,
+      "Name": "Lendário",
+      "Weight": 5
+    },
+    {
+      "Color": "#ff78e6",
+      "Exact": true,
+      "Id": "Prismatic",
+      "LuckFactor": 1,
+      "Name": "Prismático",
+      "Paint": "Secret",
+      "Weight": 1
+    }
+  ],
+  "CardSounds": {
+    "Pick": {
+      "Volume": 0.5
+    }
+  },
+  "Cards": [
+    {
+      "Cap": 1,
+      "Emoji": "💚",
+      "HideFrom": 0.9,
+      "Id": "Heal",
+      "Kind": "Heal",
+      "Name": "Fôlego",
+      "Target": "Run",
+      "Text": "Cura por sala",
+      "Values": {
+        "Common": 0.14,
+        "Legendary": 0.5,
+        "Rare": 0.28
+      }
+    },
+    {
+      "Emoji": "⚔️",
+      "Id": "TeamAtk",
+      "Kind": "Stat",
+      "Name": "Força do grupo",
+      "Stat": "Atk",
+      "Target": "Team",
+      "Text": "Ataque",
+      "Values": {
+        "Common": 0.1,
+        "Legendary": 0.4,
+        "Rare": 0.2
+      }
+    },
+    {
+      "Emoji": "❤️",
+      "Id": "TeamHp",
+      "Kind": "Stat",
+      "Name": "Pele de pedra",
+      "Stat": "Hp",
+      "Target": "Team",
+      "Text": "Vida máxima",
+      "Values": {
+        "Common": 0.1,
+        "Legendary": 0.4,
+        "Rare": 0.2
+      }
+    },
+    {
+      "Emoji": "💨",
+      "Id": "TeamSpd",
+      "Kind": "Stat",
+      "Name": "Pés ligeiros",
+      "Stat": "Spd",
+      "Target": "Team",
+      "Text": "Velocidade",
+      "Values": {
+        "Common": 0.1,
+        "Legendary": 0.4,
+        "Rare": 0.2
+      }
+    },
+    {
+      "Effect": "Lifesteal",
+      "Emoji": "🩸",
+      "Field": "Percent",
+      "Id": "TeamLifesteal",
+      "Kind": "Effect",
+      "Name": "Vampirismo",
+      "Target": "Team",
+      "Text": "Roubo de vida",
+      "Values": {
+        "Common": 0.06,
+        "Legendary": 0.24,
+        "Rare": 0.12
+      }
+    },
+    {
+      "Effect": "Crit",
+      "Emoji": "🎯",
+      "Field": "Chance",
+      "Id": "TeamCrit",
+      "Kind": "Effect",
+      "Name": "Olho de águia",
+      "Target": "Team",
+      "Text": "Crítico",
+      "Values": {
+        "Common": 0.1,
+        "Legendary": 0.4,
+        "Rare": 0.2
+      }
+    },
+    {
+      "Effect": "CritDamage",
+      "Emoji": "💥",
+      "Field": "Bonus",
+      "Id": "TeamCritDamage",
+      "Kind": "Effect",
+      "Name": "Golpe certeiro",
+      "Target": "Team",
+      "Text": "Dano crítico",
+      "Values": {
+        "Legendary": 0.8,
+        "Rare": 0.4
+      }
+    },
+    {
+      "Effect": "Reflect",
+      "Emoji": "🌵",
+      "Field": "Percent",
+      "Id": "TeamThorns",
+      "Kind": "Effect",
+      "Name": "Espinheiro",
+      "Target": "Team",
+      "Text": "Espinhos",
+      "Values": {
+        "Common": 0.1,
+        "Legendary": 0.4,
+        "Rare": 0.2
+      }
+    },
+    {
+      "Effect": "Shield",
+      "Emoji": "🛡️",
+      "Field": "Percent",
+      "Id": "TeamShield",
+      "Kind": "Effect",
+      "Name": "Escudo inicial",
+      "Target": "Team",
+      "Text": "Escudo no começo da luta",
+      "Values": {
+        "Common": 0.1,
+        "Legendary": 0.4,
+        "Rare": 0.2
+      }
+    },
+    {
+      "Cap": 1,
+      "Effect": "Splash",
+      "Emoji": "⚡",
+      "Field": "Percent",
+      "Id": "Splash",
+      "Kind": "Effect",
+      "Name": "Raio em cadeia",
+      "Target": "Team",
+      "Text": "Dano que espalha nos outros inimigos",
+      "Values": {
+        "Common": 0.12,
+        "Legendary": 0.4,
+        "Rare": 0.25
+      }
+    },
+    {
+      "Effect": "DeathBurst",
+      "Emoji": "💣",
+      "Field": "Percent",
+      "Id": "DeathBurst",
+      "Kind": "Effect",
+      "Name": "Mártir explosivo",
+      "Target": "Team",
+      "Text": "Explode em todos os inimigos ao cair",
+      "Values": {
+        "Common": 0.2,
+        "Legendary": 0.85,
+        "Rare": 0.4
+      }
+    },
+    {
+      "Cap": 0.35,
+      "Effect": "HealPerTurn",
+      "Emoji": "🌿",
+      "Field": "Percent",
+      "Id": "Regen",
+      "Kind": "Effect",
+      "Name": "Regeneração",
+      "Target": "Team",
+      "Text": "Cura no início do seu turno",
+      "Values": {
+        "Common": 0.04,
+        "Legendary": 0.16,
+        "Rare": 0.08
+      }
+    },
+    {
+      "Emoji": "🍀",
+      "Id": "Luck",
+      "Kind": "Luck",
+      "Name": "Sorte de vantagens",
+      "Target": "Run",
+      "Text": "Chance de cartas melhores",
+      "Values": {
+        "Common": 0.5,
+        "Legendary": 2,
+        "Rare": 1
+      }
+    },
+    {
+      "Emoji": "⛲",
+      "Id": "FullHeal",
+      "Kind": "FullHeal",
+      "Name": "Fonte sagrada",
+      "Target": "Run",
+      "Text": "Cura agora quem está de pé",
+      "Values": {
+        "Common": 0.6
+      }
+    },
+    {
+      "Cap": 2,
+      "Emoji": "🃏",
+      "Id": "ExtraCard",
+      "Kind": "Cards",
+      "Name": "Mais opções",
+      "Target": "Run",
+      "Text": "Cartas para escolher",
+      "Values": {
+        "Rare": 1
+      }
+    },
+    {
+      "Emoji": "🧱",
+      "Id": "TankHp",
+      "Kind": "Stat",
+      "Name": "Muralha",
+      "Stat": "Hp",
+      "Target": "Tank",
+      "Text": "Vida máxima",
+      "Values": {
+        "Common": 0.24,
+        "Legendary": 1,
+        "Rare": 0.5
+      }
+    },
+    {
+      "Effect": "DamageReduction",
+      "Emoji": "🐢",
+      "Extra": {
+        "Chance": 1
+      },
+      "Field": "Percent",
+      "Id": "TankArmor",
+      "Kind": "Effect",
+      "Name": "Casco duro",
+      "Target": "Tank",
+      "Text": "Redução de dano",
+      "Values": {
+        "Common": 0.08,
+        "Legendary": 0.3,
+        "Rare": 0.18
+      }
+    },
+    {
+      "Effect": "Reflect",
+      "Emoji": "🦔",
+      "Field": "Percent",
+      "Id": "TankThorns",
+      "Kind": "Effect",
+      "Name": "Ouriço",
+      "Target": "Tank",
+      "Text": "Espinhos",
+      "Values": {
+        "Common": 0.16,
+        "Legendary": 0.64,
+        "Rare": 0.32
+      }
+    },
+    {
+      "Effect": "Shield",
+      "Emoji": "🏰",
+      "Field": "Percent",
+      "Id": "TankShield",
+      "Kind": "Effect",
+      "Name": "Bastião",
+      "Target": "Tank",
+      "Text": "Escudo no começo da luta",
+      "Values": {
+        "Common": 0.12,
+        "Legendary": 0.48,
+        "Rare": 0.24
+      }
+    },
+    {
+      "Cap": 1,
+      "Effect": "PoisonImmune",
+      "Emoji": "🧪",
+      "Field": "Chance",
+      "Flag": true,
+      "Id": "TankPoisonImmune",
+      "Kind": "Effect",
+      "Name": "Antídoto",
+      "Target": "Tank",
+      "Text": "Imune a veneno",
+      "Values": {
+        "Legendary": 1
+      }
+    },
+    {
+      "Cap": 0.9,
+      "Effect": "MetalSkin",
+      "Emoji": "🦾",
+      "Extra": {
+        "Every": 3
+      },
+      "Field": "Percent",
+      "Flag": true,
+      "Id": "TankMetalSkin",
+      "Kind": "Effect",
+      "Name": "Pele de metal",
+      "Target": "Tank",
+      "Text": "Começa a luta ativa: o próximo ataque que você tomar causa 90% menos dano. Volta depois de 3 turnos",
+      "Values": {
+        "Legendary": 0.9
+      }
+    },
+    {
+      "Cap": 0.4,
+      "Effect": "Trap",
+      "Emoji": "🧊",
+      "Extra": {
+        "Ice": true,
+        "Name": "Congelamento",
+        "Turns": 3
+      },
+      "Field": "Chance",
+      "Footnote": "Inimigos congelados têm suas melhorias desligadas",
+      "Id": "TankFreeze",
+      "Kind": "Effect",
+      "Name": "Congelamento",
+      "Target": "Tank",
+      "Text": "Chance de congelar por 3 turnos quem te ataca com ataque básico",
+      "Values": {
+        "Legendary": 0.4
+      }
+    },
+    {
+      "Effect": "OwnHpHit",
+      "Emoji": "👊",
+      "Field": "Percent",
+      "Id": "TankHeavyHands",
+      "Kind": "Effect",
+      "Name": "Mãos pesadas",
+      "Target": "Tank",
+      "Text": "Ataque básico causa dano extra da sua Vida máxima",
+      "Values": {
+        "Common": 0.04,
+        "Legendary": 0.16,
+        "Rare": 0.08
+      }
+    },
+    {
+      "Cap": 4,
+      "Effect": "LastStand",
+      "Emoji": "😡",
+      "Extra": {
+        "Name": "Fúria berserk"
+      },
+      "Field": "Hits",
+      "Flag": true,
+      "Id": "FighterBerserk",
+      "Kind": "Effect",
+      "Name": "Fúria berserk",
+      "Target": "Fighter",
+      "Text": "Ao ser abatido, se recusará a morrer e atacará 4x seguidas; se a luta terminar nesse período, sobrevive",
+      "Values": {
+        "Legendary": 4
+      }
+    },
+    {
+      "Again": 0.3,
+      "Emoji": "🗿",
+      "Id": "FighterStoneAge",
+      "Kind": "StoneAge",
+      "Name": "Idade da pedra",
+      "Note": "Perde a habilidade",
+      "Target": "Fighter",
+      "Text": "Vida, Ataque e Velocidade",
+      "Values": {
+        "Legendary": 0.7
+      }
+    },
+    {
+      "Cap": 0.05,
+      "Details": {
+        "Bad": [
+          "-2% de dano"
+        ],
+        "Good": [
+          "+5% de velocidade total",
+          "+2% de esquiva"
+        ],
+        "Intro": "Ao dar o golpe final em um brainrot você ganhará um acúmulo.",
+        "Title": "Cada acúmulo te dará:"
+      },
+      "Effect": "Shrink",
+      "Emoji": "🔬",
+      "Extra": {
+        "AtkPerStack": 0.02,
+        "DodgeCap": 0.6,
+        "DodgePerStack": 0.02,
+        "MaxStacks": 20,
+        "MinScale": 0.05,
+        "Name": "Máquina de encolhimento",
+        "Scale": 0.95
+      },
+      "Field": "Percent",
+      "Flag": true,
+      "Id": "AssassinShrink",
+      "Kind": "Effect",
+      "Name": "Máquina de encolhimento",
+      "Stacks": "ShrinkStacks",
+      "Target": "Assassin",
+      "Text": "Cada golpe final dá um acúmulo: +5% de velocidade total, +2% de esquiva e -2% de dano",
+      "Values": {
+        "Legendary": 0.05
+      }
+    },
+    {
+      "Cap": 5,
+      "Effect": "OpeningDodge",
+      "Emoji": "🌑",
+      "Extra": {
+        "Name": "Assassino das sombras"
+      },
+      "Field": "Turns",
+      "Flag": true,
+      "Id": "AssassinShadow",
+      "Kind": "Effect",
+      "Name": "Assassino das sombras",
+      "Target": "Assassin",
+      "Text": "100% de esquiva nos 5 primeiros turnos globais",
+      "Values": {
+        "Rare": 5
+      }
+    },
+    {
+      "Emoji": "🔥",
+      "Id": "FighterAtk",
+      "Kind": "Stat",
+      "Name": "Fúria",
+      "Stat": "Atk",
+      "Target": "Fighter",
+      "Text": "Ataque",
+      "Values": {
+        "Common": 0.24,
+        "Legendary": 1,
+        "Rare": 0.5
+      }
+    },
+    {
+      "Cap": 1,
+      "CombinedWith": "Splash",
+      "Effect": "Splash",
+      "Emoji": "🌊",
+      "Field": "Percent",
+      "Id": "FighterSplash",
+      "Kind": "Effect",
+      "Name": "Golpe largo",
+      "Target": "Fighter",
+      "Text": "Dano que espalha nos outros inimigos",
+      "Values": {
+        "Common": 0.25,
+        "Legendary": 1,
+        "Rare": 0.5
+      }
+    },
+    {
+      "Count": true,
+      "Effect": "Scorch",
+      "Emoji": "🔥",
+      "Extra": {
+        "Percent": 0.08
+      },
+      "Field": "Stacks",
+      "Id": "FighterScorch",
+      "Kind": "Effect",
+      "Name": "Brasa viva",
+      "Target": "Fighter",
+      "Text": "Acúmulos de queimadura por dano (8% do Ataque por acúmulo, a cada turno global)",
+      "Values": {
+        "Rare": 1
+      }
+    },
+    {
+      "Effect": "Lifesteal",
+      "Emoji": "🍷",
+      "Field": "Percent",
+      "Id": "FighterLifesteal",
+      "Kind": "Effect",
+      "Name": "Sede de sangue",
+      "Target": "Fighter",
+      "Text": "Roubo de vida",
+      "Values": {
+        "Common": 0.16,
+        "Legendary": 0.6,
+        "Rare": 0.32
+      }
+    },
+    {
+      "Effect": "ShieldSteal",
+      "Emoji": "🛡️",
+      "Field": "Percent",
+      "Id": "FighterShieldSteal",
+      "Kind": "Effect",
+      "Name": "Escudo de sangue",
+      "Target": "Fighter",
+      "Text": "Dano de ataques básicos e habilidades vira escudo",
+      "Values": {
+        "Legendary": 0.05
+      }
+    },
+    {
+      "Emoji": "💪",
+      "Id": "FighterHp",
+      "Kind": "Stat",
+      "Name": "Couro de batalha",
+      "Stat": "Hp",
+      "Target": "Fighter",
+      "Text": "Vida máxima",
+      "Values": {
+        "Common": 0.2,
+        "Legendary": 0.8,
+        "Rare": 0.4
+      }
+    },
+    {
+      "Effect": "Ambush",
+      "Emoji": "🐍",
+      "Field": "Percent",
+      "Id": "AssassinAmbush",
+      "Kind": "Effect",
+      "Name": "Golpe sorrateiro",
+      "Target": "Assassin",
+      "Text": "Sempre atacará primeiro, causando dano extra",
+      "Values": {
+        "Rare": 0.4
+      }
+    },
+    {
+      "Effect": "Crit",
+      "Emoji": "🎯",
+      "Field": "Chance",
+      "Id": "AssassinCrit",
+      "Kind": "Effect",
+      "Name": "Golpe mortal",
+      "Target": "Assassin",
+      "Text": "Crítico",
+      "Values": {
+        "Common": 0.2,
+        "Legendary": 0.7,
+        "Rare": 0.4
+      }
+    },
+    {
+      "Emoji": "🌑",
+      "Id": "AssassinSpd",
+      "Kind": "Stat",
+      "Name": "Sombra veloz",
+      "Stat": "Spd",
+      "Target": "Assassin",
+      "Text": "Velocidade",
+      "Values": {
+        "Common": 0.2,
+        "Legendary": 0.8,
+        "Rare": 0.4
+      }
+    },
+    {
+      "Cap": 0.6,
+      "Effect": "Dodge",
+      "Emoji": "👻",
+      "Field": "Chance",
+      "Id": "AssassinDodge",
+      "Kind": "Effect",
+      "Name": "Passo fantasma",
+      "Target": "Assassin",
+      "Text": "Esquiva",
+      "Values": {
+        "Common": 0.11,
+        "Legendary": 0.38,
+        "Rare": 0.23
+      }
+    },
+    {
+      "Effect": "Execute",
+      "Emoji": "💀",
+      "Field": "Bonus",
+      "Id": "AssassinExecute",
+      "Kind": "Effect",
+      "Name": "Execução",
+      "Target": "Assassin",
+      "Text": "Dano em quem tem menos de 35% de Vida",
+      "Values": {
+        "Common": 0.4,
+        "Legendary": 1.6,
+        "Rare": 0.8
+      }
+    },
+    {
+      "Cap": 0.5,
+      "Effect": "Pierce",
+      "Emoji": "🔪",
+      "Field": "ReductionPierce",
+      "Flag": true,
+      "Id": "AssassinPierce",
+      "Kind": "Effect",
+      "Name": "Lâmina perfurante",
+      "Target": "Assassin",
+      "Text": "Ignora 50% da redução de dano do inimigo",
+      "Values": {
+        "Rare": 0.5
+      }
+    },
+    {
+      "Cap": 1,
+      "Effect": "Pierce",
+      "Emoji": "👻",
+      "Field": "ShieldPierce",
+      "Flag": true,
+      "Id": "AssassinShieldPierce",
+      "Kind": "Effect",
+      "Name": "Golpe fantasma",
+      "Target": "Assassin",
+      "Text": "Seus danos atravessam todo o escudo",
+      "Values": {
+        "Legendary": 1
+      }
+    },
+    {
+      "Emoji": "👼",
+      "Id": "Revive",
+      "Kind": "Revive",
+      "Name": "Renascer",
+      "Target": "Run",
+      "Text": "Revive um aliado caído",
+      "Values": {
+        "Rare": 1
+      }
+    },
+    {
+      "Cap": 1,
+      "Emoji": "🎃",
+      "Flag": true,
+      "Id": "Scarecrow",
+      "Kind": "Dummy",
+      "Name": "Espantalho",
+      "Target": "Run",
+      "Text": "Um boneco de treino com muita Vida e escudo fica na frente do seu Tanque em todas as lutas",
+      "Values": {
+        "Legendary": 1
+      }
+    },
+    {
+      "Cap": 1,
+      "Emoji": "✌️",
+      "Flag": true,
+      "Id": "DoublePick",
+      "Kind": "Picks",
+      "Name": "Escolha dupla",
+      "Target": "Run",
+      "Text": "Pegue 2 cartas em toda escolha de vantagem",
+      "Values": {
+        "Prismatic": 1
+      }
+    }
+  ],
+  "Chest": {
+    "Base": {
+      "Easy": {
+        "Coins": 55000,
+        "Diamonds": 30
+      },
+      "Hard": {
+        "Coins": 1100000,
+        "Diamonds": 150
+      },
+      "Medium": {
+        "Coins": 165000,
+        "Diamonds": 60
+      }
+    },
+    "Cap": {
+      "Easy": {
+        "Coins": 25000000,
+        "Diamonds": 2500
+      },
+      "Hard": {
+        "Coins": 2000000000,
+        "Diamonds": 20000
+      },
+      "Medium": {
+        "Coins": 50000000,
+        "Diamonds": 5000
+      }
+    },
+    "DiamondGrowth": {
+      "Hard": 1.2038
+    },
+    "Growth": 1.25
+  },
+  "ChestFx": {
+    "Burst": [
+      260,
+      520
+    ],
+    "BurstTime": [
+      0.25,
+      0.4
+    ],
+    "Coins": 10,
+    "Diamonds": 10,
+    "FlyTime": [
+      0.45,
+      0.65
+    ],
+    "HitSound": {
+      "Volume": 0.12
+    },
+    "IconSize": 96,
+    "OpenSound": {
+      "Volume": 0.5
+    },
+    "PromptSize": 230,
+    "ShardHold": 1,
+    "Shards": 8,
+    "Spread": 0.5
+  },
+  "Color": "#aa5aff",
+  "Difficulties": [
+    {
+      "ArtifactRarity": "Rare",
+      "BossStars": 2,
+      "Color": "#5ad26e",
+      "Enemies": {
+        "Level": 100,
+        "MaxRarity": "Rare",
+        "MinRarity": "Common",
+        "Stars": 1
+      },
+      "Id": "Easy",
+      "Name": "Fácil",
+      "RarityRiseFrom": 35,
+      "Reference": {
+        "Level": 100,
+        "Rarity": "Legendary",
+        "Stars": 1
+      }
+    },
+    {
+      "ArtifactRarity": "Legendary",
+      "BossStars": 2,
+      "Color": "#ffaa32",
+      "Enemies": {
+        "Level": 150,
+        "MaxRarity": "Epic",
+        "MinRarity": "Uncommon",
+        "Stars": 1
+      },
+      "Id": "Medium",
+      "Name": "Médio",
+      "RarityRiseFrom": 30,
+      "Reference": {
+        "Level": 150,
+        "Rarity": "Mythic",
+        "Stars": 1
+      }
+    },
+    {
+      "ArtifactRarity": "Mythic",
+      "BossRarityFrom": {
+        "Secret": 15
+      },
+      "BossStars": 2,
+      "Color": "#ff4650",
+      "Enemies": {
+        "Level": 200,
+        "MinRarity": "Epic",
+        "Stars": 1
+      },
+      "Id": "Hard",
+      "Name": "Difícil",
+      "Reference": {
+        "Level": 200,
+        "Rarity": "Secret",
+        "Stars": 1
+      }
+    }
+  ],
+  "EffectCaps": {
+    "Splash": 1
+  },
+  "EnemyArtifacts": {
+    "Count": 2,
+    "UpgradeEvery": 10
+  },
+  "EnemyGrowth": {
+    "BossGolden": {
+      "From": 25,
+      "To": 25
+    },
+    "BossPlus3": {
+      "From": 15,
+      "To": 15
+    },
+    "BossRainbow": {
+      "From": 55,
+      "To": 55
+    },
+    "Golden": {
+      "From": 31,
+      "To": 50
+    },
+    "Plus2": {
+      "From": 11,
+      "To": 25
+    },
+    "Plus3": {
+      "From": 26,
+      "To": 40
+    },
+    "Rainbow": {
+      "From": 51,
+      "To": 70
+    }
+  },
+  "EnemyLate": {
+    "Every": 5,
+    "Stats": {
+      "Atk": {
+        "From": 35,
+        "Percent": 0.02
+      },
+      "Hp": {
+        "From": 35,
+        "Percent": 0.02
+      },
+      "Spd": {
+        "From": 65,
+        "Percent": 0.0125
+      }
+    }
+  },
+  "EnemyLevelPerRoom": 5,
+  "EnemySize": {
+    "From": 250,
+    "To": 400,
+    "ToRoom": 20
+  },
+  "EnemyTalent": 100,
+  "ExecuteThreshold": 0.35,
+  "HealPerRoom": 0.15,
+  "KeepTopRarities": 2,
+  "Keys": {
+    "Max": 6,
+    "PerRefill": 2,
+    "RefillSeconds": 10800
+  },
+  "Lighting": {
+    "Ambient": "#9682aa",
+    "Brightness": 0.6,
+    "ExposureCompensation": 0.07,
+    "OutdoorAmbient": "#78698c"
+  },
+  "MaxDistance": 24,
+  "PromptDistance": 12,
+  "RarityRise": {
+    "Every": 10,
+    "From": 25
+  },
+  "ReviveChance": 0.8,
+  "RevivePercent": 0.25,
+  "ReviveRarity": "Rare",
+  "Roles": [
+    {
+      "Color": "#5aaaff",
+      "Emoji": "🛡️",
+      "Id": "Tank",
+      "Name": "Tanque",
+      "Tags": [
+        "Tank"
+      ]
+    },
+    {
+      "Color": "#ffa03c",
+      "Emoji": "⚔️",
+      "Id": "Fighter",
+      "Name": "Lutador",
+      "Tags": [
+        "AoE"
+      ],
+      "Untagged": true
+    },
+    {
+      "Color": "#eb506e",
+      "Emoji": "🗡️",
+      "Id": "Assassin",
+      "Name": "Assassino",
+      "Tags": [
+        "SingleTarget",
+        "MultiHit"
+      ]
+    }
+  ],
+  "RoomLabel": {
+    "Color": "#aa6eff",
+    "Line": "Andar {room}",
+    "Title": "MASMORRA"
+  },
+  "RoomLabelEvery": 0.25,
+  "Rooms": {
+    "EnemyCount": 3,
+    "ReferenceRoom": 10
+  },
+  "Scarecrow": {
+    "EnemyShare": 0.5,
+    "Name": "Espantalho",
+    "Scale": 2,
+    "Spacing": 4.5,
+    "Species": "Scarecrow",
+    "Stats": [
+      {
+        "Hp": 2500,
+        "Shield": 1000
+      },
+      {
+        "Hp": 5000,
+        "Shield": 2500
+      },
+      {
+        "Hp": 10000,
+        "Shield": 5000
+      }
+    ],
+    "Yaw": -35
+  },
+  "SecondChanceMax": 2,
+  "Shards": {
+    "After": {
+      "Easy": {
+        "Room": 80,
+        "Shards": 8
+      },
+      "Hard": {
+        "Room": 80,
+        "Shards": 50
+      },
+      "Medium": {
+        "Room": 80,
+        "Shards": 20
+      }
+    },
+    "Base": {
+      "Easy": 1.1,
+      "Hard": 7.25,
+      "Medium": 2.2
+    },
+    "Cap": {
+      "Easy": 150,
+      "Hard": 1000,
+      "Medium": 300
+    },
+    "Color": "#5aeb50",
+    "Growth": 1.25,
+    "Name": "Estilhaços"
+  },
+  "Shop": [
+    {
+      "Item": "BaitBox",
+      "Price": 150
+    },
+    {
+      "Item": "RareCandy",
+      "Price": 400
+    },
+    {
+      "Item": "GiantMushroom",
+      "Price": 900
+    },
+    {
+      "Item": "MutationDust",
+      "Price": 1200
+    },
+    {
+      "Item": "GoldenSpray",
+      "Price": 3000
+    },
+    {
+      "Item": "RainbowSpray",
+      "Price": 7000
+    }
+  ],
+  "TopRarityOrder": 7
+}

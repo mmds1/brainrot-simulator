@@ -1,0 +1,85 @@
+{
+  "CycleSeconds": 43200,
+  "DayEpoch": 1796007600,
+  "MaxSpins": 5,
+  "OnlineDailyMax": 5,
+  "OnlineSeconds": 1800,
+  "SaveEvery": 15,
+  "Sectors": [
+    {
+      "Amount": 7,
+      "Chance": 30,
+      "Item": "BaitWorm",
+      "Rarity": "Common",
+      "Text": "7 Minhocas"
+    },
+    {
+      "Amount": 8,
+      "Chance": 14,
+      "Item": "BaitLadybug",
+      "Rarity": "Rare",
+      "Text": "8 Joaninhas"
+    },
+    {
+      "Amount": 15,
+      "Chance": 22,
+      "Item": "BaitWorm",
+      "Rarity": "Uncommon",
+      "Text": "15 Minhocas"
+    },
+    {
+      "Amount": 2,
+      "Chance": 10,
+      "Item": "BaitBox",
+      "Rarity": "Epic",
+      "Text": "2 Caixas de iscas"
+    },
+    {
+      "Amount": 15,
+      "Chance": 13,
+      "Item": "BaitCricket",
+      "Rarity": "Rare",
+      "Text": "15 Grilos"
+    },
+    {
+      "Amount": 4,
+      "Chance": 7,
+      "Item": "BaitBox",
+      "Rarity": "Legendary",
+      "Text": "4 Caixas de iscas"
+    },
+    {
+      "Amount": 3,
+      "Chance": 3,
+      "Item": "BaitGoldenWorm",
+      "Rarity": "Mythic",
+      "Text": "3 Minhocas Douradas"
+    },
+    {
+      "Amount": 10,
+      "Chance": 1,
+      "Item": "BaitGoldenWorm",
+      "Rarity": "Secret",
+      "Text": "10 Minhocas Douradas"
+    }
+  ],
+  "Sign": {
+    "Color": "#ffd73c",
+    "Fallback": {
+      "X": -82.5,
+      "Y": 15,
+      "Z": -339.3
+    },
+    "Height": 17,
+    "Many": "{n} GIROS GRÁTIS!",
+    "Text": "GIRO GRÁTIS!",
+    "Width": 26
+  },
+  "Spin": {
+    "Brake": 4,
+    "SkipReveal": 0.3,
+    "Speed": 720
+  },
+  "TickSeconds": 5,
+  "Title": "Roleta da Lapa"
+}

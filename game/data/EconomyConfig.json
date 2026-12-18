@@ -1,0 +1,10 @@
+{
+  "FirstEggCoins": 100,
+  "Offline": {
+    "MaxRateSeconds": 20000,
+    "MinSeconds": 60,
+    "Share": 0.15
+  },
+  "OfflineDiamondShare": 1,
+  "StartingCoins": 100
+}

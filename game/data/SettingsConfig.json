@@ -1,0 +1,82 @@
+{
+  "Credits": [
+    {
+      "Text": "Ovo baseado no modelo \"egg face (man's face)\" · autor: <i>a preencher</i> · licença: <i>a preencher</i>",
+      "Title": "Modelo 3D do Ovo de Ninho"
+    }
+  ],
+  "MuteFloor": 0.0001,
+  "Options": [
+    {
+      "Default": 0.15,
+      "Id": "Music",
+      "Kind": "Volume",
+      "Label": "🎵 Música"
+    },
+    {
+      "Default": 0.5,
+      "Id": "Sounds",
+      "Kind": "Volume",
+      "Label": "🔊 Sons"
+    },
+    {
+      "Choices": [
+        1,
+        0.1,
+        0
+      ],
+      "Default": 1,
+      "Id": "BrainrotOpacity",
+      "Kind": "Choice",
+      "Label": "👻 Opacidade dos brainrots",
+      "Section": "ACESSIBILIDADE"
+    },
+    {
+      "ChoiceLabels": [
+        "Alto",
+        "Médio",
+        "Baixo"
+      ],
+      "Choices": [
+        1,
+        0.5,
+        0
+      ],
+      "Default": 0.5,
+      "Id": "Graphics",
+      "Kind": "Choice",
+      "Label": "🖥️ Gráficos",
+      "Section": "GRÁFICOS"
+    },
+    {
+      "ChoiceLabels": [
+        "Claro",
+        "Escuro"
+      ],
+      "Choices": [
+        0,
+        1
+      ],
+      "Default": 0,
+      "Id": "DarkMode",
+      "Kind": "Choice",
+      "Label": "🌙 Mochila",
+      "Section": "INTERFACE"
+    },
+    {
+      "ChoiceLabels": [
+        "Fechado",
+        "Aberto"
+      ],
+      "Choices": [
+        0,
+        1
+      ],
+      "Default": 1,
+      "Id": "PedestalPanel",
+      "Kind": "Choice",
+      "Label": "🏠 Pedestais na mochila",
+      "Section": "INTERFACE"
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "ArtifactMinPrice": {
+    "Common": 50,
+    "Epic": 500,
+    "Legendary": 1000,
+    "Mythic": 2000,
+    "Rare": 150,
+    "Secret": 4000,
+    "Uncommon": 100
+  },
+  "BrainrotMinDefault": 50,
+  "BrainrotMinPrice": {
+    "Epic": 1500,
+    "Legendary": 2500,
+    "Mythic": 5000,
+    "Rare": 500,
+    "Secret": 10000
+  },
+  "CatalogFlushSeconds": 30,
+  "CatalogSeconds": 60,
+  "CatalogShards": 32,
+  "EggMarkup": 1.1,
+  "EggMinPrice": {
+    "CosmicEgg": 5000
+  },
+  "EmptyTypeSeconds": 3600,
+  "Fee": 0.1,
+  "HistoryMax": 20,
+  "ItemMinPrice": {
+    "Common": 50,
+    "Epic": 500,
+    "Legendary": 1000,
+    "Mythic": 2000,
+    "Rare": 150,
+    "Secret": 4000,
+    "Uncommon": 100
+  },
+  "ItemMinShare": 0.333333,
+  "KindNames": {
+    "All": "Todos",
+    "Artifact": "Artefatos",
+    "Brainrot": "Brainrots",
+    "Egg": "Ovos",
+    "Item": "Itens"
+  },
+  "Kinds": [
+    "All",
+    "Brainrot",
+    "Egg",
+    "Item",
+    "Artifact"
+  ],
+  "ListingSeconds": 2592000,
+  "MaxBundle": 100,
+  "MaxListings": 20,
+  "MaxPrice": 1000000000,
+  "MinPrice": 10,
+  "MutatedEggMinMultiplier": {
+    "Golden": 2,
+    "Rainbow": 3
+  },
+  "MutationMinMultiplier": {
+    "Golden": 2,
+    "Rainbow": 4
+  },
+  "PadRadius": 3.7,
+  "PageSize": 20,
+  "PriceBand": 0.12,
+  "PriceCacheSeconds": 600,
+  "PriceDays": 30,
+  "PriceKeep": 100,
+  "PriceMinSamples": 3,
+  "PriceWait": 3,
+  "PromptHeight": 3,
+  "RingColor": "#4696ff",
+  "SaveTimeout": 20,
+  "SettleSeconds": 180,
+  "ShelfMaxPages": 30,
+  "ShelfPageSize": 100,
+  "ShelfSeconds": 30,
+  "ShelfSorts": [
+    "Cheap",
+    "Expensive",
+    "New",
+    "Power"
+  ],
+  "SortNames": {
+    "Cheap": "Menor preço",
+    "Expensive": "Maior preço",
+    "New": "Mais novos",
+    "Power": "Poder",
+    "Rarity": "Raridade"
+  },
+  "Sorts": [
+    "New",
+    "Cheap",
+    "Expensive",
+    "Rarity",
+    "Power"
+  ],
+  "Sources": [
+    "Brainrot",
+    "Egg",
+    "Item",
+    "DepotBrainrot",
+    "DepotEgg",
+    "DepotItem",
+    "Artifact"
+  ],
+  "StarMinBonus": [
+    0.25,
+    0.5,
+    0.75
+  ],
+  "Tag": "MarketMailbox",
+  "TalentBand": 15,
+  "Unsellable": {
+    "NestEgg": true
+  }
+}

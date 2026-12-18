@@ -1,0 +1,1648 @@
+{
+  "BorderSheet": {
+    "Cell": 160,
+    "Cells": {
+      "Apple": 0,
+      "Arrow": 2,
+      "Boots": 5,
+      "Cactus": 12,
+      "Chestplate": 7,
+      "Crystal": 9,
+      "Dagger": 3,
+      "Eye": 6,
+      "Heart": 1,
+      "Judgment": 10,
+      "Perfume": 14,
+      "Scythe": 8,
+      "Torch": 13,
+      "Trident": 4,
+      "Wine": 11
+    },
+    "Columns": 4
+  },
+  "CoverIconOutline": false,
+  "EmptyScribbleColor": "#0f100f",
+  "FirstStrikeAreaShare": 0.33,
+  "FirstStrikeColor": "#ffe128",
+  "List": [
+    {
+      "Base": "GoldenApple",
+      "BorderCell": 0,
+      "Description": "Cura 2,75% da Vida a cada 5 ataques causados ou recebidos.",
+      "Effects": [
+        {
+          "Every": 5,
+          "Name": "Maçã Dourada",
+          "Percent": 0.0275,
+          "Silent": true,
+          "Type": "HealEveryHits"
+        }
+      ],
+      "Id": "GoldenApple_Common",
+      "Name": "Maçã Dourada",
+      "Rarity": "Common"
+    },
+    {
+      "Base": "GoldenApple",
+      "BorderCell": 0,
+      "Description": "Cura 4% da Vida a cada 5 ataques causados ou recebidos.",
+      "Effects": [
+        {
+          "Every": 5,
+          "Name": "Maçã Dourada",
+          "Percent": 0.04,
+          "Silent": true,
+          "Type": "HealEveryHits"
+        }
+      ],
+      "Id": "GoldenApple_Uncommon",
+      "Name": "Maçã Dourada",
+      "Rarity": "Uncommon"
+    },
+    {
+      "Base": "GoldenApple",
+      "BorderCell": 0,
+      "Description": "Cura 5,25% da Vida a cada 5 ataques causados ou recebidos.",
+      "Effects": [
+        {
+          "Every": 5,
+          "Name": "Maçã Dourada",
+          "Percent": 0.0525,
+          "Silent": true,
+          "Type": "HealEveryHits"
+        }
+      ],
+      "Id": "GoldenApple_Rare",
+      "Name": "Maçã Dourada",
+      "Rarity": "Rare"
+    },
+    {
+      "Base": "GoldenApple",
+      "BorderCell": 0,
+      "Description": "Cura 6,5% da Vida a cada 5 ataques causados ou recebidos.",
+      "Effects": [
+        {
+          "Every": 5,
+          "Name": "Maçã Dourada",
+          "Percent": 0.065,
+          "Silent": true,
+          "Type": "HealEveryHits"
+        }
+      ],
+      "Id": "GoldenApple_Epic",
+      "Name": "Maçã Dourada",
+      "Rarity": "Epic"
+    },
+    {
+      "Base": "GoldenApple",
+      "BorderCell": 0,
+      "Description": "Cura 7,75% da Vida a cada 5 ataques causados ou recebidos.",
+      "Effects": [
+        {
+          "Every": 5,
+          "Name": "Maçã Dourada",
+          "Percent": 0.0775,
+          "Silent": true,
+          "Type": "HealEveryHits"
+        }
+      ],
+      "Id": "GoldenApple_Legendary",
+      "Name": "Maçã Dourada",
+      "Rarity": "Legendary"
+    },
+    {
+      "Base": "GoldenApple",
+      "BorderCell": 0,
+      "Description": "Cura 9% da Vida a cada 5 ataques causados ou recebidos.",
+      "Effects": [
+        {
+          "Every": 5,
+          "Name": "Maçã Dourada",
+          "Percent": 0.09,
+          "Silent": true,
+          "Type": "HealEveryHits"
+        }
+      ],
+      "Id": "GoldenApple_Mythic",
+      "Name": "Maçã Dourada",
+      "Rarity": "Mythic"
+    },
+    {
+      "Base": "GoldenApple",
+      "BorderCell": 0,
+      "Description": "Cura 11% da Vida a cada 5 ataques causados ou recebidos.",
+      "Effects": [
+        {
+          "Every": 5,
+          "Name": "Maçã Dourada",
+          "Percent": 0.11,
+          "Silent": true,
+          "Type": "HealEveryHits"
+        }
+      ],
+      "Id": "GoldenApple_Secret",
+      "Name": "Maçã Dourada",
+      "Rarity": "Secret"
+    },
+    {
+      "Base": "Chestplate",
+      "BorderCell": 7,
+      "Description": "+6% de Vida.",
+      "Id": "Chestplate_Common",
+      "Name": "Peitoral de Gripp",
+      "Rarity": "Common",
+      "Stats": {
+        "Hp": 0.06
+      },
+      "ValueText": "6%"
+    },
+    {
+      "Base": "Chestplate",
+      "BorderCell": 7,
+      "Description": "+8% de Vida.",
+      "Id": "Chestplate_Uncommon",
+      "Name": "Peitoral de Gripp",
+      "Rarity": "Uncommon",
+      "Stats": {
+        "Hp": 0.08
+      },
+      "ValueText": "8%"
+    },
+    {
+      "Base": "Chestplate",
+      "BorderCell": 7,
+      "Description": "+10% de Vida.",
+      "Id": "Chestplate_Rare",
+      "Name": "Peitoral de Gripp",
+      "Rarity": "Rare",
+      "Stats": {
+        "Hp": 0.1
+      },
+      "ValueText": "10%"
+    },
+    {
+      "Base": "Chestplate",
+      "BorderCell": 7,
+      "Description": "+12% de Vida.",
+      "Id": "Chestplate_Epic",
+      "Name": "Peitoral de Gripp",
+      "Rarity": "Epic",
+      "Stats": {
+        "Hp": 0.12
+      },
+      "ValueText": "12%"
+    },
+    {
+      "Base": "Chestplate",
+      "BorderCell": 7,
+      "Description": "+14% de Vida.",
+      "Id": "Chestplate_Legendary",
+      "Name": "Peitoral de Gripp",
+      "Rarity": "Legendary",
+      "Stats": {
+        "Hp": 0.14
+      },
+      "ValueText": "14%"
+    },
+    {
+      "Base": "Chestplate",
+      "BorderCell": 7,
+      "Description": "+16% de Vida.",
+      "Id": "Chestplate_Mythic",
+      "Name": "Peitoral de Gripp",
+      "Rarity": "Mythic",
+      "Stats": {
+        "Hp": 0.16
+      },
+      "ValueText": "16%"
+    },
+    {
+      "Base": "Chestplate",
+      "BorderCell": 7,
+      "Description": "+20% de Vida.",
+      "Id": "Chestplate_Secret",
+      "Name": "Peitoral de Gripp",
+      "Rarity": "Secret",
+      "Stats": {
+        "Hp": 0.2
+      },
+      "ValueText": "20%"
+    },
+    {
+      "Base": "Heart",
+      "BorderCell": 1,
+      "Description": "+1,5% da Vida de escudo no começo da luta.",
+      "Effects": [
+        {
+          "Name": "Carapaça de Dziga",
+          "Percent": 0.015,
+          "Silent": true,
+          "Type": "Shield"
+        }
+      ],
+      "Id": "Heart_Common",
+      "Name": "Carapaça de Dziga",
+      "Rarity": "Common",
+      "ValueText": "1,5%"
+    },
+    {
+      "Base": "Heart",
+      "BorderCell": 1,
+      "Description": "+3% da Vida de escudo no começo da luta.",
+      "Effects": [
+        {
+          "Name": "Carapaça de Dziga",
+          "Percent": 0.03,
+          "Silent": true,
+          "Type": "Shield"
+        }
+      ],
+      "Id": "Heart_Uncommon",
+      "Name": "Carapaça de Dziga",
+      "Rarity": "Uncommon",
+      "ValueText": "3%"
+    },
+    {
+      "Base": "Heart",
+      "BorderCell": 1,
+      "Description": "+4,5% da Vida de escudo no começo da luta.",
+      "Effects": [
+        {
+          "Name": "Carapaça de Dziga",
+          "Percent": 0.045,
+          "Silent": true,
+          "Type": "Shield"
+        }
+      ],
+      "Id": "Heart_Rare",
+      "Name": "Carapaça de Dziga",
+      "Rarity": "Rare",
+      "ValueText": "4,5%"
+    },
+    {
+      "Base": "Heart",
+      "BorderCell": 1,
+      "Description": "+6% da Vida de escudo no começo da luta.",
+      "Effects": [
+        {
+          "Name": "Carapaça de Dziga",
+          "Percent": 0.06,
+          "Silent": true,
+          "Type": "Shield"
+        }
+      ],
+      "Id": "Heart_Epic",
+      "Name": "Carapaça de Dziga",
+      "Rarity": "Epic",
+      "ValueText": "6%"
+    },
+    {
+      "Base": "Heart",
+      "BorderCell": 1,
+      "Description": "+7,5% da Vida de escudo no começo da luta.",
+      "Effects": [
+        {
+          "Name": "Carapaça de Dziga",
+          "Percent": 0.075,
+          "Silent": true,
+          "Type": "Shield"
+        }
+      ],
+      "Id": "Heart_Legendary",
+      "Name": "Carapaça de Dziga",
+      "Rarity": "Legendary",
+      "ValueText": "7,5%"
+    },
+    {
+      "Base": "Heart",
+      "BorderCell": 1,
+      "Description": "+9% da Vida de escudo no começo da luta.",
+      "Effects": [
+        {
+          "Name": "Carapaça de Dziga",
+          "Percent": 0.09,
+          "Silent": true,
+          "Type": "Shield"
+        }
+      ],
+      "Id": "Heart_Mythic",
+      "Name": "Carapaça de Dziga",
+      "Rarity": "Mythic",
+      "ValueText": "9%"
+    },
+    {
+      "Base": "Heart",
+      "BorderCell": 1,
+      "Description": "+12% da Vida de escudo no começo da luta.",
+      "Effects": [
+        {
+          "Name": "Carapaça de Dziga",
+          "Percent": 0.12,
+          "Silent": true,
+          "Type": "Shield"
+        }
+      ],
+      "Id": "Heart_Secret",
+      "Name": "Carapaça de Dziga",
+      "Rarity": "Secret",
+      "ValueText": "12%"
+    },
+    {
+      "Base": "Arrow",
+      "BorderCell": 2,
+      "Description": "+10% de chance de crítico.",
+      "Effects": [
+        {
+          "Chance": 0.1,
+          "Name": "Flecha Certeira",
+          "Silent": true,
+          "Type": "Crit"
+        }
+      ],
+      "Id": "Arrow_Common",
+      "Name": "Flecha Certeira",
+      "Rarity": "Common",
+      "ValueText": "10%"
+    },
+    {
+      "Base": "Arrow",
+      "BorderCell": 2,
+      "Description": "+12,5% de chance de crítico.",
+      "Effects": [
+        {
+          "Chance": 0.125,
+          "Name": "Flecha Certeira",
+          "Silent": true,
+          "Type": "Crit"
+        }
+      ],
+      "Id": "Arrow_Uncommon",
+      "Name": "Flecha Certeira",
+      "Rarity": "Uncommon",
+      "ValueText": "12,5%"
+    },
+    {
+      "Base": "Arrow",
+      "BorderCell": 2,
+      "Description": "+15% de chance de crítico.",
+      "Effects": [
+        {
+          "Chance": 0.15,
+          "Name": "Flecha Certeira",
+          "Silent": true,
+          "Type": "Crit"
+        }
+      ],
+      "Id": "Arrow_Rare",
+      "Name": "Flecha Certeira",
+      "Rarity": "Rare",
+      "ValueText": "15%"
+    },
+    {
+      "Base": "Arrow",
+      "BorderCell": 2,
+      "Description": "+17,5% de chance de crítico.",
+      "Effects": [
+        {
+          "Chance": 0.175,
+          "Name": "Flecha Certeira",
+          "Silent": true,
+          "Type": "Crit"
+        }
+      ],
+      "Id": "Arrow_Epic",
+      "Name": "Flecha Certeira",
+      "Rarity": "Epic",
+      "ValueText": "17,5%"
+    },
+    {
+      "Base": "Arrow",
+      "BorderCell": 2,
+      "Description": "+20% de chance de crítico.",
+      "Effects": [
+        {
+          "Chance": 0.2,
+          "Name": "Flecha Certeira",
+          "Silent": true,
+          "Type": "Crit"
+        }
+      ],
+      "Id": "Arrow_Legendary",
+      "Name": "Flecha Certeira",
+      "Rarity": "Legendary",
+      "ValueText": "20%"
+    },
+    {
+      "Base": "Arrow",
+      "BorderCell": 2,
+      "Description": "+22,5% de chance de crítico.",
+      "Effects": [
+        {
+          "Chance": 0.225,
+          "Name": "Flecha Certeira",
+          "Silent": true,
+          "Type": "Crit"
+        }
+      ],
+      "Id": "Arrow_Mythic",
+      "Name": "Flecha Certeira",
+      "Rarity": "Mythic",
+      "ValueText": "22,5%"
+    },
+    {
+      "Base": "Arrow",
+      "BorderCell": 2,
+      "Description": "+28% de chance de crítico.",
+      "Effects": [
+        {
+          "Chance": 0.28,
+          "Name": "Flecha Certeira",
+          "Silent": true,
+          "Type": "Crit"
+        }
+      ],
+      "Id": "Arrow_Secret",
+      "Name": "Flecha Certeira",
+      "Rarity": "Secret",
+      "ValueText": "28%"
+    },
+    {
+      "Base": "Dagger",
+      "BorderCell": 3,
+      "Description": "+4% de chance de esquivar.",
+      "Effects": [
+        {
+          "Chance": 0.04,
+          "Name": "Bambu",
+          "Silent": true,
+          "Type": "Dodge"
+        }
+      ],
+      "Id": "Dagger_Common",
+      "Name": "Bambu",
+      "Rarity": "Common",
+      "ValueText": "4%"
+    },
+    {
+      "Base": "Dagger",
+      "BorderCell": 3,
+      "Description": "+6% de chance de esquivar.",
+      "Effects": [
+        {
+          "Chance": 0.06,
+          "Name": "Bambu",
+          "Silent": true,
+          "Type": "Dodge"
+        }
+      ],
+      "Id": "Dagger_Uncommon",
+      "Name": "Bambu",
+      "Rarity": "Uncommon",
+      "ValueText": "6%"
+    },
+    {
+      "Base": "Dagger",
+      "BorderCell": 3,
+      "Description": "+8% de chance de esquivar.",
+      "Effects": [
+        {
+          "Chance": 0.08,
+          "Name": "Bambu",
+          "Silent": true,
+          "Type": "Dodge"
+        }
+      ],
+      "Id": "Dagger_Rare",
+      "Name": "Bambu",
+      "Rarity": "Rare",
+      "ValueText": "8%"
+    },
+    {
+      "Base": "Dagger",
+      "BorderCell": 3,
+      "Description": "+10% de chance de esquivar.",
+      "Effects": [
+        {
+          "Chance": 0.1,
+          "Name": "Bambu",
+          "Silent": true,
+          "Type": "Dodge"
+        }
+      ],
+      "Id": "Dagger_Epic",
+      "Name": "Bambu",
+      "Rarity": "Epic",
+      "ValueText": "10%"
+    },
+    {
+      "Base": "Dagger",
+      "BorderCell": 3,
+      "Description": "+12% de chance de esquivar.",
+      "Effects": [
+        {
+          "Chance": 0.12,
+          "Name": "Bambu",
+          "Silent": true,
+          "Type": "Dodge"
+        }
+      ],
+      "Id": "Dagger_Legendary",
+      "Name": "Bambu",
+      "Rarity": "Legendary",
+      "ValueText": "12%"
+    },
+    {
+      "Base": "Dagger",
+      "BorderCell": 3,
+      "Description": "+14% de chance de esquivar.",
+      "Effects": [
+        {
+          "Chance": 0.14,
+          "Name": "Bambu",
+          "Silent": true,
+          "Type": "Dodge"
+        }
+      ],
+      "Id": "Dagger_Mythic",
+      "Name": "Bambu",
+      "Rarity": "Mythic",
+      "ValueText": "14%"
+    },
+    {
+      "Base": "Dagger",
+      "BorderCell": 3,
+      "Description": "+18% de chance de esquivar.",
+      "Effects": [
+        {
+          "Chance": 0.18,
+          "Name": "Bambu",
+          "Silent": true,
+          "Type": "Dodge"
+        }
+      ],
+      "Id": "Dagger_Secret",
+      "Name": "Bambu",
+      "Rarity": "Secret",
+      "ValueText": "18%"
+    },
+    {
+      "Base": "Trident",
+      "BorderCell": 4,
+      "Description": "+8% de Ataque.",
+      "Id": "Trident_Common",
+      "Name": "Tridente Feroz",
+      "Rarity": "Common",
+      "Stats": {
+        "Atk": 0.08
+      },
+      "ValueText": "8%"
+    },
+    {
+      "Base": "Trident",
+      "BorderCell": 4,
+      "Description": "+10% de Ataque.",
+      "Id": "Trident_Uncommon",
+      "Name": "Tridente Feroz",
+      "Rarity": "Uncommon",
+      "Stats": {
+        "Atk": 0.1
+      },
+      "ValueText": "10%"
+    },
+    {
+      "Base": "Trident",
+      "BorderCell": 4,
+      "Description": "+12% de Ataque.",
+      "Id": "Trident_Rare",
+      "Name": "Tridente Feroz",
+      "Rarity": "Rare",
+      "Stats": {
+        "Atk": 0.12
+      },
+      "ValueText": "12%"
+    },
+    {
+      "Base": "Trident",
+      "BorderCell": 4,
+      "Description": "+14% de Ataque.",
+      "Id": "Trident_Epic",
+      "Name": "Tridente Feroz",
+      "Rarity": "Epic",
+      "Stats": {
+        "Atk": 0.14
+      },
+      "ValueText": "14%"
+    },
+    {
+      "Base": "Trident",
+      "BorderCell": 4,
+      "Description": "+16% de Ataque.",
+      "Id": "Trident_Legendary",
+      "Name": "Tridente Feroz",
+      "Rarity": "Legendary",
+      "Stats": {
+        "Atk": 0.16
+      },
+      "ValueText": "16%"
+    },
+    {
+      "Base": "Trident",
+      "BorderCell": 4,
+      "Description": "+18% de Ataque.",
+      "Id": "Trident_Mythic",
+      "Name": "Tridente Feroz",
+      "Rarity": "Mythic",
+      "Stats": {
+        "Atk": 0.18
+      },
+      "ValueText": "18%"
+    },
+    {
+      "Base": "Trident",
+      "BorderCell": 4,
+      "Description": "+22% de Ataque.",
+      "Id": "Trident_Secret",
+      "Name": "Tridente Feroz",
+      "Rarity": "Secret",
+      "Stats": {
+        "Atk": 0.22
+      },
+      "ValueText": "22%"
+    },
+    {
+      "Base": "Boots",
+      "BorderCell": 5,
+      "Description": "+9% de Velocidade.",
+      "Id": "Boots_Common",
+      "Name": "Sapatos do Fred",
+      "Rarity": "Common",
+      "Stats": {
+        "Spd": 0.09
+      },
+      "ValueText": "9%"
+    },
+    {
+      "Base": "Boots",
+      "BorderCell": 5,
+      "Description": "+11% de Velocidade.",
+      "Id": "Boots_Uncommon",
+      "Name": "Sapatos do Fred",
+      "Rarity": "Uncommon",
+      "Stats": {
+        "Spd": 0.11
+      },
+      "ValueText": "11%"
+    },
+    {
+      "Base": "Boots",
+      "BorderCell": 5,
+      "Description": "+13% de Velocidade.",
+      "Id": "Boots_Rare",
+      "Name": "Sapatos do Fred",
+      "Rarity": "Rare",
+      "Stats": {
+        "Spd": 0.13
+      },
+      "ValueText": "13%"
+    },
+    {
+      "Base": "Boots",
+      "BorderCell": 5,
+      "Description": "+15% de Velocidade.",
+      "Id": "Boots_Epic",
+      "Name": "Sapatos do Fred",
+      "Rarity": "Epic",
+      "Stats": {
+        "Spd": 0.15
+      },
+      "ValueText": "15%"
+    },
+    {
+      "Base": "Boots",
+      "BorderCell": 5,
+      "Description": "+17% de Velocidade.",
+      "Id": "Boots_Legendary",
+      "Name": "Sapatos do Fred",
+      "Rarity": "Legendary",
+      "Stats": {
+        "Spd": 0.17
+      },
+      "ValueText": "17%"
+    },
+    {
+      "Base": "Boots",
+      "BorderCell": 5,
+      "Description": "+19% de Velocidade.",
+      "Id": "Boots_Mythic",
+      "Name": "Sapatos do Fred",
+      "Rarity": "Mythic",
+      "Stats": {
+        "Spd": 0.19
+      },
+      "ValueText": "19%"
+    },
+    {
+      "Base": "Boots",
+      "BorderCell": 5,
+      "Description": "+24% de Velocidade.",
+      "Id": "Boots_Secret",
+      "Name": "Sapatos do Fred",
+      "Rarity": "Secret",
+      "Stats": {
+        "Spd": 0.24
+      },
+      "ValueText": "24%"
+    },
+    {
+      "Base": "Eye",
+      "BorderCell": 6,
+      "Description": "+20% de Aura no fim de cada luta.",
+      "Id": "Eye_Common",
+      "Name": "Olho de Ha'gna",
+      "Rarity": "Common",
+      "ValueText": "20%",
+      "XpBonus": 0.2
+    },
+    {
+      "Base": "Eye",
+      "BorderCell": 6,
+      "Description": "+26% de Aura no fim de cada luta.",
+      "Id": "Eye_Uncommon",
+      "Name": "Olho de Ha'gna",
+      "Rarity": "Uncommon",
+      "ValueText": "26%",
+      "XpBonus": 0.26
+    },
+    {
+      "Base": "Eye",
+      "BorderCell": 6,
+      "Description": "+32% de Aura no fim de cada luta.",
+      "Id": "Eye_Rare",
+      "Name": "Olho de Ha'gna",
+      "Rarity": "Rare",
+      "ValueText": "32%",
+      "XpBonus": 0.32
+    },
+    {
+      "Base": "Eye",
+      "BorderCell": 6,
+      "Description": "+38% de Aura no fim de cada luta.",
+      "Id": "Eye_Epic",
+      "Name": "Olho de Ha'gna",
+      "Rarity": "Epic",
+      "ValueText": "38%",
+      "XpBonus": 0.38
+    },
+    {
+      "Base": "Eye",
+      "BorderCell": 6,
+      "Description": "+44% de Aura no fim de cada luta.",
+      "Id": "Eye_Legendary",
+      "Name": "Olho de Ha'gna",
+      "Rarity": "Legendary",
+      "ValueText": "44%",
+      "XpBonus": 0.44
+    },
+    {
+      "Base": "Eye",
+      "BorderCell": 6,
+      "Description": "+50% de Aura no fim de cada luta.",
+      "Id": "Eye_Mythic",
+      "Name": "Olho de Ha'gna",
+      "Rarity": "Mythic",
+      "ValueText": "50%",
+      "XpBonus": 0.5
+    },
+    {
+      "Base": "Eye",
+      "BorderCell": 6,
+      "Description": "+60% de Aura no fim de cada luta.",
+      "Id": "Eye_Secret",
+      "Name": "Olho de Ha'gna",
+      "Rarity": "Secret",
+      "ValueText": "60%",
+      "XpBonus": 0.6
+    },
+    {
+      "Base": "Scythe",
+      "BorderCell": 8,
+      "Description": "+2% do dano causado vira Vida.",
+      "Effects": [
+        {
+          "Name": "Lâmina de Dante",
+          "Percent": 0.02,
+          "Silent": true,
+          "Type": "Lifesteal"
+        }
+      ],
+      "Id": "Scythe_Common",
+      "Name": "Lâmina de Dante",
+      "Rarity": "Common",
+      "ValueText": "2%"
+    },
+    {
+      "Base": "Scythe",
+      "BorderCell": 8,
+      "Description": "+4,5% do dano causado vira Vida.",
+      "Effects": [
+        {
+          "Name": "Lâmina de Dante",
+          "Percent": 0.045,
+          "Silent": true,
+          "Type": "Lifesteal"
+        }
+      ],
+      "Id": "Scythe_Uncommon",
+      "Name": "Lâmina de Dante",
+      "Rarity": "Uncommon",
+      "ValueText": "4,5%"
+    },
+    {
+      "Base": "Scythe",
+      "BorderCell": 8,
+      "Description": "+7% do dano causado vira Vida.",
+      "Effects": [
+        {
+          "Name": "Lâmina de Dante",
+          "Percent": 0.07,
+          "Silent": true,
+          "Type": "Lifesteal"
+        }
+      ],
+      "Id": "Scythe_Rare",
+      "Name": "Lâmina de Dante",
+      "Rarity": "Rare",
+      "ValueText": "7%"
+    },
+    {
+      "Base": "Scythe",
+      "BorderCell": 8,
+      "Description": "+9,5% do dano causado vira Vida.",
+      "Effects": [
+        {
+          "Name": "Lâmina de Dante",
+          "Percent": 0.095,
+          "Silent": true,
+          "Type": "Lifesteal"
+        }
+      ],
+      "Id": "Scythe_Epic",
+      "Name": "Lâmina de Dante",
+      "Rarity": "Epic",
+      "ValueText": "9,5%"
+    },
+    {
+      "Base": "Scythe",
+      "BorderCell": 8,
+      "Description": "+12% do dano causado vira Vida.",
+      "Effects": [
+        {
+          "Name": "Lâmina de Dante",
+          "Percent": 0.12,
+          "Silent": true,
+          "Type": "Lifesteal"
+        }
+      ],
+      "Id": "Scythe_Legendary",
+      "Name": "Lâmina de Dante",
+      "Rarity": "Legendary",
+      "ValueText": "12%"
+    },
+    {
+      "Base": "Scythe",
+      "BorderCell": 8,
+      "Description": "+14,5% do dano causado vira Vida.",
+      "Effects": [
+        {
+          "Name": "Lâmina de Dante",
+          "Percent": 0.145,
+          "Silent": true,
+          "Type": "Lifesteal"
+        }
+      ],
+      "Id": "Scythe_Mythic",
+      "Name": "Lâmina de Dante",
+      "Rarity": "Mythic",
+      "ValueText": "14,5%"
+    },
+    {
+      "Base": "Scythe",
+      "BorderCell": 8,
+      "Description": "+19% do dano causado vira Vida.",
+      "Effects": [
+        {
+          "Name": "Lâmina de Dante",
+          "Percent": 0.19,
+          "Silent": true,
+          "Type": "Lifesteal"
+        }
+      ],
+      "Id": "Scythe_Secret",
+      "Name": "Lâmina de Dante",
+      "Rarity": "Secret",
+      "ValueText": "19%"
+    },
+    {
+      "Base": "Crystal",
+      "BorderCell": 9,
+      "Description": "+1,65% da Vida máxima do alvo de dano extra a cada golpe, em ataques e habilidades.",
+      "Effects": [
+        {
+          "Name": "Jakalopita",
+          "Percent": 0.0165,
+          "Silent": true,
+          "Type": "MaxHpHit"
+        }
+      ],
+      "Id": "Crystal_Common",
+      "Name": "Jakalopita",
+      "Note": "Ignora redução de dano, mas não escudos.\nTem 40% de eficácia contra super chefões.",
+      "Rarity": "Common",
+      "ValueText": "1,65%"
+    },
+    {
+      "Base": "Crystal",
+      "BorderCell": 9,
+      "Description": "+2% da Vida máxima do alvo de dano extra a cada golpe, em ataques e habilidades.",
+      "Effects": [
+        {
+          "Name": "Jakalopita",
+          "Percent": 0.02,
+          "Silent": true,
+          "Type": "MaxHpHit"
+        }
+      ],
+      "Id": "Crystal_Uncommon",
+      "Name": "Jakalopita",
+      "Note": "Ignora redução de dano, mas não escudos.\nTem 40% de eficácia contra super chefões.",
+      "Rarity": "Uncommon",
+      "ValueText": "2%"
+    },
+    {
+      "Base": "Crystal",
+      "BorderCell": 9,
+      "Description": "+2,35% da Vida máxima do alvo de dano extra a cada golpe, em ataques e habilidades.",
+      "Effects": [
+        {
+          "Name": "Jakalopita",
+          "Percent": 0.0235,
+          "Silent": true,
+          "Type": "MaxHpHit"
+        }
+      ],
+      "Id": "Crystal_Rare",
+      "Name": "Jakalopita",
+      "Note": "Ignora redução de dano, mas não escudos.\nTem 40% de eficácia contra super chefões.",
+      "Rarity": "Rare",
+      "ValueText": "2,35%"
+    },
+    {
+      "Base": "Crystal",
+      "BorderCell": 9,
+      "Description": "+2,65% da Vida máxima do alvo de dano extra a cada golpe, em ataques e habilidades.",
+      "Effects": [
+        {
+          "Name": "Jakalopita",
+          "Percent": 0.0265,
+          "Silent": true,
+          "Type": "MaxHpHit"
+        }
+      ],
+      "Id": "Crystal_Epic",
+      "Name": "Jakalopita",
+      "Note": "Ignora redução de dano, mas não escudos.\nTem 40% de eficácia contra super chefões.",
+      "Rarity": "Epic",
+      "ValueText": "2,65%"
+    },
+    {
+      "Base": "Crystal",
+      "BorderCell": 9,
+      "Description": "+3% da Vida máxima do alvo de dano extra a cada golpe, em ataques e habilidades.",
+      "Effects": [
+        {
+          "Name": "Jakalopita",
+          "Percent": 0.03,
+          "Silent": true,
+          "Type": "MaxHpHit"
+        }
+      ],
+      "Id": "Crystal_Legendary",
+      "Name": "Jakalopita",
+      "Note": "Ignora redução de dano, mas não escudos.\nTem 40% de eficácia contra super chefões.",
+      "Rarity": "Legendary",
+      "ValueText": "3%"
+    },
+    {
+      "Base": "Crystal",
+      "BorderCell": 9,
+      "Description": "+3,35% da Vida máxima do alvo de dano extra a cada golpe, em ataques e habilidades.",
+      "Effects": [
+        {
+          "Name": "Jakalopita",
+          "Percent": 0.0335,
+          "Silent": true,
+          "Type": "MaxHpHit"
+        }
+      ],
+      "Id": "Crystal_Mythic",
+      "Name": "Jakalopita",
+      "Note": "Ignora redução de dano, mas não escudos.\nTem 40% de eficácia contra super chefões.",
+      "Rarity": "Mythic",
+      "ValueText": "3,35%"
+    },
+    {
+      "Base": "Crystal",
+      "BorderCell": 9,
+      "Description": "+4% da Vida máxima do alvo de dano extra a cada golpe, em ataques e habilidades.",
+      "Effects": [
+        {
+          "Name": "Jakalopita",
+          "Percent": 0.04,
+          "Silent": true,
+          "Type": "MaxHpHit"
+        }
+      ],
+      "Id": "Crystal_Secret",
+      "Name": "Jakalopita",
+      "Note": "Ignora redução de dano, mas não escudos.\nTem 40% de eficácia contra super chefões.",
+      "Rarity": "Secret",
+      "ValueText": "4%"
+    },
+    {
+      "Base": "Judgment",
+      "BorderCell": 10,
+      "Description": "Durante seu primeiro turno, seus danos causam um extra de 80% do seu Ataque. Habilidades e dano em área têm 33% de eficácia.",
+      "Effects": [
+        {
+          "Name": "Julgamento de Eyros",
+          "Percent": 0.8,
+          "Silent": true,
+          "Type": "FirstStrike"
+        }
+      ],
+      "Id": "Judgment_Epic",
+      "Name": "Julgamento de Eyros",
+      "Rarity": "Epic",
+      "ValueText": "80%"
+    },
+    {
+      "Base": "Judgment",
+      "BorderCell": 10,
+      "Description": "Durante seu primeiro turno, seus danos causam um extra de 120% do seu Ataque. Habilidades e dano em área têm 33% de eficácia.",
+      "Effects": [
+        {
+          "Name": "Julgamento de Eyros",
+          "Percent": 1.2,
+          "Silent": true,
+          "Type": "FirstStrike"
+        }
+      ],
+      "Id": "Judgment_Legendary",
+      "Name": "Julgamento de Eyros",
+      "Rarity": "Legendary",
+      "ValueText": "120%"
+    },
+    {
+      "Base": "Judgment",
+      "BorderCell": 10,
+      "Description": "Durante seu primeiro turno, seus danos causam um extra de 160% do seu Ataque. Habilidades e dano em área têm 33% de eficácia.",
+      "Effects": [
+        {
+          "Name": "Julgamento de Eyros",
+          "Percent": 1.6,
+          "Silent": true,
+          "Type": "FirstStrike"
+        }
+      ],
+      "Id": "Judgment_Mythic",
+      "Name": "Julgamento de Eyros",
+      "Rarity": "Mythic",
+      "ValueText": "160%"
+    },
+    {
+      "Base": "Judgment",
+      "BorderCell": 10,
+      "Description": "Durante seu primeiro turno, seus danos causam um extra de 225% do seu Ataque. Habilidades e dano em área têm 33% de eficácia.",
+      "Effects": [
+        {
+          "Name": "Julgamento de Eyros",
+          "Percent": 2.25,
+          "Silent": true,
+          "Type": "FirstStrike"
+        }
+      ],
+      "Id": "Judgment_Secret",
+      "Name": "Julgamento de Eyros",
+      "Rarity": "Secret",
+      "ValueText": "225%"
+    },
+    {
+      "Base": "Wine",
+      "BorderCell": 11,
+      "Description": "+8% de redução de dano.",
+      "Effects": [
+        {
+          "Name": "Vinho de Pedro",
+          "Percent": 0.08,
+          "Silent": true,
+          "Type": "DamageReduction"
+        }
+      ],
+      "Id": "Wine_Common",
+      "Name": "Vinho de Pedro",
+      "Rarity": "Common",
+      "ValueText": "8%"
+    },
+    {
+      "Base": "Wine",
+      "BorderCell": 11,
+      "Description": "+9,5% de redução de dano.",
+      "Effects": [
+        {
+          "Name": "Vinho de Pedro",
+          "Percent": 0.095,
+          "Silent": true,
+          "Type": "DamageReduction"
+        }
+      ],
+      "Id": "Wine_Uncommon",
+      "Name": "Vinho de Pedro",
+      "Rarity": "Uncommon",
+      "ValueText": "9,5%"
+    },
+    {
+      "Base": "Wine",
+      "BorderCell": 11,
+      "Description": "+11% de redução de dano.",
+      "Effects": [
+        {
+          "Name": "Vinho de Pedro",
+          "Percent": 0.11,
+          "Silent": true,
+          "Type": "DamageReduction"
+        }
+      ],
+      "Id": "Wine_Rare",
+      "Name": "Vinho de Pedro",
+      "Rarity": "Rare",
+      "ValueText": "11%"
+    },
+    {
+      "Base": "Wine",
+      "BorderCell": 11,
+      "Description": "+12,5% de redução de dano.",
+      "Effects": [
+        {
+          "Name": "Vinho de Pedro",
+          "Percent": 0.125,
+          "Silent": true,
+          "Type": "DamageReduction"
+        }
+      ],
+      "Id": "Wine_Epic",
+      "Name": "Vinho de Pedro",
+      "Rarity": "Epic",
+      "ValueText": "12,5%"
+    },
+    {
+      "Base": "Wine",
+      "BorderCell": 11,
+      "Description": "+14% de redução de dano.",
+      "Effects": [
+        {
+          "Name": "Vinho de Pedro",
+          "Percent": 0.14,
+          "Silent": true,
+          "Type": "DamageReduction"
+        }
+      ],
+      "Id": "Wine_Legendary",
+      "Name": "Vinho de Pedro",
+      "Rarity": "Legendary",
+      "ValueText": "14%"
+    },
+    {
+      "Base": "Wine",
+      "BorderCell": 11,
+      "Description": "+15,5% de redução de dano.",
+      "Effects": [
+        {
+          "Name": "Vinho de Pedro",
+          "Percent": 0.155,
+          "Silent": true,
+          "Type": "DamageReduction"
+        }
+      ],
+      "Id": "Wine_Mythic",
+      "Name": "Vinho de Pedro",
+      "Rarity": "Mythic",
+      "ValueText": "15,5%"
+    },
+    {
+      "Base": "Wine",
+      "BorderCell": 11,
+      "Description": "+18% de redução de dano.",
+      "Effects": [
+        {
+          "Name": "Vinho de Pedro",
+          "Percent": 0.18,
+          "Silent": true,
+          "Type": "DamageReduction"
+        }
+      ],
+      "Id": "Wine_Secret",
+      "Name": "Vinho de Pedro",
+      "Rarity": "Secret",
+      "ValueText": "18%"
+    },
+    {
+      "Base": "Cactus",
+      "BorderCell": 12,
+      "Description": "+8% de espinhos\n8% do golpe que você leva volta para o atacante",
+      "Effects": [
+        {
+          "Name": "Cacto",
+          "Percent": 0.08,
+          "Silent": true,
+          "Type": "Reflect"
+        }
+      ],
+      "Id": "Cactus_Common",
+      "Name": "Cacto",
+      "Rarity": "Common",
+      "ValueText": "8%"
+    },
+    {
+      "Base": "Cactus",
+      "BorderCell": 12,
+      "Description": "+10,25% de espinhos\n10,25% do golpe que você leva volta para o atacante",
+      "Effects": [
+        {
+          "Name": "Cacto",
+          "Percent": 0.1025,
+          "Silent": true,
+          "Type": "Reflect"
+        }
+      ],
+      "Id": "Cactus_Uncommon",
+      "Name": "Cacto",
+      "Rarity": "Uncommon",
+      "ValueText": "10,25%"
+    },
+    {
+      "Base": "Cactus",
+      "BorderCell": 12,
+      "Description": "+12,5% de espinhos\n12,5% do golpe que você leva volta para o atacante",
+      "Effects": [
+        {
+          "Name": "Cacto",
+          "Percent": 0.125,
+          "Silent": true,
+          "Type": "Reflect"
+        }
+      ],
+      "Id": "Cactus_Rare",
+      "Name": "Cacto",
+      "Rarity": "Rare",
+      "ValueText": "12,5%"
+    },
+    {
+      "Base": "Cactus",
+      "BorderCell": 12,
+      "Description": "+14,75% de espinhos\n14,75% do golpe que você leva volta para o atacante",
+      "Effects": [
+        {
+          "Name": "Cacto",
+          "Percent": 0.1475,
+          "Silent": true,
+          "Type": "Reflect"
+        }
+      ],
+      "Id": "Cactus_Epic",
+      "Name": "Cacto",
+      "Rarity": "Epic",
+      "ValueText": "14,75%"
+    },
+    {
+      "Base": "Cactus",
+      "BorderCell": 12,
+      "Description": "+17% de espinhos\n17% do golpe que você leva volta para o atacante",
+      "Effects": [
+        {
+          "Name": "Cacto",
+          "Percent": 0.17,
+          "Silent": true,
+          "Type": "Reflect"
+        }
+      ],
+      "Id": "Cactus_Legendary",
+      "Name": "Cacto",
+      "Rarity": "Legendary",
+      "ValueText": "17%"
+    },
+    {
+      "Base": "Cactus",
+      "BorderCell": 12,
+      "Description": "+19,25% de espinhos\n19,25% do golpe que você leva volta para o atacante",
+      "Effects": [
+        {
+          "Name": "Cacto",
+          "Percent": 0.1925,
+          "Silent": true,
+          "Type": "Reflect"
+        }
+      ],
+      "Id": "Cactus_Mythic",
+      "Name": "Cacto",
+      "Rarity": "Mythic",
+      "ValueText": "19,25%"
+    },
+    {
+      "Base": "Cactus",
+      "BorderCell": 12,
+      "Description": "+24% de espinhos\n24% do golpe que você leva volta para o atacante",
+      "Effects": [
+        {
+          "Name": "Cacto",
+          "Percent": 0.24,
+          "Silent": true,
+          "Type": "Reflect"
+        }
+      ],
+      "Id": "Cactus_Secret",
+      "Name": "Cacto",
+      "Rarity": "Secret",
+      "ValueText": "24%"
+    },
+    {
+      "Base": "Torch",
+      "BorderCell": 13,
+      "Description": "+10% penetração de escudo\n+15% penetração de redução de dano",
+      "Effects": [
+        {
+          "Name": "Chamas de Goes",
+          "ReductionPierce": 0.15,
+          "ShieldPierce": 0.1,
+          "Silent": true,
+          "Type": "Pierce"
+        }
+      ],
+      "Id": "Torch_Common",
+      "Name": "Chamas de Goes",
+      "Rarity": "Common",
+      "ValueText": "15%"
+    },
+    {
+      "Base": "Torch",
+      "BorderCell": 13,
+      "Description": "+13% penetração de escudo\n+19% penetração de redução de dano",
+      "Effects": [
+        {
+          "Name": "Chamas de Goes",
+          "ReductionPierce": 0.19,
+          "ShieldPierce": 0.13,
+          "Silent": true,
+          "Type": "Pierce"
+        }
+      ],
+      "Id": "Torch_Uncommon",
+      "Name": "Chamas de Goes",
+      "Rarity": "Uncommon",
+      "ValueText": "19%"
+    },
+    {
+      "Base": "Torch",
+      "BorderCell": 13,
+      "Description": "+15% penetração de escudo\n+23% penetração de redução de dano",
+      "Effects": [
+        {
+          "Name": "Chamas de Goes",
+          "ReductionPierce": 0.23,
+          "ShieldPierce": 0.15,
+          "Silent": true,
+          "Type": "Pierce"
+        }
+      ],
+      "Id": "Torch_Rare",
+      "Name": "Chamas de Goes",
+      "Rarity": "Rare",
+      "ValueText": "23%"
+    },
+    {
+      "Base": "Torch",
+      "BorderCell": 13,
+      "Description": "+18% penetração de escudo\n+27% penetração de redução de dano",
+      "Effects": [
+        {
+          "Name": "Chamas de Goes",
+          "ReductionPierce": 0.27,
+          "ShieldPierce": 0.18,
+          "Silent": true,
+          "Type": "Pierce"
+        }
+      ],
+      "Id": "Torch_Epic",
+      "Name": "Chamas de Goes",
+      "Rarity": "Epic",
+      "ValueText": "27%"
+    },
+    {
+      "Base": "Torch",
+      "BorderCell": 13,
+      "Description": "+21% penetração de escudo\n+31% penetração de redução de dano",
+      "Effects": [
+        {
+          "Name": "Chamas de Goes",
+          "ReductionPierce": 0.31,
+          "ShieldPierce": 0.21,
+          "Silent": true,
+          "Type": "Pierce"
+        }
+      ],
+      "Id": "Torch_Legendary",
+      "Name": "Chamas de Goes",
+      "Rarity": "Legendary",
+      "ValueText": "31%"
+    },
+    {
+      "Base": "Torch",
+      "BorderCell": 13,
+      "Description": "+23% penetração de escudo\n+35% penetração de redução de dano",
+      "Effects": [
+        {
+          "Name": "Chamas de Goes",
+          "ReductionPierce": 0.35,
+          "ShieldPierce": 0.23,
+          "Silent": true,
+          "Type": "Pierce"
+        }
+      ],
+      "Id": "Torch_Mythic",
+      "Name": "Chamas de Goes",
+      "Rarity": "Mythic",
+      "ValueText": "35%"
+    },
+    {
+      "Base": "Torch",
+      "BorderCell": 13,
+      "Description": "+27% penetração de escudo\n+40% penetração de redução de dano",
+      "Effects": [
+        {
+          "Name": "Chamas de Goes",
+          "ReductionPierce": 0.4,
+          "ShieldPierce": 0.27,
+          "Silent": true,
+          "Type": "Pierce"
+        }
+      ],
+      "Id": "Torch_Secret",
+      "Name": "Chamas de Goes",
+      "Rarity": "Secret",
+      "ValueText": "40%"
+    },
+    {
+      "Base": "Perfume",
+      "BorderCell": 14,
+      "Description": "Seus ataques e habilidades reduzem as curas recebidas do alvo em 22% por 2 turnos.",
+      "Effects": [
+        {
+          "Name": "Fragrância de Luana",
+          "Percent": 0.22,
+          "Silent": true,
+          "Turns": 2,
+          "Type": "HealCut"
+        }
+      ],
+      "Id": "Perfume_Common",
+      "Name": "Fragrância de Luana",
+      "Rarity": "Common",
+      "ValueText": "22%"
+    },
+    {
+      "Base": "Perfume",
+      "BorderCell": 14,
+      "Description": "Seus ataques e habilidades reduzem as curas recebidas do alvo em 26% por 2 turnos.",
+      "Effects": [
+        {
+          "Name": "Fragrância de Luana",
+          "Percent": 0.26,
+          "Silent": true,
+          "Turns": 2,
+          "Type": "HealCut"
+        }
+      ],
+      "Id": "Perfume_Uncommon",
+      "Name": "Fragrância de Luana",
+      "Rarity": "Uncommon",
+      "ValueText": "26%"
+    },
+    {
+      "Base": "Perfume",
+      "BorderCell": 14,
+      "Description": "Seus ataques e habilidades reduzem as curas recebidas do alvo em 30% por 2 turnos.",
+      "Effects": [
+        {
+          "Name": "Fragrância de Luana",
+          "Percent": 0.3,
+          "Silent": true,
+          "Turns": 2,
+          "Type": "HealCut"
+        }
+      ],
+      "Id": "Perfume_Rare",
+      "Name": "Fragrância de Luana",
+      "Rarity": "Rare",
+      "ValueText": "30%"
+    },
+    {
+      "Base": "Perfume",
+      "BorderCell": 14,
+      "Description": "Seus ataques e habilidades reduzem as curas recebidas do alvo em 34% por 2 turnos.",
+      "Effects": [
+        {
+          "Name": "Fragrância de Luana",
+          "Percent": 0.34,
+          "Silent": true,
+          "Turns": 2,
+          "Type": "HealCut"
+        }
+      ],
+      "Id": "Perfume_Epic",
+      "Name": "Fragrância de Luana",
+      "Rarity": "Epic",
+      "ValueText": "34%"
+    },
+    {
+      "Base": "Perfume",
+      "BorderCell": 14,
+      "Description": "Seus ataques e habilidades reduzem as curas recebidas do alvo em 38% por 2 turnos.",
+      "Effects": [
+        {
+          "Name": "Fragrância de Luana",
+          "Percent": 0.38,
+          "Silent": true,
+          "Turns": 2,
+          "Type": "HealCut"
+        }
+      ],
+      "Id": "Perfume_Legendary",
+      "Name": "Fragrância de Luana",
+      "Rarity": "Legendary",
+      "ValueText": "38%"
+    },
+    {
+      "Base": "Perfume",
+      "BorderCell": 14,
+      "Description": "Seus ataques e habilidades reduzem as curas recebidas do alvo em 42% por 2 turnos.",
+      "Effects": [
+        {
+          "Name": "Fragrância de Luana",
+          "Percent": 0.42,
+          "Silent": true,
+          "Turns": 2,
+          "Type": "HealCut"
+        }
+      ],
+      "Id": "Perfume_Mythic",
+      "Name": "Fragrância de Luana",
+      "Rarity": "Mythic",
+      "ValueText": "42%"
+    },
+    {
+      "Base": "Perfume",
+      "BorderCell": 14,
+      "Description": "Seus ataques e habilidades reduzem as curas recebidas do alvo em 50% por 2 turnos.",
+      "Effects": [
+        {
+          "Name": "Fragrância de Luana",
+          "Percent": 0.5,
+          "Silent": true,
+          "Turns": 2,
+          "Type": "HealCut"
+        }
+      ],
+      "Id": "Perfume_Secret",
+      "Name": "Fragrância de Luana",
+      "Rarity": "Secret",
+      "ValueText": "50%"
+    }
+  ],
+  "MaxHpHitBossShare": 0.4,
+  "MaxHpHitColor": "#c460ff",
+  "MaxHpHitPinataMultiplier": 7,
+  "PreviewTransparency": 0.45,
+  "ScribbleColors": {
+    "Common": "#8f8f8f",
+    "Epic": "#8f43c1",
+    "Legendary": "#d68f19",
+    "Mythic": "#d72c2c",
+    "Rare": "#3276d6",
+    "Uncommon": "#43a84c"
+  },
+  "ShowEmptyScribble": true,
+  "SlotFields": [
+    "Artifact",
+    "Artifact2"
+  ],
+  "ThornsColor": "#ffffff"
+}

@@ -1,0 +1,268 @@
+{
+  "Area": "Mine",
+  "CameraFov": 50,
+  "CameraSway": {
+    "SideDegrees": 0.8,
+    "SidePeriod": 33,
+    "SideStuds": 0.25,
+    "UpDegrees": 0.4,
+    "UpPeriod": 13,
+    "UpStuds": 0.12
+  },
+  "Carts": 3,
+  "Depths": [
+    {
+      "Chances": {
+        "Items": {
+          "Common": 70.06,
+          "Epic": 3.92,
+          "Legendary": 2.87,
+          "Mythic": 0.76,
+          "Rare": 8.29,
+          "Secret": 0.33,
+          "Uncommon": 13.77
+        }
+      },
+      "Coins": 5000000,
+      "CrateIds": [
+        "CrateWood"
+      ],
+      "Crates": 1,
+      "Diamonds": 400,
+      "Fragment": "Legendary",
+      "Items": 2,
+      "Return": {
+        "Base": {
+          "Common": 20,
+          "Epic": 55,
+          "Legendary": 70,
+          "Mythic": 100,
+          "Rare": 40,
+          "Secret": 100,
+          "Uncommon": 30
+        },
+        "Scale": 1
+      }
+    },
+    {
+      "Chances": {
+        "Items": {
+          "Common": 59.92,
+          "Epic": 6.09,
+          "Legendary": 4.91,
+          "Mythic": 1.4,
+          "Rare": 11.34,
+          "Secret": 0.64,
+          "Uncommon": 15.7
+        }
+      },
+      "Coins": 25000000,
+      "CrateIds": [
+        "CrateWood",
+        "CrateIron"
+      ],
+      "Crates": 2,
+      "Diamonds": 860,
+      "Fragment": "Mythic",
+      "Items": 4,
+      "Return": {
+        "Base": {
+          "Common": 10,
+          "Epic": 36,
+          "Legendary": 48,
+          "Mythic": 65,
+          "Rare": 26,
+          "Secret": 80,
+          "Uncommon": 18
+        },
+        "Scale": 1
+      }
+    },
+    {
+      "Chances": {
+        "Items": {
+          "Common": 46.46,
+          "Epic": 8.97,
+          "Legendary": 7.62,
+          "Mythic": 2.25,
+          "Rare": 15.39,
+          "Secret": 1.05,
+          "Uncommon": 18.26
+        }
+      },
+      "Coins": 110000000,
+      "CrateIds": [
+        "CrateWood",
+        "CrateIron",
+        "CrateGold"
+      ],
+      "Crates": 3,
+      "Diamonds": 1860,
+      "Fragment": "Secret",
+      "Items": 7,
+      "Return": {
+        "Base": {
+          "Common": 4,
+          "Epic": 22,
+          "Legendary": 30,
+          "Mythic": 42,
+          "Rare": 15,
+          "Secret": 55,
+          "Uncommon": 9
+        },
+        "Scale": 0.9
+      }
+    },
+    {
+      "Chances": {
+        "Items": {
+          "Common": 31.9,
+          "Epic": 12.09,
+          "Legendary": 10.55,
+          "Mythic": 3.16,
+          "Rare": 19.77,
+          "Secret": 1.5,
+          "Uncommon": 21.03
+        }
+      },
+      "Coins": 500000000,
+      "CrateIds": [
+        "CrateWood",
+        "CrateIron",
+        "CrateGold",
+        "CrateEpic",
+        "CrateLegendary"
+      ],
+      "Crates": 6,
+      "Diamonds": 4000,
+      "Items": 12,
+      "Return": {
+        "Base": {
+          "Common": 0,
+          "Epic": 10,
+          "Legendary": 15,
+          "Mythic": 25,
+          "Rare": 6,
+          "Secret": 35,
+          "Uncommon": 3
+        },
+        "Scale": 0.8
+      }
+    }
+  ],
+  "ExitBottomGap": 78,
+  "ExitScale": 1.35,
+  "Expedition": {
+    "Duration": 10800,
+    "ItemRarityChance": {
+      "Common": 75,
+      "Epic": 3.05,
+      "Legendary": 2.05,
+      "Mythic": 0.5,
+      "Rare": 7.1,
+      "Secret": 0.2,
+      "Uncommon": 13.1
+    },
+    "LootNeedsReturn": false,
+    "RarityChance": {
+      "Common": 77,
+      "Epic": 2,
+      "Legendary": 1,
+      "Mythic": 1,
+      "Rare": 7,
+      "Secret": 0.4,
+      "Uncommon": 13
+    },
+    "Return": {
+      "HighColor": "#5ae66e",
+      "LevelMax": 10,
+      "LevelStep": 20,
+      "LowColor": "#ff5050",
+      "MidColor": "#ffd246",
+      "Mutation": {
+        "Golden": 5,
+        "Rainbow": 15
+      },
+      "PerLevelStep": 1,
+      "PerSizeStep": 1,
+      "PerStar": 7,
+      "PerTalentStep": 1,
+      "RescueCost": {
+        "Common": 500,
+        "Epic": 5000,
+        "Legendary": 7500,
+        "Mythic": 15000,
+        "Rare": 2500,
+        "Secret": 20000,
+        "Uncommon": 1000
+      },
+      "SizeMax": 13,
+      "SizeStep": 30,
+      "StarsMax": 21,
+      "TalentMax": 12,
+      "TalentStep": 8,
+      "WarnRarities": {
+        "Mythic": true,
+        "Secret": true
+      }
+    },
+    "SpeedUp": {
+      "MinAt": 600,
+      "MinDivisor": 15,
+      "PerCrate": 2000,
+      "PerItem": 1000,
+      "PerThousandDiamonds": 1850
+    }
+  },
+  "Fragment": {
+    "Icon": "🗺️",
+    "Name": "Fragmento de mapa",
+    "Plural": "fragmentos de mapa"
+  },
+  "FragmentsToUnlock": 5,
+  "HoverLift": 1,
+  "HoverSpeed": 9,
+  "ItemShare": {
+    "DiamondRain": 0.6
+  },
+  "Label": {
+    "Color": "#ffa646",
+    "Text": "MINA"
+  },
+  "Lighting": {
+    "Ambient": "#c8b09c",
+    "Brightness": 1,
+    "ExposureCompensation": 0.6,
+    "OutdoorAmbient": "#aa9686"
+  },
+  "LoadingSeconds": 0.75,
+  "LockedText": "Complete a última dificuldade da Torre para liberar a Mina.",
+  "LuckWeights": {
+    "Common": 0,
+    "Epic": 1.5,
+    "Legendary": 2,
+    "Mythic": 2.5,
+    "Rare": 1,
+    "Secret": 3,
+    "Uncommon": 0.5
+  },
+  "OutlineColor": "#ffeca0",
+  "ProgressDotSeconds": 0.4,
+  "SeatLift": 2.2,
+  "SeatTurn": 90,
+  "SizeShare": 0.125,
+  "Travel": {
+    "ArrivePower": 2.2,
+    "ArriveSeconds": 2.4,
+    "Distance": 90,
+    "LeavePower": 2.6,
+    "LeaveSeconds": 3.2,
+    "Shake": 0.08,
+    "ShakeSpeed": 28
+  },
+  "WorldCenter": {
+    "X": 0,
+    "Y": -200,
+    "Z": 0
+  }
+}

@@ -1,0 +1,553 @@
+{
+  "ArtifactBases": [
+    "Trident",
+    "Boots",
+    "Arrow",
+    "Torch",
+    "Crystal"
+  ],
+  "CritGains": {
+    "BallerinaCappuccina": [
+      0.723,
+      0.676,
+      0.708,
+      0.73
+    ],
+    "BallerinoLololo": [
+      0.746,
+      0.74,
+      0.736,
+      0.727
+    ],
+    "BananitaDolphinita": [
+      0.709,
+      0.742,
+      0.716,
+      0.737
+    ],
+    "BlueberriniOctopussini": [
+      0.696,
+      0.738,
+      0.722,
+      0.692
+    ],
+    "BobriniCococosini": [
+      0.731,
+      0.748,
+      0.711,
+      0.649
+    ],
+    "BobritoBandito": [
+      0.43,
+      0.437,
+      0.497,
+      0.541
+    ],
+    "BombardiroCrocodilo": [
+      0.698,
+      0.696,
+      0.749,
+      0.661
+    ],
+    "BombombiniGusini": [
+      0.711,
+      0.712,
+      0.666,
+      0.679
+    ],
+    "BonecaAmbalabu": [
+      0.683,
+      0.799,
+      0.967,
+      0.944
+    ],
+    "BrrBrrPatapim": [
+      0.684,
+      0.709,
+      0.671,
+      0.674
+    ],
+    "BrrEsTehPatipum": [
+      0.718,
+      0.708,
+      0.696,
+      0.734
+    ],
+    "BrriBrriBicusDicusBombicus": [
+      0.701,
+      0.745,
+      0.729,
+      0.701
+    ],
+    "BurbaloniLuliloli": [
+      0.713,
+      0.677,
+      0.709,
+      0.721
+    ],
+    "CappuccinoAssassino": [
+      0.683,
+      0.713,
+      0.679,
+      0.692
+    ],
+    "ChimpanziniBananini": [
+      0.557,
+      0.638,
+      0.702,
+      0.748
+    ],
+    "CocofantoElefanto": [
+      0.71,
+      0.696,
+      0.743,
+      0.718
+    ],
+    "EspressonaSignora": [
+      0.709,
+      0.757,
+      0.738,
+      0.706
+    ],
+    "FrigoCamelo": [
+      0.693,
+      0.722,
+      0.694,
+      0.709
+    ],
+    "GangsterFootera": [
+      0.701,
+      0.745,
+      0.729,
+      0.701
+    ],
+    "Garamararamararaman": [
+      0.787,
+      1.075,
+      1.282,
+      1.456
+    ],
+    "GiraffaCeleste": [
+      0.707,
+      0.737,
+      0.701,
+      0.711
+    ],
+    "GlorboFruttodrillo": [
+      0.739,
+      0.707,
+      0.677,
+      0.688
+    ],
+    "GraipussiMedussi": [
+      0.693,
+      0.734,
+      0.718,
+      0.686
+    ],
+    "IlCactoHipopotamo": [
+      0.71,
+      0.696,
+      0.743,
+      0.718
+    ],
+    "IndoAli": [
+      0.683,
+      0.704,
+      0.759,
+      0.669
+    ],
+    "LaVacaSaturnoSaturnita": [
+      0.693,
+      0.734,
+      0.718,
+      0.686
+    ],
+    "LiriliLarila": [
+      0.55,
+      0.586,
+      0.556,
+      0.557
+    ],
+    "Morangofanto": [
+      0.713,
+      0.677,
+      0.709,
+      0.721
+    ],
+    "OdinDinDinDun": [
+      1.063,
+      1.302,
+      1.439,
+      1.666
+    ],
+    "OrangutiniAnanassini": [
+      0.701,
+      0.745,
+      0.729,
+      0.701
+    ],
+    "OrcaleroOrcala": [
+      0.479,
+      0.464,
+      0.452,
+      0.465
+    ],
+    "PaPaPimPaPaPum": [
+      1.056,
+      1.273,
+      1.657,
+      1.936
+    ],
+    "Pakrahmatmamat": [
+      0.705,
+      0.721,
+      0.726,
+      0.754
+    ],
+    "PenguinoCocosino": [
+      0.728,
+      0.718,
+      0.71,
+      0.693
+    ],
+    "PotHotspot": [
+      0.718,
+      0.708,
+      0.696,
+      0.734
+    ],
+    "PrrPrrAquapim": [
+      0.684,
+      0.709,
+      0.671,
+      0.674
+    ],
+    "RhinoToasterino": [
+      0.743,
+      0.724,
+      0.705,
+      0.728
+    ],
+    "SpioniroGolubiro": [
+      0.715,
+      0.694,
+      0.675,
+      0.696
+    ],
+    "TaTaTaSahur": [
+      0.718,
+      0.708,
+      0.696,
+      0.734
+    ],
+    "TracotucotuluDelapeladustuz": [
+      0.816,
+      0.797,
+      0.855,
+      0.818
+    ],
+    "TralaleroTralala": [
+      0.487,
+      0.367,
+      0.254,
+      0.147
+    ],
+    "TrippiTroppi": [
+      0.691,
+      0.717,
+      0.679,
+      0.685
+    ],
+    "TrulimeroTrulichina": [
+      0.736,
+      0.704,
+      0.74,
+      0.683
+    ],
+    "TungTungTungSahur": [
+      0.572,
+      0.563,
+      0.542,
+      0.547
+    ],
+    "ZibraZubraZibralini": [
+      0.693,
+      0.734,
+      0.718,
+      0.686
+    ]
+  },
+  "Factors": {
+    "BallerinaCappuccina": [
+      1.045,
+      0.978,
+      1.022,
+      1.041
+    ],
+    "BallerinoLololo": [
+      1.088,
+      1.079,
+      1.074,
+      1.061
+    ],
+    "BananitaDolphinita": [
+      1.032,
+      1.074,
+      1.036,
+      1.066
+    ],
+    "BlueberriniOctopussini": [
+      1.015,
+      1.074,
+      1.051,
+      1.008
+    ],
+    "BobriniCococosini": [
+      1.208,
+      1.257,
+      1.315,
+      1.355
+    ],
+    "BobritoBandito": [
+      0.983,
+      1.153,
+      1.436,
+      1.683
+    ],
+    "BombardiroCrocodilo": [
+      1.292,
+      1.442,
+      1.611,
+      1.537
+    ],
+    "BombombiniGusini": [
+      1.264,
+      1.403,
+      1.425,
+      1.481
+    ],
+    "BonecaAmbalabu": [
+      0.988,
+      1.148,
+      1.365,
+      1.329
+    ],
+    "BrrBrrPatapim": [
+      0.99,
+      1.025,
+      0.97,
+      0.973
+    ],
+    "BrrEsTehPatipum": [
+      1.047,
+      1.032,
+      1.015,
+      1.069
+    ],
+    "BrriBrriBicusDicusBombicus": [
+      1.022,
+      1.084,
+      1.061,
+      1.021
+    ],
+    "BurbaloniLuliloli": [
+      1.032,
+      0.979,
+      1.025,
+      1.04
+    ],
+    "CappuccinoAssassino": [
+      1.082,
+      1.154,
+      1.107,
+      1.152
+    ],
+    "ChimpanziniBananini": [
+      1.195,
+      1.492,
+      1.82,
+      2.018
+    ],
+    "CocofantoElefanto": [
+      1.035,
+      1.015,
+      1.081,
+      1.045
+    ],
+    "EspressonaSignora": [
+      1.182,
+      1.355,
+      1.429,
+      1.494
+    ],
+    "FrigoCamelo": [
+      1.009,
+      1.045,
+      1.004,
+      1.025
+    ],
+    "GangsterFootera": [
+      1.022,
+      1.084,
+      1.061,
+      1.021
+    ],
+    "Garamararamararaman": [
+      1.146,
+      1.558,
+      1.855,
+      2.104
+    ],
+    "GiraffaCeleste": [
+      1.023,
+      1.066,
+      1.014,
+      1.026
+    ],
+    "GlorboFruttodrillo": [
+      1.069,
+      1.023,
+      0.979,
+      0.995
+    ],
+    "GraipussiMedussi": [
+      1.01,
+      1.069,
+      1.045,
+      0.999
+    ],
+    "IlCactoHipopotamo": [
+      1.035,
+      1.015,
+      1.081,
+      1.045
+    ],
+    "IndoAli": [
+      0.988,
+      1.016,
+      1.082,
+      0.954
+    ],
+    "LaVacaSaturnoSaturnita": [
+      1.01,
+      1.069,
+      1.045,
+      0.999
+    ],
+    "LiriliLarila": [
+      1.202,
+      1.441,
+      1.557,
+      1.77
+    ],
+    "Morangofanto": [
+      1.032,
+      0.979,
+      1.025,
+      1.04
+    ],
+    "OdinDinDinDun": [
+      1.551,
+      1.89,
+      2.089,
+      2.418
+    ],
+    "OrangutiniAnanassini": [
+      1.022,
+      1.084,
+      1.061,
+      1.021
+    ],
+    "OrcaleroOrcala": [
+      0.872,
+      0.928,
+      0.984,
+      1.088
+    ],
+    "PaPaPimPaPaPum": [
+      1.523,
+      1.834,
+      2.399,
+      2.793
+    ],
+    "Pakrahmatmamat": [
+      1.162,
+      1.192,
+      1.219,
+      1.339
+    ],
+    "PenguinoCocosino": [
+      1.061,
+      1.047,
+      1.035,
+      1.01
+    ],
+    "PotHotspot": [
+      1.047,
+      1.032,
+      1.015,
+      1.069
+    ],
+    "PrrPrrAquapim": [
+      0.99,
+      1.025,
+      0.97,
+      0.973
+    ],
+    "RhinoToasterino": [
+      1.081,
+      1.054,
+      1.026,
+      1.054
+    ],
+    "SpioniroGolubiro": [
+      1.094,
+      1.086,
+      1.082,
+      1.124
+    ],
+    "TaTaTaSahur": [
+      1.047,
+      1.032,
+      1.015,
+      1.069
+    ],
+    "TracotucotuluDelapeladustuz": [
+      1.18,
+      1.152,
+      1.236,
+      1.183
+    ],
+    "TralaleroTralala": [
+      1.145,
+      1.561,
+      2.142,
+      2.928
+    ],
+    "TrippiTroppi": [
+      0.999,
+      1.037,
+      0.982,
+      0.989
+    ],
+    "TrulimeroTrulichina": [
+      1.065,
+      1.019,
+      1.07,
+      0.988
+    ],
+    "TungTungTungSahur": [
+      1.77,
+      2.02,
+      2.34,
+      2.597
+    ],
+    "ZibraZubraZibralini": [
+      1.01,
+      1.069,
+      1.045,
+      0.999
+    ]
+  }
+}

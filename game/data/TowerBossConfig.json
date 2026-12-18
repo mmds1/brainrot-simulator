@@ -1,0 +1,111 @@
+{
+  "Bosses": [
+    {
+      "Artifacts": [
+        "Judgment",
+        "Torch"
+      ],
+      "Id": "ShieldHunter",
+      "Name": "Tralalero Caçador de Escudos",
+      "Skill": {
+        "Description": "Causa +225% de dano em quem está SEM escudo e só 25% do dano em quem tem escudo.",
+        "Effects": [
+          {
+            "NoShieldMultiplier": 3.25,
+            "ShieldMultiplier": 0.25,
+            "Type": "ShieldHunter"
+          }
+        ],
+        "Name": "Caçador de Escudos"
+      },
+      "Species": "TralaleroTralala",
+      "Stars": 3,
+      "StatMultiplier": 3,
+      "Talent": 50,
+      "Tip": "Leve brainrots com escudo (habilidade ou árvore de skills): sem escudo ele derruba o time.",
+      "Title": "Caçador de Escudos"
+    },
+    {
+      "Artifacts": [
+        "Torch",
+        "Scythe"
+      ],
+      "Id": "EndlessFury",
+      "Name": "Brr Brr Patapim da Fúria Sem Fim",
+      "Skill": {
+        "Description": "Todo turno causa +10% de dano, sem limite, e fica 5% mais tank: recebe 5% menos dano.",
+        "Effects": [
+          {
+            "EveryTurn": true,
+            "GuardMax": 0.9,
+            "GuardPerTurn": 0.05,
+            "Max": 1000000000,
+            "PerTurn": 0.1,
+            "Type": "AttackStacking"
+          }
+        ],
+        "Name": "Fúria sem fim"
+      },
+      "Species": "BrrBrrPatapim",
+      "Stars": 3,
+      "StatMultiplier": 3,
+      "Talent": 50,
+      "Tip": "Ele fica mais forte a cada turno: leve muito dano e velocidade para derrubar ele rápido.",
+      "Title": "da Fúria Sem Fim"
+    }
+  ],
+  "Difficulties": [
+    {
+      "ArtifactRarity": "Epic",
+      "Color": "#5ac86e",
+      "Egg": "EpicEgg",
+      "Id": "Easy",
+      "Level": 50,
+      "Name": "Fácil",
+      "Size": 300,
+      "StatBonus": 0.35,
+      "VaultBonus": 1000
+    },
+    {
+      "ArtifactRarity": "Legendary",
+      "Color": "#ffcd3c",
+      "Egg": "LegendaryEgg",
+      "Id": "Medium",
+      "Level": 100,
+      "Name": "Médio",
+      "Size": 350,
+      "StatBonus": 1,
+      "VaultBonus": 2000
+    },
+    {
+      "ArtifactRarity": "Mythic",
+      "Color": "#ff8232",
+      "Egg": "MythicEgg",
+      "Id": "Hard",
+      "Level": 150,
+      "Name": "Difícil",
+      "Size": 400,
+      "StatBonus": 1.75,
+      "VaultBonus": 4000
+    },
+    {
+      "ArtifactRarity": "Secret",
+      "Color": "#e63c50",
+      "Egg": "SecretEgg",
+      "Id": "Expert",
+      "Level": 200,
+      "Name": "Expert",
+      "Size": 400,
+      "StatBonus": 2.25,
+      "VaultBonus": 10000
+    }
+  ],
+  "Epoch": 1793923200,
+  "RotationDays": 3,
+  "ShiftAttribute": "TowerBossShift",
+  "ShiftKey": "Shift",
+  "ShiftPollSeconds": 60,
+  "SpeciesRarity": "Secret",
+  "SpeciesSeed": 52817,
+  "SpeedBonusShare": 0.4
+}

@@ -1,0 +1,50 @@
+{
+  "CheckEvery": 0.1,
+  "FadeSeconds": 0.5,
+  "IslandZones": [
+    {
+      "Radius": 375,
+      "X": 0,
+      "Z": 0
+    },
+    {
+      "Radius": 222,
+      "X": 0,
+      "Z": 428
+    },
+    {
+      "Radius": 75,
+      "X": -81,
+      "Z": -430
+    }
+  ],
+  "ShoreDistance": 35,
+  "ShoreSamples": 12,
+  "Size": 250,
+  "SpawnDistance": 80,
+  "SpawnSpread": 60,
+  "Species": "TralaleroTralala",
+  "SpeedMultiplier": 2.5,
+  "StopDistance": 4,
+  "Submerged": 0.5,
+  "Throw": {
+    "CatchRange": 14,
+    "Cooldown": 4,
+    "Flips": 1,
+    "HitDelay": 0.26,
+    "Inland": 25,
+    "LungeSlack": 1.5,
+    "MaxSeconds": 3,
+    "MinSeconds": 1.2,
+    "SearchStep": 6,
+    "Sound": {
+      "MaxDistance": 250,
+      "MinDistance": 20,
+      "Volume": 0.45
+    },
+    "Speed": 110,
+    "VanishAfter": 1
+  },
+  "WaterBelow": 12,
+  "WaterY": -4
+}

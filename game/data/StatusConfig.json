@@ -1,0 +1,144 @@
+{
+  "Colors": {
+    "Buff": "#55de78",
+    "Debuff": "#ff5260"
+  },
+  "List": {
+    "Armor": {
+      "Emoji": "🛡️",
+      "Kind": "Buff",
+      "Name": "Redução de dano"
+    },
+    "AtkDown": {
+      "Emoji": "🔻",
+      "Kind": "Debuff",
+      "Name": "Fraco"
+    },
+    "AtkUp": {
+      "Emoji": "💪",
+      "Kind": "Buff",
+      "Name": "Fúria"
+    },
+    "Berserk": {
+      "Emoji": "🪓",
+      "Kind": "Buff",
+      "Name": "Fúria berserk"
+    },
+    "Bubble": {
+      "Emoji": "💧",
+      "Kind": "Debuff",
+      "Name": "Na bolha"
+    },
+    "Burn": {
+      "Emoji": "🔥",
+      "Kind": "Debuff",
+      "Name": "Queimando"
+    },
+    "DamageReduction": {
+      "Emoji": "🛡️",
+      "Kind": "Buff",
+      "Name": "Redução de dano"
+    },
+    "DefUp": {
+      "Emoji": "🛡️",
+      "Kind": "Buff",
+      "Name": "Couraça"
+    },
+    "FrigoShield": {
+      "Emoji": "🛡️",
+      "Kind": "Buff",
+      "Name": "Invulnerável"
+    },
+    "Frozen": {
+      "Emoji": "🧊",
+      "Kind": "Debuff",
+      "Name": "Congelado"
+    },
+    "HealCut": {
+      "AtHit": true,
+      "Emoji": "💔",
+      "Kind": "Debuff",
+      "Name": "Cura reduzida",
+      "ShowPercent": true
+    },
+    "Invulnerable": {
+      "Emoji": "🛡️",
+      "Kind": "Buff",
+      "Name": "Invulnerável"
+    },
+    "KnockShield": {
+      "Emoji": "🛡️",
+      "Kind": "Buff",
+      "Name": "Invulnerável"
+    },
+    "MetalSkin": {
+      "Emoji": "🦾",
+      "Kind": "Buff",
+      "Name": "Pele de metal"
+    },
+    "Poison": {
+      "AtHit": true,
+      "Emoji": "🤢",
+      "Kind": "Debuff",
+      "Name": "Envenenado"
+    },
+    "Scorch": {
+      "Emoji": "🔥",
+      "Kind": "Debuff",
+      "Name": "Queimadura"
+    },
+    "Shrink": {
+      "Emoji": "🔬",
+      "Kind": "Buff",
+      "Name": "Máquina de encolhimento"
+    },
+    "SpdDown": {
+      "Emoji": "🐌",
+      "Kind": "Debuff",
+      "Name": "Lento"
+    },
+    "SpdUp": {
+      "Emoji": "⚡",
+      "Kind": "Buff",
+      "Name": "Arrancada"
+    },
+    "Stun": {
+      "Emoji": "💫",
+      "Kind": "Debuff",
+      "Name": "Atordoado"
+    },
+    "Thorns": {
+      "Emoji": "🌵",
+      "Kind": "Buff",
+      "Name": "Espinhos"
+    },
+    "ThornsFixed": {
+      "Emoji": "🌵",
+      "Kind": "Buff",
+      "Name": "Espinhos"
+    }
+  },
+  "Order": [
+    "Invulnerable",
+    "Berserk",
+    "MetalSkin",
+    "Shrink",
+    "KnockShield",
+    "FrigoShield",
+    "DamageReduction",
+    "Armor",
+    "Thorns",
+    "ThornsFixed",
+    "Frozen",
+    "Stun",
+    "Bubble",
+    "Burn",
+    "Poison",
+    "HealCut",
+    "Scorch",
+    "SpdDown",
+    "AtkDown",
+    "SpdUp",
+    "AtkUp"
+  ]
+}

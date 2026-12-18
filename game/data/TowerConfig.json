@@ -1,0 +1,764 @@
+{
+  "AnnounceFromStage": 6,
+  "AuraGain": 0.85,
+  "AuraLevelGap": [
+    {
+      "Gap": 40,
+      "Share": 0.08
+    },
+    {
+      "Gap": 15,
+      "Share": 0.3
+    }
+  ],
+  "BossAura": 6,
+  "BossScaling": {
+    "Size": 500,
+    "Speed": 1.2,
+    "Stats": 3.5
+  },
+  "ChanceEven": 0.95,
+  "ChanceGood": 1.1,
+  "EndgameLockedText": "Complete a última dificuldade da Torre para liberar",
+  "EndgameStage": 7,
+  "EnemyCount": [
+    {
+      "Count": 1,
+      "UpTo": 3
+    },
+    {
+      "Count": 2,
+      "UpTo": 5
+    }
+  ],
+  "EventBonusPerStage": 0.15,
+  "FinalStretch": {
+    "Bonus": 0.25,
+    "Floors": 5
+  },
+  "FloorsPerStage": 30,
+  "HealPerFloor": 0.15,
+  "HighLevelAura": {
+    "From": 40,
+    "Share": 0.75,
+    "To": 60
+  },
+  "JunkValuePerStage": 0.2,
+  "KillAura": [
+    {
+      "Level": 1,
+      "Share": 0.3528
+    },
+    {
+      "Level": 50,
+      "Share": 0.2352
+    },
+    {
+      "Level": 100,
+      "Share": 0.1568
+    },
+    {
+      "Level": 150,
+      "Share": 0.098
+    },
+    {
+      "Level": 175,
+      "Share": 0.0811
+    },
+    {
+      "Level": 200,
+      "Share": 0.0672
+    }
+  ],
+  "LevelAuraCut": {
+    "From": 29,
+    "Share": 0.666667,
+    "To": 50
+  },
+  "MaxDistance": 30,
+  "MaxEnemies": 3,
+  "MaxFloor": 210,
+  "MiniBossAura": 3,
+  "MiniBossEvery": 10,
+  "MiniBossHeal": 0.5,
+  "MiniBossScaling": {
+    "Size": 400,
+    "Speed": 1.1,
+    "Stats": 2.5
+  },
+  "RebirthStage": 7,
+  "RecommendedPower": 1,
+  "SizeJitter": 0.15,
+  "Stages": [
+    {
+      "ArtifactCount": 0,
+      "Boss": {
+        "Name": "Cocofanto, o Elefante de Coco",
+        "Species": "CocofantoElefanto"
+      },
+      "BossStars": 0,
+      "Color": "#8ce146",
+      "ExtraStats": {
+        "Base": 0.75,
+        "PerRebirth": 0
+      },
+      "MiniBosses": [
+        {
+          "Name": "Orangutini, o Rei do Abacaxi",
+          "Species": "OrangutiniAnanassini"
+        },
+        {
+          "Name": "Ballerino, o Fortão de Frappé",
+          "Species": "BallerinoLololo"
+        }
+      ],
+      "Name": "Novato",
+      "Rarities": [
+        {
+          "From": 100,
+          "Rarity": "Common",
+          "To": 100
+        }
+      ],
+      "Reward": {
+        "Coins": 60000,
+        "Diamonds": 100,
+        "Egg": "RareEgg"
+      },
+      "Sizes": {
+        "From": 25,
+        "To": 25
+      },
+      "StarWeights": [
+        {
+          "From": 100,
+          "Stars": 0,
+          "To": 100
+        }
+      ],
+      "Talent": {
+        "From": 10,
+        "To": 20
+      }
+    },
+    {
+      "ArtifactCount": 0,
+      "Boss": {
+        "Name": "Rhino, a Torradeira de Ferro",
+        "Species": "RhinoToasterino"
+      },
+      "BossStars": 0,
+      "Color": "#8ce146",
+      "ExtraStats": {
+        "Base": 0.75,
+        "PerRebirth": 0
+      },
+      "MiniBosses": [
+        {
+          "Name": "Il Cacto, o Espinhento",
+          "Species": "IlCactoHipopotamo"
+        },
+        {
+          "Name": "Bananita, a Golfinha Veloz",
+          "Species": "BananitaDolphinita"
+        }
+      ],
+      "Name": "Fácil",
+      "Rarities": [
+        {
+          "From": 75,
+          "Rarity": "Common",
+          "To": 25
+        },
+        {
+          "From": 25,
+          "Rarity": "Uncommon",
+          "To": 75
+        }
+      ],
+      "Reward": {
+        "Coins": 150000,
+        "Diamonds": 300,
+        "Egg": "EpicEgg"
+      },
+      "Sizes": {
+        "From": 50,
+        "To": 75
+      },
+      "StarWeights": [
+        {
+          "From": 100,
+          "Stars": 0,
+          "To": 100
+        }
+      ],
+      "Talent": {
+        "From": 20,
+        "To": 30
+      }
+    },
+    {
+      "ArtifactCount": 0,
+      "Boss": {
+        "Name": "Vaca Saturno, a Imperatriz Cósmica",
+        "Species": "LaVacaSaturnoSaturnita"
+      },
+      "BossStars": 1,
+      "Color": "#8ce146",
+      "ExtraStats": {
+        "Base": 0.75,
+        "PerRebirth": 0
+      },
+      "MiniBosses": [
+        {
+          "Name": "Trulimero, o Peixe-Gato",
+          "Species": "TrulimeroTrulichina"
+        },
+        {
+          "Name": "Giraffa, a Estrela Cadente",
+          "Species": "GiraffaCeleste"
+        }
+      ],
+      "Name": "Médio",
+      "Rarities": [
+        {
+          "From": 65,
+          "Rarity": "Uncommon",
+          "To": 25
+        },
+        {
+          "From": 30,
+          "Rarity": "Rare",
+          "To": 55
+        },
+        {
+          "From": 5,
+          "Rarity": "Epic",
+          "To": 20
+        }
+      ],
+      "Reward": {
+        "Coins": 500000,
+        "Diamonds": 800,
+        "Egg": "LegendaryEgg"
+      },
+      "Sizes": {
+        "From": 75,
+        "To": 125
+      },
+      "StarWeights": [
+        {
+          "From": 85,
+          "Stars": 0,
+          "To": 55
+        },
+        {
+          "From": 15,
+          "Stars": 1,
+          "To": 45
+        }
+      ],
+      "Talent": {
+        "From": 30,
+        "To": 40
+      }
+    },
+    {
+      "ArtifactCount": 1,
+      "ArtifactRarities": [
+        "Epic"
+      ],
+      "Boss": {
+        "Name": "Chimpanzini, o Rei Bananeiro",
+        "Species": "ChimpanziniBananini"
+      },
+      "BossStars": 2,
+      "Color": "#e13c3c",
+      "ExtraStats": {
+        "Base": 0.75,
+        "PerRebirth": 0
+      },
+      "MiniBosses": [
+        {
+          "Name": "Trippi Troppi, o Caçador",
+          "Species": "TrippiTroppi"
+        },
+        {
+          "Name": "Odin, o Senhor do Trovão",
+          "Species": "OdinDinDinDun"
+        }
+      ],
+      "Name": "Difícil",
+      "Rarities": [
+        {
+          "From": 50,
+          "Rarity": "Rare",
+          "To": 15
+        },
+        {
+          "From": 35,
+          "Rarity": "Epic",
+          "To": 45
+        },
+        {
+          "From": 15,
+          "Rarity": "Legendary",
+          "To": 40
+        }
+      ],
+      "Reward": {
+        "Coins": 2000000,
+        "Diamonds": 2000,
+        "Egg": "MythicEgg",
+        "Unlocks": [
+          "📮 Libera comprar no Correio",
+          "🤝 Libera a troca de ovos"
+        ]
+      },
+      "Sizes": {
+        "From": 125,
+        "To": 225
+      },
+      "StarWeights": [
+        {
+          "From": 50,
+          "Stars": 0,
+          "To": 15
+        },
+        {
+          "From": 45,
+          "Stars": 1,
+          "To": 70
+        },
+        {
+          "From": 5,
+          "Stars": 2,
+          "To": 15
+        }
+      ],
+      "Talent": {
+        "From": 40,
+        "To": 55
+      }
+    },
+    {
+      "ArtifactCount": 2,
+      "ArtifactRarities": [
+        "Mythic"
+      ],
+      "Boss": {
+        "Name": "Ballerina, a Prima Donna",
+        "Species": "BallerinaCappuccina"
+      },
+      "BossStars": 2,
+      "Color": "#cd1e73",
+      "ExtraStats": {
+        "Base": 0.75,
+        "PerRebirth": 0
+      },
+      "FinalStarWeights": [
+        {
+          "From": 90,
+          "Stars": 2,
+          "To": 75
+        },
+        {
+          "From": 10,
+          "Stars": 3,
+          "To": 25
+        }
+      ],
+      "MiniBossStars": 2,
+      "MiniBosses": [
+        {
+          "Name": "Frigo, a Câmara Fria",
+          "Species": "FrigoCamelo"
+        },
+        {
+          "Name": "Lirilì, o Guardião do Tempo",
+          "Species": "LiriliLarila"
+        }
+      ],
+      "Name": "Muito difícil",
+      "Rarities": [
+        {
+          "From": 45,
+          "Rarity": "Epic",
+          "To": 10
+        },
+        {
+          "From": 40,
+          "Rarity": "Legendary",
+          "To": 40
+        },
+        {
+          "From": 15,
+          "Rarity": "Mythic",
+          "To": 50
+        }
+      ],
+      "Reward": {
+        "Coins": 15000000,
+        "Diamonds": 5000,
+        "Egg": "MasterEgg"
+      },
+      "Sizes": {
+        "From": 225,
+        "To": 300
+      },
+      "StarWeights": [
+        {
+          "From": 100,
+          "Stars": 2,
+          "To": 100
+        }
+      ],
+      "Talent": {
+        "From": 55,
+        "To": 70
+      }
+    },
+    {
+      "ArtifactCount": 2,
+      "ArtifactRarities": [
+        "Mythic"
+      ],
+      "Boss": {
+        "Name": "Tung Tung Tung Sahur, o Pesadelo",
+        "Species": "TungTungTungSahur"
+      },
+      "BossStars": 3,
+      "BossStats": 0.59,
+      "Color": "#dc1414",
+      "FinalBonus": 0.15,
+      "FinalThreeStars": [
+        0,
+        0,
+        2,
+        2,
+        1
+      ],
+      "Guest": {
+        "Floors": [
+          25,
+          29
+        ],
+        "Species": "GiraffaCeleste"
+      },
+      "MiniBossStars": 2,
+      "MiniBossStats": 0.85,
+      "MiniBosses": [
+        {
+          "Name": "Bombardiro Imperador",
+          "Species": "BombardiroCrocodilo"
+        },
+        {
+          "Name": "Patapim, a Floresta Viva",
+          "Species": "BrrBrrPatapim"
+        }
+      ],
+      "Name": "Pesadelo",
+      "Nightmare": true,
+      "Rarities": [
+        {
+          "From": 30,
+          "Rarity": "Legendary",
+          "To": 10
+        },
+        {
+          "From": 30,
+          "Rarity": "Mythic",
+          "To": 20
+        },
+        {
+          "From": 40,
+          "Rarity": "Secret",
+          "To": 70
+        }
+      ],
+      "Reward": {
+        "Coins": 50000000,
+        "Diamonds": 12000,
+        "Egg": "MasterEgg",
+        "Title": "Conquistador da Torre"
+      },
+      "Sizes": {
+        "From": 300,
+        "To": 350
+      },
+      "StarWeights": [
+        {
+          "From": 20,
+          "Stars": 1,
+          "To": 20
+        },
+        {
+          "From": 80,
+          "Stars": 2,
+          "To": 80
+        }
+      ],
+      "Talent": {
+        "From": 70,
+        "To": 85
+      }
+    },
+    {
+      "ArtifactCount": 2,
+      "ArtifactRarities": [
+        "Secret"
+      ],
+      "Boss": {
+        "AsMiniBoss": true,
+        "Name": "Trio Infernal",
+        "Species": "TungTungTungSahur",
+        "Team": [
+          {
+            "Artifacts": [
+              "Cactus_Secret",
+              "Heart_Secret"
+            ],
+            "Name": "Patapim, a Raiz do Inferno",
+            "Species": "BrrBrrPatapim"
+          },
+          {
+            "Artifacts": [
+              "Boots_Secret",
+              "Trident_Secret"
+            ],
+            "Name": "Tung Tung Tung Sahur, o Carrasco",
+            "Species": "TungTungTungSahur"
+          },
+          {
+            "Artifacts": [
+              "Boots_Secret",
+              "Judgment_Secret"
+            ],
+            "Name": "Tralalero, o Tubarão das Cinzas",
+            "Species": "TralaleroTralala"
+          }
+        ]
+      },
+      "BossMutations": {
+        "Boss": [
+          {
+            "From": 2,
+            "Member": 3,
+            "Mutation": "Golden"
+          },
+          {
+            "From": 3,
+            "Member": 2,
+            "Mutation": "Golden"
+          },
+          {
+            "From": 4,
+            "Member": 1,
+            "Mutation": "Golden"
+          },
+          {
+            "From": 5,
+            "Member": 3,
+            "Mutation": "Rainbow"
+          },
+          {
+            "From": 7,
+            "Member": 2,
+            "Mutation": "Rainbow"
+          },
+          {
+            "From": 9,
+            "Member": 1,
+            "Mutation": "Rainbow"
+          }
+        ],
+        "MiniBoss": [
+          {
+            "From": 2,
+            "Mutation": "Golden"
+          },
+          {
+            "From": 5,
+            "Mutation": "Rainbow"
+          }
+        ]
+      },
+      "BossShield": 0.05,
+      "BossSpeed": 1.3,
+      "BossStars": 2,
+      "BossStats": 0.8,
+      "CardColors": [
+        "#ffbe5a",
+        "#d74614"
+      ],
+      "CardLabel": "NV. 200",
+      "Color": "#ff781e",
+      "CommonMutations": {
+        "2": {
+          "Golden": 0.2
+        },
+        "3": {
+          "Golden": 0.4
+        },
+        "4": {
+          "Golden": 0.6
+        },
+        "5": {
+          "Golden": 0.7,
+          "Rainbow": 0.1
+        },
+        "6": {
+          "Golden": 0.6,
+          "Rainbow": 0.3
+        },
+        "7": {
+          "Golden": 0.5,
+          "Rainbow": 0.5
+        },
+        "8": {
+          "Golden": 0.25,
+          "Rainbow": 0.75
+        },
+        "9": {
+          "Rainbow": 1
+        }
+      },
+      "CommonThreeStars": {
+        "11": 0.1,
+        "12": 0.2,
+        "13": 0.3,
+        "14": 0.4,
+        "15": 0.5
+      },
+      "ExtraStats": {
+        "Base": 0.8,
+        "First": 0.2,
+        "Late": {
+          "From": 10,
+          "PerRebirth": 0.08
+        },
+        "PerRebirth": 0.055
+      },
+      "FinalBonus": 0,
+      "Fire": true,
+      "HiddenUntilUnlocked": true,
+      "LateShield": {
+        "Boss": 0.15,
+        "Common": 0.05,
+        "From": 10
+      },
+      "Level": 200,
+      "MiniBossStars": 2,
+      "MiniBosses": [
+        {
+          "Artifacts": [
+            "Cactus_Secret",
+            "Scythe_Secret"
+          ],
+          "Name": "Burbaloni, a Casca de Lava",
+          "Species": "BurbaloniLuliloli",
+          "Stats": 1.3
+        },
+        {
+          "Artifacts": [
+            "Torch_Secret",
+            "Judgment_Secret"
+          ],
+          "Name": "Bombardiro, o Bombardeiro do Inferno",
+          "Species": "BombardiroCrocodilo",
+          "Stats": 1.2
+        }
+      ],
+      "Name": "Inferno",
+      "NoRebirthMaxStars": {
+        "Secret": 2
+      },
+      "Rarities": [
+        {
+          "From": 40,
+          "Rarity": "Mythic",
+          "To": 25
+        },
+        {
+          "From": 60,
+          "Rarity": "Secret",
+          "To": 75
+        }
+      ],
+      "Reward": {
+        "Coins": 150000000,
+        "Diamonds": 30000,
+        "Egg": "SecretEgg",
+        "Title": "Senhor do Inferno",
+        "Unlocks": [
+          "🔓 Libera o Super chefe, o Abismo e a Mina"
+        ]
+      },
+      "Sizes": {
+        "From": 350,
+        "To": 400
+      },
+      "StarWeights": [
+        {
+          "From": 100,
+          "Stars": 2,
+          "To": 100
+        }
+      ],
+      "Talent": {
+        "From": 85,
+        "To": 100
+      },
+      "ThreeStarsFrom": {
+        "190": {
+          "BurbaloniLuliloli": 3
+        },
+        "200": {
+          "BombardiroCrocodilo": 7
+        },
+        "205": {
+          "BrrBrrPatapim": 1,
+          "PrrPrrAquapim": 3,
+          "TralaleroTralala": 7
+        },
+        "206": {
+          "BallerinaCappuccina": 2,
+          "BrrBrrPatapim": 9,
+          "PrrPrrAquapim": 5
+        },
+        "207": {
+          "BombardiroCrocodilo": 1,
+          "CappuccinoAssassino": 8,
+          "PrrPrrAquapim": 4
+        },
+        "208": {
+          "BrrBrrPatapim": 10,
+          "CappuccinoAssassino": 6,
+          "TungTungTungSahur": 1
+        },
+        "209": {
+          "BombombiniGusini": 0,
+          "BonecaAmbalabu": 0,
+          "TralaleroTralala": 1
+        },
+        "210": {
+          "BrrBrrPatapim": 8,
+          "TralaleroTralala": 4,
+          "TungTungTungSahur": 6
+        }
+      }
+    }
+  ],
+  "StarCap": {
+    "Rarity": "Secret",
+    "Stars": 1,
+    "UpToStage": 6
+  },
+  "Tips": [
+    "Coloque um Tanque (muita Vida) na frente do time.",
+    "Suba o nível dos seus brainrots para ficar mais forte.",
+    "Junte cópias iguais para ganhar estrelas na Máquina de Fusão.",
+    "Abra ovos melhores: raridade alta = muito mais Poder.",
+    "Os mini chefes curam 50% da Vida do seu time: chegue neles com todo mundo de pé."
+  ]
+}

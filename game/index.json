@@ -1,0 +1,261 @@
+{
+  "About": "Tudo do jogo Brainrot Fighter (Roblox): regras, sistemas, eventos, lojas, números. Arquivos estáticos, sem chave, sem servidor.",
+  "AllData": "https://mmds1.github.io/brainrot-simulator/game/all-data.json",
+  "BuiltAt": "2026-12-18T22:58:06.747136700+00:00",
+  "Currencies": [
+    "Moedas (💰): pedestais → Cofre, tralhas, eventos, peixes",
+    "Diamantes (💎): pedestais (gastando os diamantes de cada brainrot exposto), eventos, missões, conquistas",
+    "Estilhaços e chaves da Masmorra, fragmentos de mapa da Mina, troféus do PvP"
+  ],
+  "Everything": "https://mmds1.github.io/brainrot-simulator/game/everything.md",
+  "GameVersion": "644cb98 2026-12-16",
+  "HowToRead": [
+    "1. Leia o 'fluxo' primeiro: visão geral e onde cada sistema entra.",
+    "2. Cada tópico tem um guia (.md) com o texto + as notas detalhadas do sistema, e os JSON com os números atuais.",
+    "3. Os JSON são a verdade (gerados dos arquivos de configuração do jogo neste build). As notas contam a história: em conflito, vale o JSON e depois a linha mais nova da nota.",
+    "4. Lutas: para resultado de luta use o simulador (mesma API do site: ../api.html, ../API.md). Habilidades de cada espécie por estrela: ../data.json."
+  ],
+  "Name": "Brainrot Fighter — API do jogo completo",
+  "Simulator": {
+    "Api": "https://mmds1.github.io/brainrot-simulator/API.md",
+    "Data": "https://mmds1.github.io/brainrot-simulator/data.json",
+    "Page": "https://mmds1.github.io/brainrot-simulator/api.html"
+  },
+  "Topics": [
+    {
+      "Data": [
+        "https://mmds1.github.io/brainrot-simulator/game/data/GameConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/EconomyConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/RarityConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/TeleportConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/SettingsConfig.json"
+      ],
+      "Guide": "https://mmds1.github.io/brainrot-simulator/game/fluxo.md",
+      "GuideKB": 47,
+      "Id": "fluxo",
+      "Notes": [
+        "Telas do jogo",
+        "Configurações",
+        "Portal"
+      ],
+      "Summary": "O que é o jogo, o caminho do jogador do 1º minuto ao fim, moedas, agenda global e onde fica cada coisa no mapa.",
+      "Title": "Fluxo do jogo (visão geral)"
+    },
+    {
+      "Data": [
+        "https://mmds1.github.io/brainrot-simulator/game/data/SpeciesConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/BrainrotConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/SizeConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/MutationConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/FusionConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/BattleTagConfig.json"
+      ],
+      "Guide": "https://mmds1.github.io/brainrot-simulator/game/brainrots.md",
+      "GuideKB": 54,
+      "Id": "brainrots",
+      "Notes": [
+        "Talentos e stats",
+        "Tabela de stats",
+        "Tamanho",
+        "Chances de tamanho",
+        "Mutações",
+        "Estrelas e fusão"
+      ],
+      "Summary": "Espécies, raridades, stats, nível, talento, tamanho, estrelas e fusão, mutações, moedas/s e diamantes de cada um.",
+      "Title": "Brainrots (personagens)"
+    },
+    {
+      "Data": [
+        "https://mmds1.github.io/brainrot-simulator/game/data/EggConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/EggFieldConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/LuckConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/GiftConfig.json"
+      ],
+      "Guide": "https://mmds1.github.io/brainrot-simulator/game/ovos.md",
+      "GuideKB": 70,
+      "Id": "ovos",
+      "Notes": [
+        "Brainrots e ovos",
+        "Campo de ovos",
+        "Tabela de ovos e ouro",
+        "Doação de ovo"
+      ],
+      "Summary": "Todos os ovos e as chances, o campo de ovos do centro (Rush, Blitz, ovos mutados), Sorte e doação de ovo.",
+      "Title": "Ovos, campo de ovos e Sorte"
+    },
+    {
+      "Data": [
+        "https://mmds1.github.io/brainrot-simulator/game/data/ShowcaseConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/HouseConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/GymConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/SkillConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/UpgradeConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/JunkConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/DepotConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/RebirthConfig.json"
+      ],
+      "Guide": "https://mmds1.github.io/brainrot-simulator/game/terreno.md",
+      "GuideKB": 67,
+      "Id": "terreno",
+      "Notes": [
+        "Cofre e vitrine",
+        "Academia",
+        "Árvore de skills",
+        "Depósito",
+        "Rebirth"
+      ],
+      "Summary": "Pedestais, Cofre, casa e academia, tralhas, árvore de skills, moedas offline, Depósito e Rebirth.",
+      "Title": "Terreno, economia e progressão da conta"
+    },
+    {
+      "Data": [
+        "https://mmds1.github.io/brainrot-simulator/game/data/CombatConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/StatusConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/ArtifactConfig.json"
+      ],
+      "Guide": "https://mmds1.github.io/brainrot-simulator/game/combate.md",
+      "GuideKB": 45,
+      "Id": "combate",
+      "Notes": [
+        "Buffs e debuffs",
+        "Artefatos",
+        "Habilidade Bolha",
+        "Habilidade Pedrada",
+        "Habilidade Thump"
+      ],
+      "Summary": "Como a luta por turnos e a luta em tempo real funcionam, crítico, esquiva, escudo, status, cargas, artefatos e as habilidades especiais.",
+      "Title": "Combate (lutas, habilidades, artefatos, status)"
+    },
+    {
+      "Data": [
+        "https://mmds1.github.io/brainrot-simulator/game/data/TowerConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/TowerBossConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/AbyssConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/DungeonConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/TrainingConfig.json"
+      ],
+      "Guide": "https://mmds1.github.io/brainrot-simulator/game/pve.md",
+      "GuideKB": 207,
+      "Id": "pve",
+      "Notes": [
+        "Luta e Torre",
+        "Chefão da Torre",
+        "Abismo",
+        "Portal da Masmorra",
+        "Treino"
+      ],
+      "Summary": "Todo o conteúdo contra o computador: as 7 dificuldades da Torre, o Super chefe que troca a cada 3 dias, o Abismo semanal, o Portal da Masmorra e o Treino.",
+      "Title": "Torre, Super chefe, Abismo, Masmorra e Treino"
+    },
+    {
+      "Data": [
+        "https://mmds1.github.io/brainrot-simulator/game/data/ArenaConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/DuelConfig.json"
+      ],
+      "Guide": "https://mmds1.github.io/brainrot-simulator/game/pvp.md",
+      "GuideKB": 11,
+      "Id": "pvp",
+      "Notes": [
+        "Duelo e Arena Ranqueada"
+      ],
+      "Summary": "Elo, ranks, robôs, prêmios e regras do PvP.",
+      "Title": "PvP (Ranqueado Solo, Arena Ranqueada e Duelo)"
+    },
+    {
+      "Data": [
+        "https://mmds1.github.io/brainrot-simulator/game/data/EventConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/AirdropConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/ArenaBattleConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/BrawlConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/BatBotConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/KnockConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/PinataBestConfig.json"
+      ],
+      "Guide": "https://mmds1.github.io/brainrot-simulator/game/eventos.md",
+      "GuideKB": 149,
+      "Id": "eventos",
+      "Notes": [
+        "Eventos e prêmios",
+        "Tralhas e Octógono",
+        "Arena (evento)",
+        "Evento do Bombardiro",
+        "Caça aos Ovos",
+        "Balão da Fortuna",
+        "Evento Vulcão",
+        "Hexágono",
+        "Caos"
+      ],
+      "Summary": "A agenda global, cada evento do Coliseu e da ilha (regras, ataques, tempos, prêmios), tacos e tralhas do Coliseu.",
+      "Title": "Eventos (Coliseu e ilha)"
+    },
+    {
+      "Data": [
+        "https://mmds1.github.io/brainrot-simulator/game/data/ShopConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/CosmeticConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/MarketConfig.json"
+      ],
+      "Guide": "https://mmds1.github.io/brainrot-simulator/game/lojas.md",
+      "GuideKB": 69,
+      "Id": "lojas",
+      "Notes": [
+        "Máquina de Vendas",
+        "Loja de Caixas",
+        "Loja de Cosméticos",
+        "Correio"
+      ],
+      "Summary": "Máquina de Vendas, Loja de Caixas (artefatos e baús), Loja de Cosméticos e o Correio (mercado entre servidores).",
+      "Title": "Lojas e mercado"
+    },
+    {
+      "Data": [
+        "https://mmds1.github.io/brainrot-simulator/game/data/FishingConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/FishConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/FishWheelConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/SeaMonsterConfig.json"
+      ],
+      "Guide": "https://mmds1.github.io/brainrot-simulator/game/pesca.md",
+      "GuideKB": 54,
+      "Id": "pesca",
+      "Notes": [
+        "Píer de pesca",
+        "Peixaria",
+        "Tralalero do mar"
+      ],
+      "Summary": "Píer, barra de força, minigame, peixes, baús e brainrots no anzol, iscas, roleta da Peixaria e o Tralalero do mar.",
+      "Title": "Pesca, Peixaria e mar"
+    },
+    {
+      "Data": [
+        "https://mmds1.github.io/brainrot-simulator/game/data/MineConfig.json"
+      ],
+      "Guide": "https://mmds1.github.io/brainrot-simulator/game/mina.md",
+      "GuideKB": 33,
+      "Id": "mina",
+      "Notes": [
+        "Mina"
+      ],
+      "Summary": "Carrinhos, profundidades, prêmios, chance de retorno e fragmentos de mapa.",
+      "Title": "Mina (expedições)"
+    },
+    {
+      "Data": [
+        "https://mmds1.github.io/brainrot-simulator/game/data/TutorialConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/MissionConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/AchievementConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/IndexConfig.json",
+        "https://mmds1.github.io/brainrot-simulator/game/data/PatchNotesConfig.json"
+      ],
+      "Guide": "https://mmds1.github.io/brainrot-simulator/game/metas.md",
+      "GuideKB": 33,
+      "Id": "metas",
+      "Notes": [
+        "Tutorial",
+        "Missões",
+        "Conquistas",
+        "Notas de atualização"
+      ],
+      "Summary": "O que guia o jogador: tutorial, missões em ordem, conquistas, prêmios do Index e o histórico de atualizações.",
+      "Title": "Tutorial, missões, conquistas, Index e atualizações"
+    }
+  ]
+}

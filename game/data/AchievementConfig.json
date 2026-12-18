@@ -1,0 +1,318 @@
+{
+  "Claimed": 2,
+  "Done": 1,
+  "List": [
+    {
+      "Description": "Funda um brainrot até 1 estrela",
+      "Diamonds": 500,
+      "Icon": "⭐",
+      "Id": "Star1",
+      "Name": "Primeira estrela"
+    },
+    {
+      "Description": "Funda um brainrot até 2 estrelas",
+      "Diamonds": 2000,
+      "Icon": "⭐",
+      "Id": "Star2",
+      "Name": "Duas estrelas"
+    },
+    {
+      "Description": "Funda um brainrot até 3 estrelas",
+      "Diamonds": 6000,
+      "Icon": "🌟",
+      "Id": "Star3",
+      "Name": "Três estrelas"
+    },
+    {
+      "Description": "Consiga um brainrot Dourado",
+      "Diamonds": 1500,
+      "Icon": "🏅",
+      "Id": "GetGolden",
+      "Mutation": "Golden",
+      "Name": "Toque de ouro"
+    },
+    {
+      "Description": "Consiga um brainrot Arco-íris",
+      "Diamonds": 5000,
+      "Icon": "🌈",
+      "Id": "GetRainbow",
+      "Mutation": "Rainbow",
+      "Name": "Fim do arco-íris"
+    },
+    {
+      "Description": "Funda um brainrot Dourado",
+      "Diamonds": 2000,
+      "FuseMutation": "Golden",
+      "Icon": "🏆",
+      "Id": "FuseGolden",
+      "Name": "Alquimista"
+    },
+    {
+      "Description": "Funda um brainrot Arco-íris",
+      "Diamonds": 7500,
+      "FuseMutation": "Rainbow",
+      "Icon": "💫",
+      "Id": "FuseRainbow",
+      "Name": "Mestre alquimista"
+    },
+    {
+      "Description": "Descubra todos os brainrots do Index",
+      "Diamonds": 5000,
+      "Icon": "📖",
+      "Id": "IndexComplete",
+      "Name": "Index completo"
+    },
+    {
+      "Description": "Pesque todos os peixes",
+      "Diamonds": 10000,
+      "Icon": "🎣",
+      "Id": "FishIndex",
+      "Name": "Index de peixes"
+    },
+    {
+      "Description": "Pesque um peixe Comum em tamanho Titã",
+      "Diamonds": 1000,
+      "FishTitanRarity": "Common",
+      "Icon": "🐋",
+      "Id": "FishTitanCommon",
+      "Name": "Peixe Titã Comum"
+    },
+    {
+      "Description": "Pesque um peixe Incomum em tamanho Titã",
+      "Diamonds": 2000,
+      "FishTitanRarity": "Uncommon",
+      "Icon": "🐋",
+      "Id": "FishTitanUncommon",
+      "Name": "Peixe Titã Incomum"
+    },
+    {
+      "Description": "Pesque um peixe Raro em tamanho Titã",
+      "Diamonds": 3500,
+      "FishTitanRarity": "Rare",
+      "Icon": "🐋",
+      "Id": "FishTitanRare",
+      "Name": "Peixe Titã Raro"
+    },
+    {
+      "Description": "Pesque um peixe Épico em tamanho Titã",
+      "Diamonds": 5000,
+      "FishTitanRarity": "Epic",
+      "Icon": "🐋",
+      "Id": "FishTitanEpic",
+      "Name": "Peixe Titã Épico"
+    },
+    {
+      "Description": "Pesque um peixe Lendário em tamanho Titã",
+      "Diamonds": 8000,
+      "FishTitanRarity": "Legendary",
+      "Icon": "🐋",
+      "Id": "FishTitanLegendary",
+      "Name": "Peixe Titã Lendário"
+    },
+    {
+      "Description": "Pesque um peixe Mítico em tamanho Titã",
+      "Diamonds": 15000,
+      "FishTitanRarity": "Mythic",
+      "Icon": "🐋",
+      "Id": "FishTitanMythic",
+      "Name": "Peixe Titã Mítico"
+    },
+    {
+      "Description": "Pesque um peixe Prismático em tamanho Titã",
+      "Diamonds": 20000,
+      "FishTitanRarity": "Secret",
+      "Icon": "🐋",
+      "Id": "FishTitanSecret",
+      "Name": "Peixe Titã Prismático"
+    },
+    {
+      "Description": "Equipe 3 brainrots no time",
+      "Diamonds": 500,
+      "Icon": "👥",
+      "Id": "FullTeam",
+      "Name": "Time completo"
+    },
+    {
+      "Description": "Vença o Ovo Cósmico",
+      "Diamonds": 500,
+      "Event": "CosmicEgg",
+      "Icon": "🥚",
+      "Id": "WinCosmicEgg",
+      "Name": "Dono do ovo"
+    },
+    {
+      "Description": "Vença o Rei da Colina",
+      "Diamonds": 500,
+      "Event": "KingOfTheRing",
+      "Icon": "👑",
+      "Id": "WinKingOfTheRing",
+      "Name": "Rei da Colina"
+    },
+    {
+      "Description": "Vença uma luta da Arena",
+      "Diamonds": 500,
+      "Event": "ArenaBattle",
+      "Icon": "⚔️",
+      "Id": "WinArenaBattle",
+      "Name": "Campeão da Arena"
+    },
+    {
+      "Description": "Faça 20K de dano na piñata",
+      "Diamonds": 500,
+      "Event": "Pinata",
+      "Icon": "🎊",
+      "Id": "WinPinata",
+      "Name": "Quebra-piñata"
+    },
+    {
+      "Description": "Ganhe os Ovos da Natureza do Patapim",
+      "Diamonds": 500,
+      "Event": "PatapimBoss",
+      "Icon": "🌳",
+      "Id": "WinPatapimBoss",
+      "Name": "Caçador de chefão"
+    },
+    {
+      "Description": "Pegue o Frigo Dourado",
+      "Diamonds": 500,
+      "Event": "GoldenFrigo",
+      "Icon": "🐫",
+      "Id": "WinGoldenFrigo",
+      "Name": "Pega o Frigo"
+    },
+    {
+      "Description": "Abra a caixa do Bombardiro",
+      "Diamonds": 500,
+      "Event": "Airdrop",
+      "Icon": "📦",
+      "Id": "WinAirdrop",
+      "Name": "Caixa do céu"
+    },
+    {
+      "Description": "Sobreviva ao Vulcão",
+      "Diamonds": 500,
+      "Event": "Volcano",
+      "Icon": "🌋",
+      "Id": "WinVolcano",
+      "Name": "Sobrevivente"
+    },
+    {
+      "Description": "Vença o Hexágono",
+      "Diamonds": 500,
+      "Event": "Hexagon",
+      "Icon": "🔷",
+      "Id": "WinHexagon",
+      "Name": "Pé firme"
+    },
+    {
+      "Description": "Vença o Caos",
+      "Diamonds": 500,
+      "Event": "LavaFloor",
+      "Icon": "🌪️",
+      "Id": "WinChaos",
+      "Name": "Olho do furacão"
+    },
+    {
+      "Description": "Consiga todos os brainrots Comuns em tamanho Titã",
+      "Diamonds": 1000,
+      "Icon": "🗿",
+      "Id": "TitanCommon",
+      "Name": "Titãs Comuns",
+      "TitanRarity": "Common"
+    },
+    {
+      "Description": "Consiga todos os brainrots Incomuns em tamanho Titã",
+      "Diamonds": 2000,
+      "Icon": "🗿",
+      "Id": "TitanUncommon",
+      "Name": "Titãs Incomuns",
+      "TitanRarity": "Uncommon"
+    },
+    {
+      "Description": "Consiga todos os brainrots Raros em tamanho Titã",
+      "Diamonds": 4000,
+      "Icon": "🗿",
+      "Id": "TitanRare",
+      "Name": "Titãs Raros",
+      "TitanRarity": "Rare"
+    },
+    {
+      "Description": "Consiga todos os brainrots Épicos em tamanho Titã",
+      "Diamonds": 6000,
+      "Icon": "🗿",
+      "Id": "TitanEpic",
+      "Name": "Titãs Épicos",
+      "TitanRarity": "Epic"
+    },
+    {
+      "Description": "Consiga todos os brainrots Lendários em tamanho Titã",
+      "Diamonds": 8000,
+      "Icon": "🗿",
+      "Id": "TitanLegendary",
+      "Name": "Titãs Lendários",
+      "TitanRarity": "Legendary"
+    },
+    {
+      "Description": "Consiga todos os brainrots Míticos em tamanho Titã",
+      "Diamonds": 10000,
+      "Icon": "🗿",
+      "Id": "TitanMythic",
+      "Name": "Titãs Míticos",
+      "TitanRarity": "Mythic"
+    },
+    {
+      "Description": "Consiga todos os brainrots Prismáticos em tamanho Titã",
+      "Diamonds": 15000,
+      "Icon": "🗿",
+      "Id": "TitanSecret",
+      "Name": "Titãs Prismáticos",
+      "TitanRarity": "Secret"
+    },
+    {
+      "AllStars": 1,
+      "Description": "Funda cada brainrot até 1 estrela",
+      "Diamonds": 8000,
+      "Icon": "⭐",
+      "Id": "AllStars1",
+      "Name": "Colecionador de estrelas",
+      "Secret": true
+    },
+    {
+      "AllStars": 2,
+      "Description": "Funda cada brainrot até 2 estrelas",
+      "Diamonds": 15000,
+      "Icon": "🌠",
+      "Id": "AllStars2",
+      "Name": "Constelação",
+      "Secret": true
+    },
+    {
+      "AllStars": 3,
+      "Description": "Funda cada brainrot até 3 estrelas",
+      "Diamonds": 50000,
+      "Icon": "🌌",
+      "Id": "AllStars3",
+      "Name": "Galáxia completa",
+      "Secret": true
+    },
+    {
+      "Description": "Suba no topo do vulcão",
+      "Diamonds": 7500,
+      "Icon": "🌋",
+      "Id": "VolcanoTop",
+      "Name": "Topo do vulcão",
+      "Secret": true,
+      "VolcanoTop": true
+    }
+  ],
+  "VolcanoTop": {
+    "Center": {
+      "X": 284.5,
+      "Y": 0,
+      "Z": -700.5
+    },
+    "CheckSeconds": 1,
+    "MinY": 138,
+    "Radius": 30
+  }
+}
