@@ -1,7 +1,7 @@
 {
   "About": "Tudo do jogo Brainrot Fighter (Roblox): regras, sistemas, eventos, lojas, números. Arquivos estáticos, sem chave, sem servidor.",
   "AllData": "https://mmds1.github.io/brainrot-simulator/game/all-data.json",
-  "BuiltAt": "2026-12-19T00:39:34.996191800+00:00",
+  "BuiltAt": "2026-12-19T02:11:42.857771900+00:00",
   "Currencies": [
     "Moedas (💰): pedestais → Cofre, tralhas, eventos, peixes",
     "Diamantes (💎): pedestais (gastando os diamantes de cada brainrot exposto), eventos, missões, conquistas",
@@ -51,7 +51,7 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/BattleTagConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/brainrots.md",
-      "GuideKB": 54,
+      "GuideKB": 55,
       "Id": "brainrots",
       "Notes": [
         "Talentos e stats",
@@ -72,7 +72,7 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/GiftConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/ovos.md",
-      "GuideKB": 70,
+      "GuideKB": 72,
       "Id": "ovos",
       "Notes": [
         "Brainrots e ovos",

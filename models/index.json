@@ -19,7 +19,11 @@
     "glb": "eggs/NestEgg.glb",
     "obj": "eggs/egg.obj",
     "texture": "eggs/NestEgg.png"
-   }
+   },
+   "Mutations": [
+    "Rainbow",
+    "Golden"
+   ]
   },
   {
    "Id": "StripedEgg",
@@ -31,7 +35,11 @@
     "glb": "eggs/StripedEgg.glb",
     "obj": "eggs/egg.obj",
     "texture": "eggs/StripedEgg.png"
-   }
+   },
+   "Mutations": [
+    "Rainbow",
+    "Golden"
+   ]
   },
   {
    "Id": "SpottedEgg",
@@ -43,7 +51,11 @@
     "glb": "eggs/SpottedEgg.glb",
     "obj": "eggs/egg.obj",
     "texture": "eggs/SpottedEgg.png"
-   }
+   },
+   "Mutations": [
+    "Rainbow",
+    "Golden"
+   ]
   },
   {
    "Id": "CrystalEgg",
@@ -65,7 +77,11 @@
     "glb": "eggs/CrystalEgg.glb",
     "obj": "eggs/egg.obj",
     "texture": "eggs/CrystalEgg.png"
-   }
+   },
+   "Mutations": [
+    "Rainbow",
+    "Golden"
+   ]
   },
   {
    "Id": "ThunderEgg",
@@ -77,7 +93,11 @@
     "glb": "eggs/ThunderEgg.glb",
     "obj": "eggs/egg.obj",
     "texture": "eggs/ThunderEgg.png"
-   }
+   },
+   "Mutations": [
+    "Rainbow",
+    "Golden"
+   ]
   },
   {
    "Id": "FireEgg",
@@ -89,7 +109,11 @@
     "glb": "eggs/FireEgg.glb",
     "obj": "eggs/egg.obj",
     "texture": "eggs/FireEgg.png"
-   }
+   },
+   "Mutations": [
+    "Rainbow",
+    "Golden"
+   ]
   },
   {
    "Id": "StellarEgg",
@@ -105,7 +129,11 @@
    "Files": {
     "glb": "eggs/StellarEgg.glb",
     "obj": "eggs/egg.obj"
-   }
+   },
+   "Mutations": [
+    "Rainbow",
+    "Golden"
+   ]
   },
   {
    "Id": "DiamondEgg",
@@ -209,6 +237,111 @@
    }
   }
  ],
+ "MutatedEggs": {
+  "About": "Field eggs also spawn Golden and Rainbow (id <BaseId>_<Mutation>): same glb as the base egg plus the mutation layers, shine and sparkles. Everything needed to draw them exactly like the game is in Spec.",
+  "Spec": "mutations/mutations.json",
+  "Guide": "mutations/MUTATIONS.md",
+  "List": [
+   {
+    "BaseId": "NestEgg",
+    "Glb": "eggs/NestEgg.glb",
+    "Id": "NestEgg_Rainbow",
+    "Mutation": "Rainbow",
+    "Name": "Ovo de Ninho Arco-íris"
+   },
+   {
+    "BaseId": "NestEgg",
+    "Glb": "eggs/NestEgg.glb",
+    "Id": "NestEgg_Golden",
+    "Mutation": "Golden",
+    "Name": "Ovo de Ninho Dourado"
+   },
+   {
+    "BaseId": "StripedEgg",
+    "Glb": "eggs/StripedEgg.glb",
+    "Id": "StripedEgg_Rainbow",
+    "Mutation": "Rainbow",
+    "Name": "Ovo Listrado Arco-íris"
+   },
+   {
+    "BaseId": "StripedEgg",
+    "Glb": "eggs/StripedEgg.glb",
+    "Id": "StripedEgg_Golden",
+    "Mutation": "Golden",
+    "Name": "Ovo Listrado Dourado"
+   },
+   {
+    "BaseId": "SpottedEgg",
+    "Glb": "eggs/SpottedEgg.glb",
+    "Id": "SpottedEgg_Rainbow",
+    "Mutation": "Rainbow",
+    "Name": "Ovo Pintado Arco-íris"
+   },
+   {
+    "BaseId": "SpottedEgg",
+    "Glb": "eggs/SpottedEgg.glb",
+    "Id": "SpottedEgg_Golden",
+    "Mutation": "Golden",
+    "Name": "Ovo Pintado Dourado"
+   },
+   {
+    "BaseId": "CrystalEgg",
+    "Glb": "eggs/CrystalEgg.glb",
+    "Id": "CrystalEgg_Rainbow",
+    "Mutation": "Rainbow",
+    "Name": "Ovo de Cristal Arco-íris"
+   },
+   {
+    "BaseId": "CrystalEgg",
+    "Glb": "eggs/CrystalEgg.glb",
+    "Id": "CrystalEgg_Golden",
+    "Mutation": "Golden",
+    "Name": "Ovo de Cristal Dourado"
+   },
+   {
+    "BaseId": "ThunderEgg",
+    "Glb": "eggs/ThunderEgg.glb",
+    "Id": "ThunderEgg_Rainbow",
+    "Mutation": "Rainbow",
+    "Name": "Ovo Trovão Arco-íris"
+   },
+   {
+    "BaseId": "ThunderEgg",
+    "Glb": "eggs/ThunderEgg.glb",
+    "Id": "ThunderEgg_Golden",
+    "Mutation": "Golden",
+    "Name": "Ovo Trovão Dourado"
+   },
+   {
+    "BaseId": "FireEgg",
+    "Glb": "eggs/FireEgg.glb",
+    "Id": "FireEgg_Rainbow",
+    "Mutation": "Rainbow",
+    "Name": "Ovo de Fogo Arco-íris"
+   },
+   {
+    "BaseId": "FireEgg",
+    "Glb": "eggs/FireEgg.glb",
+    "Id": "FireEgg_Golden",
+    "Mutation": "Golden",
+    "Name": "Ovo de Fogo Dourado"
+   },
+   {
+    "BaseId": "StellarEgg",
+    "Glb": "eggs/StellarEgg.glb",
+    "Id": "StellarEgg_Rainbow",
+    "Mutation": "Rainbow",
+    "Name": "Ovo Buraco Negro Arco-íris"
+   },
+   {
+    "BaseId": "StellarEgg",
+    "Glb": "eggs/StellarEgg.glb",
+    "Id": "StellarEgg_Golden",
+    "Mutation": "Golden",
+    "Name": "Ovo Buraco Negro Dourado"
+   }
+  ]
+ },
  "Brainrots": [
   {
    "Id": "BlueberriniOctopussini",

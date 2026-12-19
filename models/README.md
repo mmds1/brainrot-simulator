@@ -17,6 +17,10 @@ Every egg and brainrot of the Roblox game **Brainrot Fighter**, free to download
 Brainrot glb: 16 Blockbench pixels = 1 unit, feet at y = 0, one node per bone, no animation baked in.
 Egg glb: 1.2796 units tall, centred. The Crystal egg has two layers (transparent shell + inner core).
 
+Mutated eggs (Golden / Rainbow): [`mutations/MUTATIONS.md`](mutations/MUTATIONS.md) explains how to draw them exactly like
+the game (see-through layers over the egg, gradient images, spin, white shine, sparkles); every number is in
+[`mutations/mutations.json`](mutations/mutations.json), the images are in `mutations/`. `index.json → MutatedEggs` lists them.
+
 Links:
 - `https://mmds1.github.io/brainrot-simulator/models/index.json`
 - `https://mmds1.github.io/brainrot-simulator/models/eggs/<Id>.glb`

@@ -13916,6 +13916,8 @@ SOURCES["src/shared/Config/MutationConfig.luau"] = [=[
 	      Texture             → imagem na película (Arco-íris: o mesmo degradê dos brainrots, Look.Rainbow.Stripes.Sum, posto
 	                            no fim do arquivo); com ela, a película gira em volta do ovo a Speed voltas por segundo e
 	                            as cores andam (MutationFxController)
+	      StripeTexture / StripeTransparency / ShineFade → Dourado: degradê dourado numa 2ª película por cima, girando a
+	                            Speed voltas por segundo e sumindo ShineFade no clarão branco
 	      BeamColor           → cor do feixe de luz em cima do ovo no campo (Rainbow = feixe em arco-íris)
 	      Emoji               → emoji da mutação nos textos do ovo (aviso, mochila)
 ]]
@@ -13942,6 +13944,27 @@ MutationConfig.Mutations = {
 			-- dourado e 40% da textura, a mesma mistura do corpo (TextureTransparency 0,6 por cima do metal). 17/12/2026,
 			-- bug do usuário: com 0,25 (13/12/2026) a boca do Bombardiro ficava chapada e mais clara que o corpo
 			FaceMaskTransparency = 0.4,
+			-- Degradê dourado andando pelo corpo (18/12/2026, pedido do usuário: "a imagem do arco-íris, mas dourada"),
+			-- por cima do metal, como as listras do Arco-íris (BrainrotModel.addStripeLayer). Imagens de
+			-- tools/paint_rainbow_stripes.py --mutation gold (vazias = sem degradê, só o metal). Colors = as mesmas da
+			-- imagem (GOLD do script; faces só de textura). A passada de brilho branco continua: na faixa a camada fica
+			-- ShineFade mais transparente e o branco aparece por cima do dourado
+			Stripes = {
+				Sum = "rbxassetid://126416693285463", -- assets/ui/mutations/GoldSum.png
+				Diff = "rbxassetid://111587833293504", -- assets/ui/mutations/GoldDiff.png
+				Colors = {
+					Color3.fromRGB(150, 88, 10),
+					Color3.fromRGB(205, 132, 18),
+					Color3.fromRGB(242, 178, 32),
+					Color3.fromRGB(255, 212, 66),
+					Color3.fromRGB(255, 234, 138),
+				},
+				Direction = Vector3.new(1, 1, 0.5),
+				Spread = 0.8,
+				Speed = 0.42, -- igual ao Arco-íris
+				Transparency = 0.5,
+				ShineFade = 0.85,
+			},
 		},
 		EggLook = {
 			Tint = Color3.fromRGB(255, 225, 110),
@@ -13952,6 +13975,12 @@ MutationConfig.Mutations = {
 			Scale = 1.03,
 			BeamColor = Color3.fromRGB(255, 210, 50),
 			Emoji = "✨",
+			-- película de cima com o degradê dourado (StripeTexture posto no fim do arquivo, 18/12/2026), girando
+			StripeTransparency = 0.5,
+			StripeScaleExtra = 0.015, -- película do degradê 1,5% maior que a de metal (nunca no mesmo tamanho)
+			Speed = 0.42,
+			ShineFade = 0.85,
+			ShineColorMix = 0.7, -- no clarão a película de metal vai até 70% da Fx.ShineColor
 		},
 		Fx = {
 			ShineEvery = 2, -- 19/11/2026 (pedido do usuário; era 4)
@@ -14028,6 +14057,9 @@ MutationConfig.Mutations = {
 			Transparency = 0.55, -- igual ao degradê dos brainrots (Look.Rainbow.Stripes.Transparency)
 			Scale = 1.03,
 			Speed = 0.42, -- igual ao Look.Rainbow.Speed
+			-- no clarão: a película fica até ShineClear menos transparente e a imagem até 1 + ShineBrighten mais clara
+			ShineClear = 0.5,
+			ShineBrighten = 0.6,
 			BeamColor = Color3.fromRGB(255, 120, 220), -- só de reserva (o feixe gira pelo arco-íris)
 			Emoji = "🌈",
 		},
@@ -14056,6 +14088,9 @@ MutationConfig.Mutations = {
 do
 	local rainbow = MutationConfig.Mutations.Rainbow
 	rainbow.EggLook.Texture = rainbow.Look.Rainbow.Stripes.Sum
+	-- Ovo Dourado (18/12/2026): o degradê dourado numa película por cima do metal (o clarão branco continua)
+	local golden = MutationConfig.Mutations.Golden
+	golden.EggLook.StripeTexture = golden.Look.Stripes.Sum
 end
 
 -- Do mais raro para o mais comum (sorteio do ovo e da fusão)

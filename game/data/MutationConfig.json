@@ -18,6 +18,11 @@
         "Material": "Enum.Material.Metal",
         "Reflectance": 0.3,
         "Scale": 1.03,
+        "ShineColorMix": 0.7,
+        "ShineFade": 0.85,
+        "Speed": 0.42,
+        "StripeScaleExtra": 0.015,
+        "StripeTransparency": 0.5,
         "Tint": "#ffe16e",
         "Transparency": 0.5
       },
@@ -38,6 +43,8 @@
         "Material": "Enum.Material.SmoothPlastic",
         "Reflectance": 0,
         "Scale": 1.03,
+        "ShineBrighten": 0.6,
+        "ShineClear": 0.5,
         "Speed": 0.42,
         "Tint": "#ffffff",
         "Transparency": 0.55

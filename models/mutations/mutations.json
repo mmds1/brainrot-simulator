@@ -1,0 +1,468 @@
+{
+ "About": "How mutated eggs (Golden / Rainbow) look in the Roblox game Brainrot Fighter, with the exact numbers the game uses. Read MUTATIONS.md (same folder) for what every field means and the exact formulas. Paths are relative to https://mmds1.github.io/brainrot-simulator/models/.",
+ "Units": {
+  "Transparency": "Roblox style: 0 = opaque, 1 = invisible (three.js opacity = 1 - Transparency)",
+  "Colors": "sRGB 0-255",
+  "Studs": "Roblox units. Eggs glb are 1.2796 units tall; on the egg field an egg is 3.6 studs tall, so 1 stud = 0.35544 glb units",
+  "Time": "seconds"
+ },
+ "EggHeightStuds": 3.6,
+ "StudToGlb": 0.35544,
+ "Order": [
+  "Rainbow",
+  "Golden"
+ ],
+ "Mutations": {
+  "Golden": {
+   "Decor": {
+    "Material": "Metal",
+    "PartColor": [
+     255,
+     188,
+     15
+    ],
+    "Reflectance": 0.6,
+    "Shine": {
+     "Color": [
+      255,
+      255,
+      235
+     ],
+     "Duration": 0.7,
+     "Every": 2,
+     "PartMix": 0.85,
+     "TextureMix": 1,
+     "Width": 0.35
+    },
+    "Stripes": {
+     "Diff": "mutations/GoldDiff.png",
+     "Direction": [
+      1,
+      1,
+      0.5
+     ],
+     "ShineFade": 0.85,
+     "SpeedTurnsPerSecond": 0.42,
+     "Spread": 0.8,
+     "Sum": "mutations/GoldSum.png",
+     "Transparency": 0.5
+    },
+    "TextureTint": [
+     255,
+     218,
+     70
+    ],
+    "TextureTransparency": 0.6
+   },
+   "Egg": {
+    "FieldBeam": {
+     "BottomTransparency": 0.2,
+     "Color": [
+      255,
+      210,
+      50
+     ],
+     "HeightStuds": 24,
+     "RadiusStuds": 0.7
+    },
+    "Layers": [
+     {
+      "Color": [
+       255,
+       196,
+       30
+      ],
+      "Material": "Metal",
+      "Name": "MutationLayer",
+      "OnShine": {
+       "ColorMix": 0.7
+      },
+      "Reflectance": 0.3,
+      "Scale": 1.03,
+      "SpinTurnsPerSecond": 0,
+      "Transparency": 0.5
+     },
+     {
+      "Color": [
+       255,
+       255,
+       255
+      ],
+      "Material": "SmoothPlastic",
+      "Name": "MutationStripeLayer",
+      "OnShine": {
+       "TransparencyFade": 0.85
+      },
+      "Reflectance": 0,
+      "Scale": 1.045,
+      "SpinTurnsPerSecond": 0.42,
+      "Texture": "mutations/GoldSum.png",
+      "Transparency": 0.5
+     }
+    ],
+    "ShellTint": [
+     255,
+     225,
+     110
+    ],
+    "Shine": {
+     "Color": [
+      255,
+      255,
+      235
+     ],
+     "Duration": 0.7,
+     "Every": 2
+    },
+    "Sparkles": {
+     "Brightness": 2,
+     "Colors": [
+      [
+       255,
+       252,
+       64
+      ],
+      [
+       255,
+       255,
+       255
+      ],
+      [
+       255,
+       226,
+       42
+      ]
+     ],
+     "Count": 6,
+     "Drag": 5,
+     "Every": [
+      1.2,
+      2.4
+     ],
+     "Lifetime": [
+      0.6,
+      1.1
+     ],
+     "LightEmission": 1,
+     "RiseTimesSize": 0.3,
+     "RotSpeed": [
+      -90,
+      90
+     ],
+     "Rotation": [
+      0,
+      360
+     ],
+     "SizeClampStuds": [
+      0.6,
+      3.5
+     ],
+     "SizeCurve": [
+      [
+       0,
+       0
+      ],
+      [
+       0.25,
+       1
+      ],
+      [
+       1,
+       0
+      ]
+     ],
+     "SizeOfHeight": 0.18,
+     "SpeedTimesSize": [
+      3,
+      6
+     ],
+     "Texture": "mutations/sparkle.png",
+     "TransparencyCurve": [
+      [
+       0,
+       0
+      ],
+      [
+       0.7,
+       0
+      ],
+      [
+       1,
+       1
+      ]
+     ]
+    }
+   },
+   "FieldChancePerSwap": 0.15,
+   "Name": "Dourado",
+   "NameEnglish": "Golden",
+   "RainbowText": false,
+   "TextColor": [
+    255,
+    205,
+    50
+   ]
+  },
+  "Rainbow": {
+   "Decor": {
+    "Material": "SmoothPlastic",
+    "PartColor": [
+     255,
+     160,
+     220
+    ],
+    "Reflectance": 0.25,
+    "Shine": {
+     "Color": [
+      255,
+      255,
+      255
+     ],
+     "Duration": 0.7,
+     "Every": 2.5,
+     "PartMix": 0.85,
+     "TextureMix": 1,
+     "Width": 0.35
+    },
+    "Stripes": {
+     "Diff": "mutations/RainbowDiff.png",
+     "Direction": [
+      1,
+      1,
+      0.5
+     ],
+     "SpeedTurnsPerSecond": 0.42,
+     "Spread": 0.8,
+     "Sum": "mutations/RainbowSum.png",
+     "Transparency": 0.55
+    },
+    "TextureTint": [
+     255,
+     255,
+     255
+    ],
+    "TextureTransparency": 0
+   },
+   "Egg": {
+    "FieldBeam": {
+     "BottomTransparency": 0.2,
+     "Color": "rainbow (hue cycles)",
+     "HeightStuds": 24,
+     "RadiusStuds": 0.7
+    },
+    "Layers": [
+     {
+      "Color": [
+       255,
+       255,
+       255
+      ],
+      "Material": "SmoothPlastic",
+      "Name": "MutationLayer",
+      "OnShine": {
+       "Brighten": 0.6,
+       "TransparencyClear": 0.5
+      },
+      "Reflectance": 0,
+      "Scale": 1.03,
+      "SpinTurnsPerSecond": 0.42,
+      "Texture": "mutations/RainbowSum.png",
+      "Transparency": 0.55
+     }
+    ],
+    "ShellTint": [
+     255,
+     255,
+     255
+    ],
+    "Shine": {
+     "Color": [
+      255,
+      255,
+      255
+     ],
+     "Duration": 0.7,
+     "Every": 2.5
+    },
+    "Sparkles": {
+     "Brightness": 1,
+     "Count": 8,
+     "Drag": 5,
+     "Every": [
+      1,
+      2
+     ],
+     "Lifetime": [
+      0.6,
+      1.1
+     ],
+     "LightEmission": 0.4,
+     "RandomHue": {
+      "Saturation": 0.85,
+      "Value": 1
+     },
+     "RiseTimesSize": 0.3,
+     "RotSpeed": [
+      -90,
+      90
+     ],
+     "Rotation": [
+      0,
+      360
+     ],
+     "SizeClampStuds": [
+      0.6,
+      3.5
+     ],
+     "SizeCurve": [
+      [
+       0,
+       0
+      ],
+      [
+       0.25,
+       1
+      ],
+      [
+       1,
+       0
+      ]
+     ],
+     "SizeOfHeight": 0.18,
+     "SpeedTimesSize": [
+      3,
+      6
+     ],
+     "Texture": "mutations/sparkle.png",
+     "TransparencyCurve": [
+      [
+       0,
+       0
+      ],
+      [
+       0.7,
+       0
+      ],
+      [
+       1,
+       1
+      ]
+     ]
+    }
+   },
+   "FieldChancePerSwap": 0.035,
+   "Name": "Arco-íris",
+   "NameEnglish": "Rainbow",
+   "RainbowText": true,
+   "TextColor": [
+    255,
+    120,
+    220
+   ]
+  }
+ },
+ "MutatedEggs": [
+  {
+   "BaseId": "NestEgg",
+   "Glb": "eggs/NestEgg.glb",
+   "Id": "NestEgg_Rainbow",
+   "Mutation": "Rainbow",
+   "Name": "Ovo de Ninho Arco-íris"
+  },
+  {
+   "BaseId": "NestEgg",
+   "Glb": "eggs/NestEgg.glb",
+   "Id": "NestEgg_Golden",
+   "Mutation": "Golden",
+   "Name": "Ovo de Ninho Dourado"
+  },
+  {
+   "BaseId": "StripedEgg",
+   "Glb": "eggs/StripedEgg.glb",
+   "Id": "StripedEgg_Rainbow",
+   "Mutation": "Rainbow",
+   "Name": "Ovo Listrado Arco-íris"
+  },
+  {
+   "BaseId": "StripedEgg",
+   "Glb": "eggs/StripedEgg.glb",
+   "Id": "StripedEgg_Golden",
+   "Mutation": "Golden",
+   "Name": "Ovo Listrado Dourado"
+  },
+  {
+   "BaseId": "SpottedEgg",
+   "Glb": "eggs/SpottedEgg.glb",
+   "Id": "SpottedEgg_Rainbow",
+   "Mutation": "Rainbow",
+   "Name": "Ovo Pintado Arco-íris"
+  },
+  {
+   "BaseId": "SpottedEgg",
+   "Glb": "eggs/SpottedEgg.glb",
+   "Id": "SpottedEgg_Golden",
+   "Mutation": "Golden",
+   "Name": "Ovo Pintado Dourado"
+  },
+  {
+   "BaseId": "CrystalEgg",
+   "Glb": "eggs/CrystalEgg.glb",
+   "Id": "CrystalEgg_Rainbow",
+   "Mutation": "Rainbow",
+   "Name": "Ovo de Cristal Arco-íris"
+  },
+  {
+   "BaseId": "CrystalEgg",
+   "Glb": "eggs/CrystalEgg.glb",
+   "Id": "CrystalEgg_Golden",
+   "Mutation": "Golden",
+   "Name": "Ovo de Cristal Dourado"
+  },
+  {
+   "BaseId": "ThunderEgg",
+   "Glb": "eggs/ThunderEgg.glb",
+   "Id": "ThunderEgg_Rainbow",
+   "Mutation": "Rainbow",
+   "Name": "Ovo Trovão Arco-íris"
+  },
+  {
+   "BaseId": "ThunderEgg",
+   "Glb": "eggs/ThunderEgg.glb",
+   "Id": "ThunderEgg_Golden",
+   "Mutation": "Golden",
+   "Name": "Ovo Trovão Dourado"
+  },
+  {
+   "BaseId": "FireEgg",
+   "Glb": "eggs/FireEgg.glb",
+   "Id": "FireEgg_Rainbow",
+   "Mutation": "Rainbow",
+   "Name": "Ovo de Fogo Arco-íris"
+  },
+  {
+   "BaseId": "FireEgg",
+   "Glb": "eggs/FireEgg.glb",
+   "Id": "FireEgg_Golden",
+   "Mutation": "Golden",
+   "Name": "Ovo de Fogo Dourado"
+  },
+  {
+   "BaseId": "StellarEgg",
+   "Glb": "eggs/StellarEgg.glb",
+   "Id": "StellarEgg_Rainbow",
+   "Mutation": "Rainbow",
+   "Name": "Ovo Buraco Negro Arco-íris"
+  },
+  {
+   "BaseId": "StellarEgg",
+   "Glb": "eggs/StellarEgg.glb",
+   "Id": "StellarEgg_Golden",
+   "Mutation": "Golden",
+   "Name": "Ovo Buraco Negro Dourado"
+  }
+ ],
+ "MutatedEggMinSize": [
+  50,
+  75
+ ]
+}

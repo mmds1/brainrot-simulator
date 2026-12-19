@@ -932,6 +932,18 @@
       }
     }
   },
+  "NatureMesh": {
+    "Offset": {
+      "X": 1.28,
+      "Y": 30.02,
+      "Z": -1.25
+    },
+    "Size": {
+      "X": 100,
+      "Y": 127.96,
+      "Z": 100
+    }
+  },
   "NeverInEggs": {
     "BrrBrrPatapim": true,
     "Morangofanto": true,
