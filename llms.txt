@@ -4,6 +4,7 @@
 > the game's own Luau combat engine runs in the browser (luau-web) or locally with Lune. No server, no API key.
 
 - [game/](https://mmds1.github.io/brainrot-simulator/game/llms.txt): **full game API** — every system, event, shop and number of the game (rules + config JSON), start at game/index.json
+- [models/](https://mmds1.github.io/brainrot-simulator/models/index.json): **3D models** of every egg and brainrot (glb, Blockbench .bbmodel, animations, textures), list in models/index.json, viewer at models/
 - [API.md](https://mmds1.github.io/brainrot-simulator/API.md): request/response format (Portuguese, English summary at the top)
 - [data.json](https://mmds1.github.io/brainrot-simulator/data.json): species, role tags, abilities per star, artifacts, mutations, limits
 - [api.html](https://mmds1.github.io/brainrot-simulator/api.html): `api.html?q=<URL-encoded JSON>` runs fights in a browser and prints JSON in `<pre id="result">` (wait for `document.body.dataset.done == "1"`)

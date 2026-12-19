@@ -1,0 +1,112 @@
+<!doctype html>
+<!--
+  Galeria dos modelos públicos (site do simulador, /models/; tools/modelsapi/build.luau copia como index.html).
+  Lê index.json e mostra os .glb lado a lado num fundo preto: ovos em cima, brainrots embaixo.
+  ?id=<Id> = só um modelo. ?still = parados. Arrastar gira, roda = zoom.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brainrot Fighter — 3D models</title>
+<style>html, body { margin: 0; height: 100%; background: #000; overflow: hidden; } canvas { display: block; }</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const params = new URLSearchParams(location.search);
+const only = params.get('id');
+const index = await fetch('index.json').then(r => r.json());
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.setClearColor(0x000000);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.05, 500);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x303040, 1.6));
+const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(3, 5, 6); scene.add(key);
+const rim = new THREE.DirectionalLight(0x9fb4ff, 1.4); rim.position.set(-5, 2, -4); scene.add(rim);
+
+const CELL = 1.6, HEIGHT = 1.28;
+const loader = new GLTFLoader();
+
+// cada modelo do mesmo tamanho na tela, de pé no chão da linha dele
+async function place(file, x, y, isEgg) {
+  const gltf = await loader.loadAsync(file);
+  const model = gltf.scene;
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3());
+  // ovo já vem no tamanho certo (com a base, o do Cristal fica do tamanho dos outros); brainrot = mesma altura
+  const fit = (CELL * (isEgg ? 0.98 : 0.85)) / Math.max(size.x, size.z);
+  const s = Math.min(isEgg ? HEIGHT / 1.2796 : HEIGHT / size.y, fit);
+  model.scale.setScalar(s);
+  const center = box.getCenter(new THREE.Vector3()).multiplyScalar(s);
+  const pivot = new THREE.Group();
+  model.position.set(-center.x, -box.min.y * s - HEIGHT / 2, -center.z);
+  pivot.add(model);
+  pivot.position.set(x, y, 0);
+  pivot.rotation.y = Math.PI; // frente dos ovos e dos brainrots (north do Blockbench) para a câmera
+  scene.add(pivot);
+  return pivot;
+}
+
+const rows = [];
+const items = [
+  ...index.Eggs.map(e => ({ id: e.Id, file: e.Files.glb, egg: true })),
+  ...index.Brainrots.map(b => ({ id: b.Id, file: b.Files.glb, egg: false })),
+].filter(i => !only || i.id === only);
+const eggs = items.filter(i => i.egg), brainrots = items.filter(i => !i.egg);
+const perRow = Math.max(1, Math.ceil(Math.sqrt((eggs.length + brainrots.length) * 1.8)));
+for (const group of [eggs, brainrots])
+  for (let i = 0; i < group.length; i += perRow) rows.push(group.slice(i, i + perRow));
+
+const spinners = [];
+const rowGap = CELL * 1.15;
+const tasks = [];
+rows.forEach((row, r) => row.forEach((item, i) => {
+  const x = (i - (row.length - 1) / 2) * CELL;
+  const y = ((rows.length - 1) / 2 - r) * rowGap;
+  tasks.push(place(item.file, x, y, item.egg).then(p => spinners.push(p)));
+}));
+await Promise.all(tasks);
+
+const width = Math.max(...rows.map(r => r.length)) * CELL, height = rows.length * rowGap;
+function frame() {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  const v = THREE.MathUtils.degToRad(camera.fov / 2), h = Math.atan(Math.tan(v) * camera.aspect);
+  const dist = Math.max((width / 2 + 0.2) / Math.tan(h), (height / 2 + 0.2) / Math.tan(v));
+  camera.position.set(0, 0, dist);
+  controls.target.set(0, 0, 0);
+  controls.update();
+}
+frame();
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); frame(); });
+document.body.dataset.done = '1';
+
+const still = params.has('still');
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta();
+  if (!still) for (const p of spinners) p.rotation.y += dt * 0.5;
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

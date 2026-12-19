@@ -1,0 +1,1913 @@
+{
+ "About": "3D models of every egg and brainrot of the Roblox game Brainrot Fighter, free to download. Paths are relative to this folder (https://mmds1.github.io/brainrot-simulator/models/). Textures are pixel art: use nearest-neighbour filtering.",
+ "Formats": {
+  "glb": "glTF 2.0 binary, texture inside. Eggs: 1.2796 units tall, centred. Brainrots: 16 Blockbench pixels = 1 unit, feet at y = 0, one node per bone (names match the animation file), no animation inside.",
+  "bbmodel": "Original Blockbench project (open in Blockbench; texture and, in some, animations embedded).",
+  "animation": "Animations in Blockbench/Bedrock .animation.json format (bone names = glb node names).",
+  "obj": "Shape shared by every egg except the Diamond egg; UV u runs from -1 to 0, so use repeat wrapping."
+ },
+ "Viewer": "https://mmds1.github.io/brainrot-simulator/models/",
+ "Updated": "2026-12-19",
+ "Eggs": [
+  {
+   "Id": "NestEgg",
+   "Name": "Ovo de Ninho",
+   "Where": "Campo de ovos",
+   "Price": 100,
+   "Currency": "Coins",
+   "Files": {
+    "glb": "eggs/NestEgg.glb",
+    "obj": "eggs/egg.obj",
+    "texture": "eggs/NestEgg.png"
+   }
+  },
+  {
+   "Id": "StripedEgg",
+   "Name": "Ovo Listrado",
+   "Where": "Campo de ovos",
+   "Price": 10,
+   "Currency": "Diamonds",
+   "Files": {
+    "glb": "eggs/StripedEgg.glb",
+    "obj": "eggs/egg.obj",
+    "texture": "eggs/StripedEgg.png"
+   }
+  },
+  {
+   "Id": "SpottedEgg",
+   "Name": "Ovo Pintado",
+   "Where": "Campo de ovos",
+   "Price": 80,
+   "Currency": "Diamonds",
+   "Files": {
+    "glb": "eggs/SpottedEgg.glb",
+    "obj": "eggs/egg.obj",
+    "texture": "eggs/SpottedEgg.png"
+   }
+  },
+  {
+   "Id": "CrystalEgg",
+   "Name": "Ovo de Cristal",
+   "Where": "Campo de ovos",
+   "Price": 250,
+   "Currency": "Diamonds",
+   "Glass": {
+    "CoreScale": 0.9,
+    "CoreTint": [
+     170,
+     205,
+     255
+    ],
+    "CoreTurn": 40,
+    "Transparency": 0.3
+   },
+   "Files": {
+    "glb": "eggs/CrystalEgg.glb",
+    "obj": "eggs/egg.obj",
+    "texture": "eggs/CrystalEgg.png"
+   }
+  },
+  {
+   "Id": "ThunderEgg",
+   "Name": "Ovo Trovão",
+   "Where": "Campo de ovos",
+   "Price": 900,
+   "Currency": "Diamonds",
+   "Files": {
+    "glb": "eggs/ThunderEgg.glb",
+    "obj": "eggs/egg.obj",
+    "texture": "eggs/ThunderEgg.png"
+   }
+  },
+  {
+   "Id": "FireEgg",
+   "Name": "Ovo de Fogo",
+   "Where": "Campo de ovos",
+   "Price": 2500,
+   "Currency": "Diamonds",
+   "Files": {
+    "glb": "eggs/FireEgg.glb",
+    "obj": "eggs/egg.obj",
+    "texture": "eggs/FireEgg.png"
+   }
+  },
+  {
+   "Id": "StellarEgg",
+   "Name": "Ovo Buraco Negro",
+   "Where": "Campo de ovos",
+   "Price": 8000,
+   "Currency": "Diamonds",
+   "Color": [
+    10,
+    8,
+    18
+   ],
+   "Files": {
+    "glb": "eggs/StellarEgg.glb",
+    "obj": "eggs/egg.obj"
+   }
+  },
+  {
+   "Id": "DiamondEgg",
+   "Name": "Ovo de Diamante",
+   "Where": "Campo de ovos",
+   "Price": 40000,
+   "Currency": "Diamonds",
+   "Files": {
+    "glb": "eggs/DiamondEgg.glb",
+    "texture": "eggs/holo.png"
+   }
+  },
+  {
+   "Id": "RareEgg",
+   "Name": "Ovo Raro",
+   "Where": "Prêmio de marco da Torre",
+   "Files": {
+    "glb": "eggs/RareEgg.glb",
+    "obj": "eggs/egg.obj",
+    "texture": "eggs/RareEgg.png"
+   }
+  },
+  {
+   "Id": "EpicEgg",
+   "Name": "Ovo Épico",
+   "Where": "Prêmio de marco da Torre",
+   "Files": {
+    "glb": "eggs/EpicEgg.glb",
+    "obj": "eggs/egg.obj",
+    "texture": "eggs/EpicEgg.png"
+   }
+  },
+  {
+   "Id": "LegendaryEgg",
+   "Name": "Ovo Lendário",
+   "Where": "Prêmio de marco da Torre",
+   "Files": {
+    "glb": "eggs/LegendaryEgg.glb",
+    "obj": "eggs/egg.obj",
+    "texture": "eggs/LegendaryEgg.png"
+   }
+  },
+  {
+   "Id": "MythicEgg",
+   "Name": "Ovo Mítico",
+   "Where": "Prêmio de marco da Torre",
+   "Files": {
+    "glb": "eggs/MythicEgg.glb",
+    "obj": "eggs/egg.obj",
+    "texture": "eggs/MythicEgg.png"
+   }
+  },
+  {
+   "Id": "MasterEgg",
+   "Name": "Ovo do Mestre",
+   "Where": "Prêmio de marco da Torre",
+   "Files": {
+    "glb": "eggs/MasterEgg.glb",
+    "obj": "eggs/egg.obj",
+    "texture": "eggs/MasterEgg.png"
+   }
+  },
+  {
+   "Id": "SecretEgg",
+   "Name": "Ovo Prismático",
+   "Where": "Prêmio de marco da Torre",
+   "Files": {
+    "glb": "eggs/SecretEgg.glb",
+    "obj": "eggs/egg.obj",
+    "texture": "eggs/SecretEgg.png"
+   }
+  },
+  {
+   "Id": "CosmicEgg",
+   "Name": "Ovo Cósmico",
+   "Where": "Evento Ovo Cósmico (Coliseu) e caixa do Bombardiro",
+   "Files": {
+    "glb": "eggs/CosmicEgg.glb",
+    "obj": "eggs/egg.obj",
+    "texture": "eggs/CosmicEgg.png"
+   }
+  },
+  {
+   "Id": "NatureEgg",
+   "Name": "Ovo da Natureza",
+   "Where": "Prêmio do chefão Brr Brr Patapim (Coliseu)",
+   "Files": {
+    "glb": "eggs/NatureEgg.glb",
+    "obj": "eggs/egg.obj",
+    "texture": "eggs/NatureEgg.png"
+   }
+  },
+  {
+   "Id": "EasterEgg",
+   "Name": "Ovo de Páscoa",
+   "Where": "Evento de Páscoa (em breve)",
+   "Files": {
+    "glb": "eggs/EasterEgg.glb",
+    "obj": "eggs/egg.obj",
+    "texture": "eggs/EasterEgg.png"
+   }
+  }
+ ],
+ "Brainrots": [
+  {
+   "Id": "BlueberriniOctopussini",
+   "Name": "Blueberrini Octopussini",
+   "Rarity": "Epic",
+   "RarityName": "Épico",
+   "Animations": [
+    "attack",
+    "idle",
+    "run",
+    "spell",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "head",
+    "eyes",
+    "crown",
+    "Legs",
+    "LeftFrontLeg",
+    "LeftFrontMiddleLeg",
+    "LeftFrontTipLeg",
+    "RightFrontLeg",
+    "RightFrontMiddleLeg",
+    "RightFrontTipLeg",
+    "RightBackLeg",
+    "RightBackMiddleLeg",
+    "RightBackTipLeg",
+    "LeftBackLeg",
+    "LeftBackMiddleLeg",
+    "LeftBackTipLeg"
+   ],
+   "Files": {
+    "glb": "brainrots/BlueberriniOctopussini/BlueberriniOctopussini.glb",
+    "bbmodel": "brainrots/BlueberriniOctopussini/BlueberriniOctopussini.bbmodel",
+    "texture": "brainrots/BlueberriniOctopussini/BlueberriniOctopussini.png",
+    "animation": "brainrots/BlueberriniOctopussini/BlueberriniOctopussini.animation.json"
+   }
+  },
+  {
+   "Id": "GraipussiMedussi",
+   "Name": "Graipussi Medussi",
+   "Rarity": "Common",
+   "RarityName": "Comum",
+   "Animations": [
+    "attack",
+    "float",
+    "idle",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "rightEye",
+    "leftEye",
+    "t0",
+    "t0b",
+    "t1",
+    "t1b",
+    "t2",
+    "t2b",
+    "t3",
+    "t3b",
+    "t4",
+    "t4b"
+   ],
+   "Files": {
+    "glb": "brainrots/GraipussiMedussi/GraipussiMedussi.glb",
+    "bbmodel": "brainrots/GraipussiMedussi/GraipussiMedussi.bbmodel",
+    "texture": "brainrots/GraipussiMedussi/GraipussiMedussi.png",
+    "animation": "brainrots/GraipussiMedussi/GraipussiMedussi.animation.json"
+   }
+  },
+  {
+   "Id": "ZibraZubraZibralini",
+   "Name": "Zibra Zubra Zibralini",
+   "Rarity": "Common",
+   "RarityName": "Comum",
+   "Animations": [
+    "attack",
+    "idle",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "neck",
+    "head",
+    "rightEye",
+    "leftEye",
+    "tail",
+    "frontRightLeg",
+    "frontLeftLeg",
+    "backRightLeg",
+    "backLeftLeg"
+   ],
+   "Files": {
+    "glb": "brainrots/ZibraZubraZibralini/ZibraZubraZibralini.glb",
+    "bbmodel": "brainrots/ZibraZubraZibralini/ZibraZubraZibralini.bbmodel",
+    "texture": "brainrots/ZibraZubraZibralini/ZibraZubraZibralini.png",
+    "animation": "brainrots/ZibraZubraZibralini/ZibraZubraZibralini.animation.json"
+   }
+  },
+  {
+   "Id": "PenguinoCocosino",
+   "Name": "Penguino Cocosino",
+   "Rarity": "Common",
+   "RarityName": "Comum",
+   "Animations": [
+    "attack",
+    "idle",
+    "run",
+    "walk",
+    "wobble"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "rightEye",
+    "leftEye",
+    "rightArm",
+    "leftArm",
+    "rightLeg",
+    "leftLeg"
+   ],
+   "Files": {
+    "glb": "brainrots/PenguinoCocosino/PenguinoCocosino.glb",
+    "bbmodel": "brainrots/PenguinoCocosino/PenguinoCocosino.bbmodel",
+    "texture": "brainrots/PenguinoCocosino/PenguinoCocosino.png",
+    "animation": "brainrots/PenguinoCocosino/PenguinoCocosino.animation.json"
+   }
+  },
+  {
+   "Id": "BobriniCococosini",
+   "Name": "Bobrini Cococosini",
+   "Rarity": "Common",
+   "RarityName": "Comum",
+   "Animations": [
+    "attack",
+    "idle",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "rightEye",
+    "leftEye",
+    "rightArm",
+    "leftArm",
+    "tail",
+    "rightLeg",
+    "leftLeg"
+   ],
+   "Files": {
+    "glb": "brainrots/BobriniCococosini/BobriniCococosini.glb",
+    "bbmodel": "brainrots/BobriniCococosini/BobriniCococosini.bbmodel",
+    "texture": "brainrots/BobriniCococosini/BobriniCococosini.png",
+    "animation": "brainrots/BobriniCococosini/BobriniCococosini.animation.json"
+   }
+  },
+  {
+   "Id": "TracotucotuluDelapeladustuz",
+   "Name": "Tracotucotulu Delapeladustuz",
+   "Rarity": "Common",
+   "RarityName": "Comum",
+   "Animations": [
+    "attack",
+    "idle",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "neck",
+    "head",
+    "rightEye",
+    "leftEye",
+    "wheelFR",
+    "wheelFL",
+    "wheelBR",
+    "wheelBL"
+   ],
+   "Files": {
+    "glb": "brainrots/TracotucotuluDelapeladustuz/TracotucotuluDelapeladustuz.glb",
+    "bbmodel": "brainrots/TracotucotuluDelapeladustuz/TracotucotuluDelapeladustuz.bbmodel",
+    "texture": "brainrots/TracotucotuluDelapeladustuz/TracotucotuluDelapeladustuz.png",
+    "animation": "brainrots/TracotucotuluDelapeladustuz/TracotucotuluDelapeladustuz.animation.json"
+   }
+  },
+  {
+   "Id": "PotHotspot",
+   "Name": "Pot Hotspot",
+   "Rarity": "Common",
+   "RarityName": "Comum",
+   "Animations": [
+    "attack",
+    "idle",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "jaw",
+    "rightArm",
+    "rightElbow",
+    "leftArm",
+    "leftElbow",
+    "rightLeg",
+    "rightKnee",
+    "rightFoot",
+    "leftLeg",
+    "leftKnee",
+    "leftFoot"
+   ],
+   "Files": {
+    "glb": "brainrots/PotHotspot/PotHotspot.glb",
+    "bbmodel": "brainrots/PotHotspot/PotHotspot.bbmodel",
+    "texture": "brainrots/PotHotspot/PotHotspot.png",
+    "animation": "brainrots/PotHotspot/PotHotspot.animation.json"
+   }
+  },
+  {
+   "Id": "BrrEsTehPatipum",
+   "Name": "Brr Es Teh Patipum",
+   "Rarity": "Common",
+   "RarityName": "Comum",
+   "Animations": [
+    "attack",
+    "idle",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "rightEye",
+    "leftEye",
+    "straw",
+    "rightLeg",
+    "rightKnee",
+    "rightFoot",
+    "leftLeg",
+    "leftKnee",
+    "leftFoot"
+   ],
+   "Files": {
+    "glb": "brainrots/BrrEsTehPatipum/BrrEsTehPatipum.glb",
+    "bbmodel": "brainrots/BrrEsTehPatipum/BrrEsTehPatipum.bbmodel",
+    "texture": "brainrots/BrrEsTehPatipum/BrrEsTehPatipum.png",
+    "animation": "brainrots/BrrEsTehPatipum/BrrEsTehPatipum.animation.json"
+   }
+  },
+  {
+   "Id": "Pakrahmatmamat",
+   "Name": "Pakrahmatmamat",
+   "Rarity": "Common",
+   "RarityName": "Comum",
+   "Animations": [
+    "attack",
+    "idle",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "rightEye",
+    "leftEye",
+    "rightLeg",
+    "rightKnee",
+    "rightFoot",
+    "leftLeg",
+    "leftKnee",
+    "leftFoot"
+   ],
+   "Files": {
+    "glb": "brainrots/Pakrahmatmamat/Pakrahmatmamat.glb",
+    "bbmodel": "brainrots/Pakrahmatmamat/Pakrahmatmamat.bbmodel",
+    "texture": "brainrots/Pakrahmatmamat/Pakrahmatmamat.png",
+    "animation": "brainrots/Pakrahmatmamat/Pakrahmatmamat.animation.json"
+   }
+  },
+  {
+   "Id": "TaTaTaSahur",
+   "Name": "Ta Ta Ta Sahur",
+   "Rarity": "Common",
+   "RarityName": "Comum",
+   "Animations": [
+    "attack",
+    "idle",
+    "run",
+    "walk",
+    "whistle"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "rightEye",
+    "leftEye",
+    "spout",
+    "steam",
+    "rightLeg",
+    "rightKnee",
+    "rightFoot",
+    "leftLeg",
+    "leftKnee",
+    "leftFoot"
+   ],
+   "Files": {
+    "glb": "brainrots/TaTaTaSahur/TaTaTaSahur.glb",
+    "bbmodel": "brainrots/TaTaTaSahur/TaTaTaSahur.bbmodel",
+    "texture": "brainrots/TaTaTaSahur/TaTaTaSahur.png",
+    "animation": "brainrots/TaTaTaSahur/TaTaTaSahur.animation.json"
+   }
+  },
+  {
+   "Id": "OrangutiniAnanassini",
+   "Name": "Orangutini Ananassini",
+   "Rarity": "Uncommon",
+   "RarityName": "Incomum",
+   "Animations": [
+    "attack",
+    "chest",
+    "idle",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "rightEye",
+    "leftEye",
+    "rightArm",
+    "rightElbow",
+    "leftArm",
+    "leftElbow",
+    "rightLeg",
+    "rightKnee",
+    "rightFoot",
+    "leftLeg",
+    "leftKnee",
+    "leftFoot"
+   ],
+   "Files": {
+    "glb": "brainrots/OrangutiniAnanassini/OrangutiniAnanassini.glb",
+    "bbmodel": "brainrots/OrangutiniAnanassini/OrangutiniAnanassini.bbmodel",
+    "texture": "brainrots/OrangutiniAnanassini/OrangutiniAnanassini.png",
+    "animation": "brainrots/OrangutiniAnanassini/OrangutiniAnanassini.animation.json"
+   }
+  },
+  {
+   "Id": "EspressonaSignora",
+   "Name": "Espressona Signora",
+   "Rarity": "Uncommon",
+   "RarityName": "Incomum",
+   "Animations": [
+    "attack",
+    "elegant",
+    "idle",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "rightEye",
+    "leftEye",
+    "rightArm",
+    "rightElbow",
+    "leftArm",
+    "leftElbow",
+    "rightLeg",
+    "rightKnee",
+    "rightFoot",
+    "leftLeg",
+    "leftKnee",
+    "leftFoot"
+   ],
+   "Files": {
+    "glb": "brainrots/EspressonaSignora/EspressonaSignora.glb",
+    "bbmodel": "brainrots/EspressonaSignora/EspressonaSignora.bbmodel",
+    "texture": "brainrots/EspressonaSignora/EspressonaSignora.png",
+    "animation": "brainrots/EspressonaSignora/EspressonaSignora.animation.json"
+   }
+  },
+  {
+   "Id": "BallerinoLololo",
+   "Name": "Ballerino Lololo",
+   "Rarity": "Uncommon",
+   "RarityName": "Incomum",
+   "Animations": [
+    "attack",
+    "curl",
+    "idle",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "rightEye",
+    "leftEye",
+    "rightArm",
+    "rightElbow",
+    "leftArm",
+    "leftElbow",
+    "rightLeg",
+    "rightKnee",
+    "rightFoot",
+    "leftLeg",
+    "leftKnee",
+    "leftFoot"
+   ],
+   "Files": {
+    "glb": "brainrots/BallerinoLololo/BallerinoLololo.glb",
+    "bbmodel": "brainrots/BallerinoLololo/BallerinoLololo.bbmodel",
+    "texture": "brainrots/BallerinoLololo/BallerinoLololo.png",
+    "animation": "brainrots/BallerinoLololo/BallerinoLololo.animation.json"
+   }
+  },
+  {
+   "Id": "BrriBrriBicusDicusBombicus",
+   "Name": "Brri Brri Bicus Dicus Bombicus",
+   "Rarity": "Uncommon",
+   "RarityName": "Incomum",
+   "Animations": [
+    "attack",
+    "idle",
+    "run",
+    "salute",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "rightEye",
+    "leftEye",
+    "cape",
+    "rightArm",
+    "rightElbow",
+    "leftArm",
+    "rightLeg",
+    "leftLeg"
+   ],
+   "Files": {
+    "glb": "brainrots/BrriBrriBicusDicusBombicus/BrriBrriBicusDicusBombicus.glb",
+    "bbmodel": "brainrots/BrriBrriBicusDicusBombicus/BrriBrriBicusDicusBombicus.bbmodel",
+    "texture": "brainrots/BrriBrriBicusDicusBombicus/BrriBrriBicusDicusBombicus.png",
+    "animation": "brainrots/BrriBrriBicusDicusBombicus/BrriBrriBicusDicusBombicus.animation.json"
+   }
+  },
+  {
+   "Id": "OrcaleroOrcala",
+   "Name": "Orcalero Orcala",
+   "Rarity": "Uncommon",
+   "RarityName": "Incomum",
+   "Animations": [
+    "attack",
+    "dance",
+    "idle",
+    "run",
+    "surf",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "jaw",
+    "rightEye",
+    "leftEye",
+    "tail1",
+    "tail2",
+    "rightFin",
+    "leftFin",
+    "rightLeg",
+    "rightKnee",
+    "rightFoot",
+    "leftLeg",
+    "leftKnee",
+    "leftFoot",
+    "backLeg",
+    "backKnee",
+    "backFoot"
+   ],
+   "Files": {
+    "glb": "brainrots/OrcaleroOrcala/OrcaleroOrcala.glb",
+    "bbmodel": "brainrots/OrcaleroOrcala/OrcaleroOrcala.bbmodel",
+    "texture": "brainrots/OrcaleroOrcala/OrcaleroOrcala.png",
+    "animation": "brainrots/OrcaleroOrcala/OrcaleroOrcala.animation.json"
+   }
+  },
+  {
+   "Id": "SpioniroGolubiro",
+   "Name": "Spioniro Golubiro",
+   "Rarity": "Uncommon",
+   "RarityName": "Incomum",
+   "Animations": [
+    "attack",
+    "idle",
+    "run",
+    "spy",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "camera",
+    "rightArm",
+    "rightElbow",
+    "leftArm",
+    "leftElbow",
+    "rightLeg",
+    "rightKnee",
+    "rightFoot",
+    "leftLeg",
+    "leftKnee",
+    "leftFoot"
+   ],
+   "Files": {
+    "glb": "brainrots/SpioniroGolubiro/SpioniroGolubiro.glb",
+    "bbmodel": "brainrots/SpioniroGolubiro/SpioniroGolubiro.bbmodel",
+    "texture": "brainrots/SpioniroGolubiro/SpioniroGolubiro.png",
+    "animation": "brainrots/SpioniroGolubiro/SpioniroGolubiro.animation.json"
+   }
+  },
+  {
+   "Id": "GangsterFootera",
+   "Name": "Gangster Footera",
+   "Rarity": "Uncommon",
+   "RarityName": "Incomum",
+   "Animations": [
+    "attack",
+    "idle",
+    "run",
+    "swag",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "rightArm",
+    "rightElbow",
+    "leftArm",
+    "leftElbow",
+    "rightLeg",
+    "rightKnee",
+    "rightFoot",
+    "leftLeg",
+    "leftKnee",
+    "leftFoot"
+   ],
+   "Files": {
+    "glb": "brainrots/GangsterFootera/GangsterFootera.glb",
+    "bbmodel": "brainrots/GangsterFootera/GangsterFootera.bbmodel",
+    "texture": "brainrots/GangsterFootera/GangsterFootera.png",
+    "animation": "brainrots/GangsterFootera/GangsterFootera.animation.json"
+   }
+  },
+  {
+   "Id": "Garamararamararaman",
+   "Name": "Garamararamararaman dan Madudungdung tak tuntung perkuntung",
+   "Rarity": "Uncommon",
+   "RarityName": "Incomum",
+   "Animations": [
+    "attack",
+    "idle",
+    "run",
+    "shake",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "salt",
+    "rightEye",
+    "saltEye",
+    "saltALeg",
+    "saltAKnee",
+    "saltAFoot",
+    "saltBLeg",
+    "saltBKnee",
+    "saltBFoot",
+    "honey",
+    "honeyEye",
+    "leftEye",
+    "honeyALeg",
+    "honeyAKnee",
+    "honeyAFoot",
+    "honeyBLeg",
+    "honeyBKnee",
+    "honeyBFoot"
+   ],
+   "Files": {
+    "glb": "brainrots/Garamararamararaman/Garamararamararaman.glb",
+    "bbmodel": "brainrots/Garamararamararaman/Garamararamararaman.bbmodel",
+    "texture": "brainrots/Garamararamararaman/Garamararamararaman.png",
+    "animation": "brainrots/Garamararamararaman/Garamararamararaman.animation.json"
+   }
+  },
+  {
+   "Id": "BananitaDolphinita",
+   "Name": "Bananita Dolphinita",
+   "Rarity": "Rare",
+   "RarityName": "Raro",
+   "Animations": [
+    "attack",
+    "hop",
+    "idle",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "rightEye",
+    "leftEye",
+    "flapE",
+    "flapW",
+    "flapN",
+    "flapS",
+    "rightArm",
+    "leftArm"
+   ],
+   "Files": {
+    "glb": "brainrots/BananitaDolphinita/BananitaDolphinita.glb",
+    "bbmodel": "brainrots/BananitaDolphinita/BananitaDolphinita.bbmodel",
+    "texture": "brainrots/BananitaDolphinita/BananitaDolphinita.png",
+    "animation": "brainrots/BananitaDolphinita/BananitaDolphinita.animation.json"
+   }
+  },
+  {
+   "Id": "BurbaloniLuliloli",
+   "Name": "Burbaloni Luliloli",
+   "Rarity": "Mythic",
+   "RarityName": "Mítico",
+   "Animations": [
+    "attack",
+    "idle",
+    "interact",
+    "power",
+    "power_idle",
+    "test",
+    "walk"
+   ],
+   "Bones": [
+    "root",
+    "Model",
+    "legs",
+    "frontRightLeg",
+    "frontRightFoot",
+    "frontLeftLeg",
+    "frontLeftFoot",
+    "backRightLeg",
+    "backRightFoot",
+    "backLeftLeg",
+    "backLeftFoot",
+    "body",
+    "neck",
+    "head",
+    "Ears",
+    "top2d",
+    "right2D",
+    "left2D"
+   ],
+   "Files": {
+    "glb": "brainrots/BurbaloniLuliloli/BurbaloniLuliloli.glb",
+    "bbmodel": "brainrots/BurbaloniLuliloli/BurbaloniLuliloli.bbmodel",
+    "texture": "brainrots/BurbaloniLuliloli/BurbaloniLuliloli.png",
+    "animation": "brainrots/BurbaloniLuliloli/BurbaloniLuliloli.animation.json"
+   }
+  },
+  {
+   "Id": "IlCactoHipopotamo",
+   "Name": "Il Cacto Hipopotamo",
+   "Rarity": "Rare",
+   "RarityName": "Raro",
+   "Animations": [
+    "attack",
+    "idle",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "jaw",
+    "rightEye",
+    "leftEye",
+    "rightArm",
+    "rightElbow",
+    "leftArm",
+    "leftElbow",
+    "rightLeg",
+    "leftLeg"
+   ],
+   "Files": {
+    "glb": "brainrots/IlCactoHipopotamo/IlCactoHipopotamo.glb",
+    "bbmodel": "brainrots/IlCactoHipopotamo/IlCactoHipopotamo.bbmodel",
+    "texture": "brainrots/IlCactoHipopotamo/IlCactoHipopotamo.png",
+    "animation": "brainrots/IlCactoHipopotamo/IlCactoHipopotamo.animation.json"
+   }
+  },
+  {
+   "Id": "GiraffaCeleste",
+   "Name": "Giraffa Celeste",
+   "Rarity": "Epic",
+   "RarityName": "Épico",
+   "Animations": [
+    "attack",
+    "idle",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "neck",
+    "head",
+    "rightEye",
+    "leftEye",
+    "frontRightLeg",
+    "frontLeftLeg",
+    "backRightLeg",
+    "backLeftLeg"
+   ],
+   "Files": {
+    "glb": "brainrots/GiraffaCeleste/GiraffaCeleste.glb",
+    "bbmodel": "brainrots/GiraffaCeleste/GiraffaCeleste.bbmodel",
+    "texture": "brainrots/GiraffaCeleste/GiraffaCeleste.png",
+    "animation": "brainrots/GiraffaCeleste/GiraffaCeleste.animation.json"
+   }
+  },
+  {
+   "Id": "CocofantoElefanto",
+   "Name": "Cocofanto Elefanto",
+   "Rarity": "Rare",
+   "RarityName": "Raro",
+   "Animations": [
+    "attack",
+    "idle",
+    "run",
+    "trumpet",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "rightEar",
+    "leftEar",
+    "trunk1",
+    "trunk2",
+    "trunk3",
+    "rightEye",
+    "leftEye",
+    "tail",
+    "frontRightLeg",
+    "frontLeftLeg",
+    "backRightLeg",
+    "backLeftLeg"
+   ],
+   "Files": {
+    "glb": "brainrots/CocofantoElefanto/CocofantoElefanto.glb",
+    "bbmodel": "brainrots/CocofantoElefanto/CocofantoElefanto.bbmodel",
+    "texture": "brainrots/CocofantoElefanto/CocofantoElefanto.png",
+    "animation": "brainrots/CocofantoElefanto/CocofantoElefanto.animation.json"
+   }
+  },
+  {
+   "Id": "RhinoToasterino",
+   "Name": "Rhino Toasterino",
+   "Rarity": "Rare",
+   "RarityName": "Raro",
+   "Animations": [
+    "attack",
+    "idle",
+    "run",
+    "toast",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "toast1",
+    "toast2",
+    "head",
+    "rightEye",
+    "leftEye",
+    "tail",
+    "frontRightLeg",
+    "frontLeftLeg",
+    "backRightLeg",
+    "backLeftLeg"
+   ],
+   "Files": {
+    "glb": "brainrots/RhinoToasterino/RhinoToasterino.glb",
+    "bbmodel": "brainrots/RhinoToasterino/RhinoToasterino.bbmodel",
+    "texture": "brainrots/RhinoToasterino/RhinoToasterino.png",
+    "animation": "brainrots/RhinoToasterino/RhinoToasterino.animation.json"
+   }
+  },
+  {
+   "Id": "BobritoBandito",
+   "Name": "Bobrito Bandito",
+   "Rarity": "Legendary",
+   "RarityName": "Lendário",
+   "Animations": [
+    "attack",
+    "guard",
+    "idle",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "rightEye",
+    "leftEye",
+    "tail",
+    "rightArm",
+    "rightElbow",
+    "leftArm",
+    "leftElbow",
+    "rightLeg",
+    "rightKnee",
+    "rightFoot",
+    "leftLeg",
+    "leftKnee",
+    "leftFoot"
+   ],
+   "Files": {
+    "glb": "brainrots/BobritoBandito/BobritoBandito.glb",
+    "bbmodel": "brainrots/BobritoBandito/BobritoBandito.bbmodel",
+    "texture": "brainrots/BobritoBandito/BobritoBandito.png",
+    "animation": "brainrots/BobritoBandito/BobritoBandito.animation.json"
+   }
+  },
+  {
+   "Id": "LaVacaSaturnoSaturnita",
+   "Name": "La Vaca Saturno Saturnita",
+   "Rarity": "Epic",
+   "RarityName": "Épico",
+   "Animations": [
+    "attack",
+    "idle",
+    "orbit",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "rightEye",
+    "leftEye",
+    "ring",
+    "tail",
+    "rightLeg",
+    "rightKnee",
+    "rightFoot",
+    "leftLeg",
+    "leftKnee",
+    "leftFoot"
+   ],
+   "Files": {
+    "glb": "brainrots/LaVacaSaturnoSaturnita/LaVacaSaturnoSaturnita.glb",
+    "bbmodel": "brainrots/LaVacaSaturnoSaturnita/LaVacaSaturnoSaturnita.bbmodel",
+    "texture": "brainrots/LaVacaSaturnoSaturnita/LaVacaSaturnoSaturnita.png",
+    "animation": "brainrots/LaVacaSaturnoSaturnita/LaVacaSaturnoSaturnita.animation.json"
+   }
+  },
+  {
+   "Id": "BombombiniGusini",
+   "Name": "Bombombini Gusini",
+   "Rarity": "Mythic",
+   "RarityName": "Mítico",
+   "Animations": [
+    "attack",
+    "idle",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "flame",
+    "rightWing",
+    "leftWing",
+    "neck",
+    "head",
+    "rightEye",
+    "leftEye"
+   ],
+   "Files": {
+    "glb": "brainrots/BombombiniGusini/BombombiniGusini.glb",
+    "bbmodel": "brainrots/BombombiniGusini/BombombiniGusini.bbmodel",
+    "texture": "brainrots/BombombiniGusini/BombombiniGusini.png",
+    "animation": "brainrots/BombombiniGusini/BombombiniGusini.animation.json"
+   }
+  },
+  {
+   "Id": "OdinDinDinDun",
+   "Name": "Odin Din Din Dun",
+   "Rarity": "Legendary",
+   "RarityName": "Lendário",
+   "Animations": [
+    "attack",
+    "flex",
+    "idle",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "rightEye",
+    "leftEye",
+    "rightArm",
+    "rightElbow",
+    "leftArm",
+    "leftElbow",
+    "rightLeg",
+    "rightKnee",
+    "rightFoot",
+    "leftLeg",
+    "leftKnee",
+    "leftFoot"
+   ],
+   "Files": {
+    "glb": "brainrots/OdinDinDinDun/OdinDinDinDun.glb",
+    "bbmodel": "brainrots/OdinDinDinDun/OdinDinDinDun.bbmodel",
+    "texture": "brainrots/OdinDinDinDun/OdinDinDinDun.png",
+    "animation": "brainrots/OdinDinDinDun/OdinDinDinDun.animation.json"
+   }
+  },
+  {
+   "Id": "GlorboFruttodrillo",
+   "Name": "Glorbo Fruttodrillo",
+   "Rarity": "Legendary",
+   "RarityName": "Lendário",
+   "Animations": [
+    "attack",
+    "attack_grab",
+    "bite",
+    "crouch",
+    "grab_backwards_walk",
+    "idle",
+    "idle_2",
+    "interact",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "legs",
+    "frontLeftLeg",
+    "frontLeftFoot",
+    "frontRightLeg",
+    "frontRightFoot",
+    "backLeftLeg",
+    "backLeftFoot",
+    "backRightLeg",
+    "backRightFoot",
+    "body",
+    "Tail",
+    "neck",
+    "head",
+    "mouthRotation",
+    "mouth",
+    "Eyebrows",
+    "leftEyebrow",
+    "rightEyebrow"
+   ],
+   "Files": {
+    "glb": "brainrots/GlorboFruttodrillo/GlorboFruttodrillo.glb",
+    "bbmodel": "brainrots/GlorboFruttodrillo/GlorboFruttodrillo.bbmodel",
+    "texture": "brainrots/GlorboFruttodrillo/GlorboFruttodrillo.png",
+    "animation": "brainrots/GlorboFruttodrillo/GlorboFruttodrillo.animation.json"
+   }
+  },
+  {
+   "Id": "TrulimeroTrulichina",
+   "Name": "Trulimero Trulichina",
+   "Rarity": "Epic",
+   "RarityName": "Épico",
+   "Animations": [
+    "attack",
+    "idle",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "rightEye",
+    "leftEye",
+    "tail1",
+    "tail2",
+    "rightFin",
+    "leftFin",
+    "frontRightLeg",
+    "frontRightKnee",
+    "frontRightFoot",
+    "frontLeftLeg",
+    "frontLeftKnee",
+    "frontLeftFoot",
+    "backRightLeg",
+    "backRightKnee",
+    "backRightFoot",
+    "backLeftLeg",
+    "backLeftKnee",
+    "backLeftFoot"
+   ],
+   "Files": {
+    "glb": "brainrots/TrulimeroTrulichina/TrulimeroTrulichina.glb",
+    "bbmodel": "brainrots/TrulimeroTrulichina/TrulimeroTrulichina.bbmodel",
+    "texture": "brainrots/TrulimeroTrulichina/TrulimeroTrulichina.png",
+    "animation": "brainrots/TrulimeroTrulichina/TrulimeroTrulichina.animation.json"
+   }
+  },
+  {
+   "Id": "BrrBrrPatapim",
+   "Name": "Brr Brr Patapim",
+   "Rarity": "Secret",
+   "RarityName": "Prismático",
+   "Animations": [
+    "attack",
+    "hammer",
+    "idle",
+    "roar",
+    "run",
+    "slam",
+    "summon",
+    "tap",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "leftLeg",
+    "leftKnee",
+    "rightLeg",
+    "rightKnee",
+    "body",
+    "backLeaves2D",
+    "head",
+    "hair",
+    "beard",
+    "frontLeaves2D",
+    "leftLeaves2D",
+    "leftLeaves2D2",
+    "rightLeaves2D",
+    "leftArm",
+    "leftHand",
+    "rightArm",
+    "rightHand"
+   ],
+   "Files": {
+    "glb": "brainrots/BrrBrrPatapim/BrrBrrPatapim.glb",
+    "bbmodel": "brainrots/BrrBrrPatapim/BrrBrrPatapim.bbmodel",
+    "texture": "brainrots/BrrBrrPatapim/BrrBrrPatapim.png",
+    "animation": "brainrots/BrrBrrPatapim/BrrBrrPatapim.animation.json"
+   }
+  },
+  {
+   "Id": "PrrPrrAquapim",
+   "Name": "Prr Prr Aquapim",
+   "Rarity": "Secret",
+   "RarityName": "Prismático",
+   "Animations": [
+    "ability",
+    "attack",
+    "idle",
+    "pose1",
+    "run",
+    "swim",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "Legs",
+    "leftLeg",
+    "leftKnee",
+    "rightLeg",
+    "rightKnee",
+    "body",
+    "backLeaves2D",
+    "head",
+    "hair",
+    "beard",
+    "frontLeaves2D",
+    "leftLeaves2D",
+    "leftLeaves2D2",
+    "rightLeaves2D",
+    "leftArm",
+    "leftHand",
+    "rightArm",
+    "rightHand",
+    "tail"
+   ],
+   "Files": {
+    "glb": "brainrots/PrrPrrAquapim/PrrPrrAquapim.glb",
+    "bbmodel": "brainrots/PrrPrrAquapim/PrrPrrAquapim.bbmodel",
+    "texture": "brainrots/PrrPrrAquapim/PrrPrrAquapim.png",
+    "animation": "brainrots/PrrPrrAquapim/PrrPrrAquapim.animation.json"
+   }
+  },
+  {
+   "Id": "PaPaPimPaPaPum",
+   "Name": "Pa Pa Pim Pa Pa Pum",
+   "Rarity": "Secret",
+   "RarityName": "Prismático",
+   "Animations": [
+    "attack",
+    "drum",
+    "gororoba",
+    "idle",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "rightLeg",
+    "leftLeg",
+    "body",
+    "torso",
+    "head",
+    "jaw",
+    "rightEye",
+    "leftEye",
+    "rightEar",
+    "leftEar",
+    "lid",
+    "rightArm",
+    "rightElbow",
+    "spoon",
+    "leftArm",
+    "leftElbow",
+    "tail1",
+    "tail2",
+    "tail3"
+   ],
+   "Files": {
+    "glb": "brainrots/PaPaPimPaPaPum/PaPaPimPaPaPum.glb",
+    "bbmodel": "brainrots/PaPaPimPaPaPum/PaPaPimPaPaPum.bbmodel",
+    "texture": "brainrots/PaPaPimPaPaPum/PaPaPimPaPaPum.png",
+    "animation": "brainrots/PaPaPimPaPaPum/PaPaPimPaPaPum.animation.json"
+   }
+  },
+  {
+   "Id": "Morangofanto",
+   "Name": "Morangofanto",
+   "Rarity": "Secret",
+   "RarityName": "Prismático",
+   "Animations": [
+    "attack",
+    "bounce",
+    "idle",
+    "run",
+    "thump",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "frontRightLeg",
+    "frontLeftLeg",
+    "backRightLeg",
+    "backLeftLeg",
+    "body",
+    "tail",
+    "head",
+    "jaw",
+    "rightEye",
+    "leftEye",
+    "trunk1",
+    "trunk2",
+    "trunk3",
+    "rightEar",
+    "leftEar",
+    "calyx",
+    "leafFront",
+    "leafFrontRight",
+    "leafFrontLeft",
+    "leafRight",
+    "leafLeft",
+    "leafBackRight",
+    "leafBackLeft",
+    "stem"
+   ],
+   "Files": {
+    "glb": "brainrots/Morangofanto/Morangofanto.glb",
+    "bbmodel": "brainrots/Morangofanto/Morangofanto.bbmodel",
+    "texture": "brainrots/Morangofanto/Morangofanto.png",
+    "animation": "brainrots/Morangofanto/Morangofanto.animation.json"
+   }
+  },
+  {
+   "Id": "LiriliLarila",
+   "Name": "Lirilì Larilà",
+   "Rarity": "Mythic",
+   "RarityName": "Mítico",
+   "Animations": [
+    "attack",
+    "clock_idle",
+    "idle",
+    "run",
+    "walk",
+    "za_warudo"
+   ],
+   "Bones": [
+    "Model",
+    "clock",
+    "thums",
+    "body",
+    "head",
+    "eyes",
+    "ears",
+    "leftEar",
+    "rightEar",
+    "trunk",
+    "leftHorn",
+    "rightHorn",
+    "2Dbody",
+    "Legs",
+    "backLeg",
+    "backSandal",
+    "back2D",
+    "frontLeg",
+    "frontSandal",
+    "front2D"
+   ],
+   "Files": {
+    "glb": "brainrots/LiriliLarila/LiriliLarila.glb",
+    "bbmodel": "brainrots/LiriliLarila/LiriliLarila.bbmodel",
+    "texture": "brainrots/LiriliLarila/LiriliLarila.png",
+    "animation": "brainrots/LiriliLarila/LiriliLarila.animation.json"
+   }
+  },
+  {
+   "Id": "IndoAli",
+   "Name": "Indo Ali",
+   "Rarity": "Mythic",
+   "RarityName": "Mítico",
+   "Animations": [
+    "attack",
+    "attack1",
+    "attack2",
+    "attack3",
+    "attack4",
+    "idle",
+    "run",
+    "twirl",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "rightLeg",
+    "rightKnee",
+    "rightFoot",
+    "leftLeg",
+    "leftKnee",
+    "leftFoot",
+    "hips",
+    "body",
+    "head",
+    "rightEye",
+    "rightEar",
+    "rightWhisker",
+    "leftEye",
+    "leftEar",
+    "leftWhisker",
+    "hat",
+    "snail",
+    "snailHead",
+    "rightArm",
+    "rightElbow",
+    "rightHand",
+    "leftArm",
+    "leftElbow",
+    "leftHand",
+    "slingshot",
+    "rightBand",
+    "leftBand",
+    "pouch",
+    "stone"
+   ],
+   "Files": {
+    "glb": "brainrots/IndoAli/IndoAli.glb",
+    "bbmodel": "brainrots/IndoAli/IndoAli.bbmodel",
+    "texture": "brainrots/IndoAli/IndoAli.png",
+    "animation": "brainrots/IndoAli/IndoAli.animation.json"
+   }
+  },
+  {
+   "Id": "TrippiTroppi",
+   "Name": "Trippi Troppi",
+   "Rarity": "Legendary",
+   "RarityName": "Lendário",
+   "Animations": [
+    "attack",
+    "confused",
+    "idle",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "rightEye",
+    "leftEye",
+    "antennaR",
+    "antennaL",
+    "seg3",
+    "seg4",
+    "seg5",
+    "fan",
+    "rightArm",
+    "rightElbow",
+    "leftArm",
+    "leftElbow",
+    "rightLeg",
+    "rightKnee",
+    "rightFoot",
+    "leftLeg",
+    "leftKnee",
+    "leftFoot"
+   ],
+   "Files": {
+    "glb": "brainrots/TrippiTroppi/TrippiTroppi.glb",
+    "bbmodel": "brainrots/TrippiTroppi/TrippiTroppi.bbmodel",
+    "texture": "brainrots/TrippiTroppi/TrippiTroppi.png",
+    "animation": "brainrots/TrippiTroppi/TrippiTroppi.animation.json"
+   }
+  },
+  {
+   "Id": "BonecaAmbalabu",
+   "Name": "Boneca Ambalabu",
+   "Rarity": "Mythic",
+   "RarityName": "Mítico",
+   "Animations": [
+    "POSE",
+    "POSE2",
+    "crouch",
+    "idle",
+    "interact",
+    "power_idle",
+    "power_in",
+    "power_walk",
+    "run",
+    "run_2",
+    "walk"
+   ],
+   "Bones": [
+    "root",
+    "Model",
+    "Body",
+    "head",
+    "topHead",
+    "olhos",
+    "leftEye",
+    "rightEye",
+    "Tire",
+    "legs",
+    "FrontLeg",
+    "FrontKnee",
+    "BackLeg",
+    "BackKnee"
+   ],
+   "Files": {
+    "glb": "brainrots/BonecaAmbalabu/BonecaAmbalabu.glb",
+    "bbmodel": "brainrots/BonecaAmbalabu/BonecaAmbalabu.bbmodel",
+    "texture": "brainrots/BonecaAmbalabu/BonecaAmbalabu.png",
+    "animation": "brainrots/BonecaAmbalabu/BonecaAmbalabu.animation.json"
+   }
+  },
+  {
+   "Id": "ChimpanziniBananini",
+   "Name": "Chimpanzini Bananini",
+   "Rarity": "Legendary",
+   "RarityName": "Lendário",
+   "Animations": [
+    "attack",
+    "crouch_walk",
+    "idle",
+    "mid_air",
+    "power",
+    "power_in",
+    "run",
+    "run_one",
+    "run_two",
+    "walk",
+    "walk_one",
+    "walk_two"
+   ],
+   "Bones": [
+    "Model",
+    "FullBody",
+    "body",
+    "neck",
+    "head",
+    "eyes",
+    "rightEye",
+    "leftEye",
+    "tiltedBody",
+    "peels",
+    "frontPeel",
+    "frontPeelTip",
+    "backPeel",
+    "backPeelTip",
+    "leftPeel",
+    "leftPeelTip",
+    "rightPeel",
+    "rightPeelTip",
+    "bodyTail",
+    "TailTip"
+   ],
+   "Files": {
+    "glb": "brainrots/ChimpanziniBananini/ChimpanziniBananini.glb",
+    "bbmodel": "brainrots/ChimpanziniBananini/ChimpanziniBananini.bbmodel",
+    "texture": "brainrots/ChimpanziniBananini/ChimpanziniBananini.png",
+    "animation": "brainrots/ChimpanziniBananini/ChimpanziniBananini.animation.json"
+   }
+  },
+  {
+   "Id": "BallerinaCappuccina",
+   "Name": "Ballerina Cappuccina",
+   "Rarity": "Mythic",
+   "RarityName": "Mítico",
+   "Animations": [
+    "crouch",
+    "crouch_walk",
+    "idle",
+    "idle_2",
+    "interact",
+    "parry",
+    "power",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "legs",
+    "rightLeg",
+    "rightKnee",
+    "leftLeg",
+    "leftKnee",
+    "body",
+    "torso",
+    "neck",
+    "head",
+    "alca",
+    "cafeCheio",
+    "cafeVazio",
+    "rightArm",
+    "rightElbow",
+    "leftArm",
+    "leftElbow"
+   ],
+   "Files": {
+    "glb": "brainrots/BallerinaCappuccina/BallerinaCappuccina.glb",
+    "bbmodel": "brainrots/BallerinaCappuccina/BallerinaCappuccina.bbmodel",
+    "texture": "brainrots/BallerinaCappuccina/BallerinaCappuccina.png",
+    "animation": "brainrots/BallerinaCappuccina/BallerinaCappuccina.animation.json"
+   }
+  },
+  {
+   "Id": "CappuccinoAssassino",
+   "Name": "Cappuccino Assassino",
+   "Rarity": "Secret",
+   "RarityName": "Prismático",
+   "Animations": [
+    "attack",
+    "idle",
+    "parry",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "head",
+    "straw",
+    "strips",
+    "stripFront",
+    "stripBack",
+    "eyes",
+    "leftEye",
+    "rightEye",
+    "leftArm",
+    "leftElbow",
+    "leftHand",
+    "leftSword",
+    "rightArm",
+    "rightElbow",
+    "rightHand",
+    "rightSword",
+    "Legs",
+    "rightLeg",
+    "rightFoot",
+    "leftLeg",
+    "leftFoot"
+   ],
+   "Files": {
+    "glb": "brainrots/CappuccinoAssassino/CappuccinoAssassino.glb",
+    "bbmodel": "brainrots/CappuccinoAssassino/CappuccinoAssassino.bbmodel",
+    "texture": "brainrots/CappuccinoAssassino/CappuccinoAssassino.png",
+    "animation": "brainrots/CappuccinoAssassino/CappuccinoAssassino.animation.json"
+   }
+  },
+  {
+   "Id": "FrigoCamelo",
+   "Name": "Frigo Camelo",
+   "Rarity": "Mythic",
+   "RarityName": "Mítico",
+   "Animations": [
+    "attack",
+    "crouch",
+    "idle",
+    "interact",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "neck",
+    "head",
+    "rightEar",
+    "leftEar",
+    "leftEye",
+    "leftPupil",
+    "rightEye",
+    "rightPupil",
+    "rightLeg",
+    "rightFoot",
+    "leftLeg",
+    "leftFoot"
+   ],
+   "Files": {
+    "glb": "brainrots/FrigoCamelo/FrigoCamelo.glb",
+    "bbmodel": "brainrots/FrigoCamelo/FrigoCamelo.bbmodel",
+    "texture": "brainrots/FrigoCamelo/FrigoCamelo.png",
+    "animation": "brainrots/FrigoCamelo/FrigoCamelo.animation.json"
+   }
+  },
+  {
+   "Id": "TralaleroTralala",
+   "Name": "Tralalero Tralala",
+   "Rarity": "Secret",
+   "RarityName": "Prismático",
+   "Animations": [
+    "attack",
+    "dance",
+    "idle",
+    "run",
+    "surf",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "Body",
+    "Belly",
+    "Head",
+    "TopHead",
+    "LeftEye",
+    "RightEye",
+    "Mouth",
+    "Tail",
+    "LeftFin",
+    "RightFin",
+    "TailMiddle",
+    "TailTip",
+    "LeftLeg",
+    "LeftFoot",
+    "leftStick",
+    "RightLeg",
+    "RightFoot",
+    "rightStick",
+    "BackLeg",
+    "BackFoot"
+   ],
+   "Files": {
+    "glb": "brainrots/TralaleroTralala/TralaleroTralala.glb",
+    "bbmodel": "brainrots/TralaleroTralala/TralaleroTralala.bbmodel",
+    "texture": "brainrots/TralaleroTralala/TralaleroTralala.png",
+    "animation": "brainrots/TralaleroTralala/TralaleroTralala.animation.json"
+   }
+  },
+  {
+   "Id": "TungTungTungSahur",
+   "Name": "Tung Tung Tung Sahur",
+   "Rarity": "Secret",
+   "RarityName": "Prismático",
+   "Animations": [
+    "attack",
+    "attack2",
+    "attack3",
+    "aura",
+    "crouch",
+    "idle",
+    "idle_2",
+    "interact",
+    "laugh",
+    "pose",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "head",
+    "eyes",
+    "rightEye",
+    "leftEye",
+    "bone",
+    "rightArm",
+    "rightElbow",
+    "rightHand",
+    "rightHandTip",
+    "bat",
+    "leftArm",
+    "leftElbow",
+    "leftHand",
+    "leftHandTip",
+    "legs",
+    "leftLeg",
+    "leftKnee",
+    "leftFoot",
+    "rightLeg",
+    "rightKnee",
+    "rightFoot"
+   ],
+   "Files": {
+    "glb": "brainrots/TungTungTungSahur/TungTungTungSahur.glb",
+    "bbmodel": "brainrots/TungTungTungSahur/TungTungTungSahur.bbmodel",
+    "texture": "brainrots/TungTungTungSahur/TungTungTungSahur.png",
+    "animation": "brainrots/TungTungTungSahur/TungTungTungSahur.animation.json"
+   }
+  },
+  {
+   "Id": "BombardiroCrocodilo",
+   "Name": "Bombardiro Crocodilo",
+   "Rarity": "Secret",
+   "RarityName": "Prismático",
+   "Animations": [
+    "crouch",
+    "idle",
+    "interact",
+    "power",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "FullBody",
+    "body",
+    "leftWing",
+    "leftMotor",
+    "leftHelix",
+    "rightWing",
+    "rightMotor",
+    "rightHelix",
+    "rope",
+    "tnt",
+    "Tail",
+    "TopTail",
+    "escamas2D",
+    "head",
+    "mouth"
+   ],
+   "Files": {
+    "glb": "brainrots/BombardiroCrocodilo/BombardiroCrocodilo.glb",
+    "bbmodel": "brainrots/BombardiroCrocodilo/BombardiroCrocodilo.bbmodel",
+    "texture": "brainrots/BombardiroCrocodilo/BombardiroCrocodilo.png",
+    "animation": "brainrots/BombardiroCrocodilo/BombardiroCrocodilo.animation.json"
+   }
+  }
+ ]
+}
