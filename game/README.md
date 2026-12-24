@@ -6,7 +6,7 @@
 > guide notes are a dated changelog — newer lines win. Text is in Portuguese. One-file versions: `everything.md`
 > (all guides) and `all-data.json` (all configs). Battle outcomes: use the simulator API (`../API.md`).
 
-Versão do jogo: 43119b7 2026-12-23 · montado em 2026-12-24T00:27:34.559285400+00:00
+Versão do jogo: 40fed24 2026-12-24 · montado em 2026-12-24T16:42:29.392778300+00:00
 
 ## Tópicos
 
@@ -64,7 +64,7 @@ Versão do jogo: 43119b7 2026-12-23 · montado em 2026-12-24T00:27:34.559285400+
   - [MineConfig](data/MineConfig.json) (5 KB)
   - [MissionConfig](data/MissionConfig.json) (5 KB)
   - [MutationConfig](data/MutationConfig.json) (1 KB)
-  - [PatchNotesConfig](data/PatchNotesConfig.json) (94 KB)
+  - [PatchNotesConfig](data/PatchNotesConfig.json) (96 KB)
   - [PinataBestConfig](data/PinataBestConfig.json) (7 KB)
   - [RarityConfig](data/RarityConfig.json) (1 KB)
   - [RebirthConfig](data/RebirthConfig.json) (1 KB)

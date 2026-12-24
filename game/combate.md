@@ -74,6 +74,7 @@ Faz parte de [Luta e Torre](pve.md).
 
 #### Nada dura para sempre (12/11/2026, pedido do usuário)
 Todo enfraquecimento dura pelo menos 1 turno (`CombatConfig.MinDebuffTurns`): o motor (`debuffTurns` no `BattleEngine`) e a briga (`BrawlSkills.addDebuff`) trocam `Turns` ausente ou 0 por esse mínimo. Os dois que eram "até o fim da luta" ganharam duração: Brr Es Teh Patipum (−20% de Velocidade, agora 2 turnos) e La Vaca Saturno Saturnita (inimigos começam 25% mais lentos, agora por 3 turnos; o evento `Debuff` do início manda `Turns` e o ícone mostra os turnos).
+- **Remover um buff de tempo** (24/12/2026, pedido do usuário): clicar no quadrado abre a pergunta "Remover este buff?" (`ConfirmDialog`); confirmou = some na hora e o remote `RemoveBuff` tira no servidor (`LuckService:RemoveBoost`, sinal `Removed`, que desliga as Sandálias do Vento). No dedo, o 1º toque mostra o balão e o 2º pergunta. Os sem prazo (rebirth, iscas, itens do próximo ovo) não saem por aqui.
 - Os buffs do canto de baixo à esquerda (`LuckService`) pausam quando o jogador sai e voltam ao entrar (14/11/2026; ver [Máquina de Vendas](lojas.md)).
 
 #### Chip de Sorte no HUD (15/11/2026, pedido do usuário)
@@ -317,11 +318,12 @@ Pedido do usuário: o extra do estouro (por turnos) é PopBonus × o dano que o 
 · Brainrot Fighter. Dona: **Morbura** (Prismático, personagem do usuário). Modelo, rostos e animações em Modelos do Blockbench.
 
 #### Stats
-- A partir do Tung: mesma Vida (2.200), 20% a menos de Ataque (280 >> 224) e a Velocidade que devolve o MESMO Poder: 150 ÷ 0,8 = 187,5 >> **188 (+25%)**. O usuário achava +20% muito, mas com menos que 25% o Poder ficaria abaixo do Tung.
-- Poder 9.625 (Tung 9.612). Na Arena a conta é outra: 14.421 (Tung 15.941).
+- **Nerf de 24/12/2026 (pedido do usuário):** Vida 2.200 >> 2.000, Ataque 224 >> 200, Velocidade 188 >> 190 (200 por pouco tempo no mesmo dia: ganhava 62% do Tung com 3★) e cada golpe 50% >> 40% do Ataque.
+- Poder 9.625 >> 8.718 (Tung 9.612). Na Arena 14.421 >> 13.000 (Tung 15.941).
+- Antes os stats saíam do Tung com o mesmo Poder; agora são do usuário, não refazer pelo Tung.
 
 #### Regra
-- **Todo ataque dela são 2 golpes** no mesmo alvo, cada um com 50% do Ataque (75/100/125% com 1/2/3 estrelas).
+- **Todo ataque dela são 2 golpes** no mesmo alvo, cada um com 40% do Ataque (60/80/100% com 1/2/3 estrelas).
 - O 2º sai **0,12 s** depois do 1º em toda luta (`CombatConfig.TwinStrike.Gap`).
 - Os dois contam como ataque básico inteiro: crítico e esquiva próprios, veneno, Jakalopita e o Julgamento de Eyros CHEIO em cada um (não é dano em área nem habilidade).
 - O alvo caiu no 1º golpe: o 2º se perde. Quem revida ataque básico (Patapim, veneno do Pa Pa Pim) responde uma vez por ataque, não duas (escolha minha).
@@ -343,17 +345,21 @@ Pedido do usuário: o extra do estouro (por turnos) é PopBonus × o dano que o 
 #### Som
 - 23/12/2026 (pedido do usuário): os mesmos sons de corte da espada do Cappuccino. O de bater toca uma vez por ataque e o de acertar em cada um dos 2 golpes (`BattleFxConfig` `AttackSounds.Morbura` e `HitSounds.Morbura`, no lugar do soco).
 
-#### Força medida (23/12/2026, 1 contra 1, nível 100, 200 lutas)
+#### Artefatos (24/12/2026, pedido do usuário)
+- Inimiga ou robô (Torre, Abismo, Masmorra, PvP): **Jakalopita sempre**, no 1º lugar (`BattleTagConfig.FixedArtifacts`). O 2º sai pelo papel de dano num alvo só, com mais peso no Julgamento, depois Sapatos e Maçã Dourada (`SpeciesArtifacts`).
+- Medido (`lune run tools/battlesim/morbura_modes`): Jakalopita + Julgamento é a melhor dupla na média dos modos (55%). Só a Arena de 4 times pede Jakalopita + Maçã Dourada (46%).
+
+#### Força medida (24/12/2026, 1 contra 1, nível 100, 200 lutas; antes >> depois do nerf)
 | Contra | 0★ | 1★ | 2★ | 3★ |
 |---|---|---|---|---|
-| Tung | 83% | 71% | 1% | 43% |
+| Tung | 83% >> 40% | 71% >> 7% | 1% >> 0% | 43% >> 0% |
 | Patapim | 100% | 100% | 100% | 100% |
-| Tralalero | 100% | 94% | 64% | 37% |
-| Pa Pa Pim | 99% | 100% | 100% | 100% |
-| Morangofanto | 100% | 100% | 100% | 98% |
-| Cappuccino | 79% | 68% | 72% | 56% |
+| Tralalero | 100% >> 97% | 94% >> 62% | 64% >> 28% | 37% >> 12% |
+| Pa Pa Pim | 97% >> 67% | 100% >> 75% | 100% >> 72% | 100% |
+| Morangofanto | 100% | 100% | 100% | 98% >> 88% |
+| Cappuccino | 79% >> 40% | 68% >> 49% | 72% >> 46% | 56% >> 40% |
 
-O Poder é igual ao do Tung, mas o veneno não entra na conta do Poder. Falta medir em times de 3.
+O veneno não entra na conta do Poder. Falta medir em times de 3.
 
 #### Onde sai (23/12/2026, pedido do usuário)
 - Em todo ovo que dá Prismático, com a mesma chance do Tung, Tralalero, Cappuccino e Bombardiro, **menos no Ovo da Natureza** (exclusivo do Patapim e do Morangofanto). O Ovo de Ninho não dá Prismático.
@@ -394,7 +400,7 @@ O Poder é igual ao do Tung, mas o veneno não entra na conta do Poder. Falta me
 - Sons (do usuário, 16/12/2026): lançada = 82398084015744, 20% mais grave; acertou = 9113660941 + o normal de levar golpe (`Slingshot.ShotSound`/`ImpactSound`).
 
 #### Modelo
-- `tools/modelgen/indo_ali.py` + `indo_ali_anims.py` (`--luau` converte). Chapéu = duas caixas; pirâmide foi recusada pelo usuário.
+- `tools/modelgen/indo.py` + `indo_anims.py` (modelo retocado em 24/12/2026). Chapéu = duas caixas; pirâmide foi recusada pelo usuário.
 
 #### Falta
 - Testar no jogo (pedra, sons, animações) e fazer as fotos dos cartões.

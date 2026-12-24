@@ -1092,9 +1092,9 @@
     },
     {
       "Base": {
-        "Atk": 224,
-        "Hp": 2200,
-        "Spd": 188
+        "Atk": 200,
+        "Hp": 2000,
+        "Spd": 190
       },
       "Description": "Rainha meio troll e meio aranha que manda em todo mundo e só desce do salto para dar garrada.",
       "Growth": {
@@ -1109,7 +1109,7 @@
         "Description": "Todos os seus ataques são duplos: dois golpes no mesmo alvo, cada um com {1.HitShare} do seu ataque.\n\nOs dois golpes envenenam.\n\nEm Super chefes, o veneno causa metade do dano.\n\n<i>Veneno: o alvo sofre {2.Percent} da Vida máxima dele a cada turno global em dano verdadeiro até o fim da luta. Acumula até {2.MaxStacks} vezes.</i>",
         "Effects": [
           {
-            "HitShare": 0.5,
+            "HitShare": 0.4,
             "Type": "TwinStrike"
           },
           {
@@ -1324,8 +1324,8 @@
     },
     {
       "Base": {
-        "Atk": 380,
-        "Hp": 1200,
+        "Atk": 300,
+        "Hp": 1400,
         "Spd": 160
       },
       "Description": "Xícara de cappuccino ninja com duas katanas que ataca antes de você terminar o café.",
@@ -1350,7 +1350,7 @@
           {
             "ArenaFreeze": 0.85,
             "Limit": 3,
-            "Multiplier": 0.3,
+            "Multiplier": 0.5,
             "SuperBossShare": 0.5,
             "Type": "DodgeRiposte"
           }
@@ -1396,7 +1396,7 @@
     },
     {
       "Base": {
-        "Atk": 210,
+        "Atk": 190,
         "Hp": 1750,
         "Spd": 210
       },

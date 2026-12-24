@@ -501,7 +501,7 @@ Evento que acontece **fora do Octógono** (pedido do usuário, 05/11/2026). Volt
 Evento da ilha (14/11/2026, pedido do usuário). Entra no rodízio da ilha (`EventConfig.IslandRotation`) junto com o Evento do Bombardiro e o Frigo Dourado: com 3 eventos e `NoRepeat` 2, os três se revezam sempre na mesma ordem, no minuto 9 do ciclo de 12 min.
 
 #### Como funciona
-- Nascem **10 Ovos de Páscoa** (`EventConfig.Events.EggHunt.Count`) em lugares sorteados entre os 40 de `Config/EggHuntPoints`.
+- Nascem **10 Ovos de Páscoa** (`EventConfig.Events.EggHunt.Count`) em lugares sorteados entre os 60 de `Config/EggHuntPoints`.
 - **1 minuto** (`Duration` 60). Acaba antes se pegarem todos.
 - Segurar **E por 0,5 s** (`HoldDuration`) pega o ovo. Cada ovo vale uma vez, para quem pegar primeiro.
 - Prêmio na hora, por ovo, pelo nível do brainrot mais alto (1 a 200), com o bônus da Torre:
@@ -524,6 +524,9 @@ Evento da ilha (14/11/2026, pedido do usuário). Entra no rodízio da ilha (`Eve
 - Times no tamanho 0% durante o evento (19/11/2026, pedido do usuário): `EventConfig.Events.EggHunt.TeamsZeroSize` (era `TeamsNormalSize`).
 
 - 21/11/2026: pegar ovo = som da moeda do Balão (`SoundConfig.BalloonCoinPick`) + explosão amarela do Frigo (`VaultCoinFx.burstAt`) + `EggFieldConfig.PickSound` 20% mais baixo, no lugar do ovo (`EggHuntController`).
+
+- 23/12/2026 (pedido do usuário, terrenos maiores): 10 lugares colados no muro dos terrenos saíram; entraram 6 na praia (em volta da ilha), 2 na praia atrás do Coliseu e 2 no [Píer de pesca](pesca.md). Continuam 40. Falta o teste dele no Play.
+- 24/12/2026 (pedido do usuário): de 40 para 60 lugares; os 20 novos na praia, em volta do Coliseu e no gramado do meio, a 14 studs ou mais dos terrenos. Continuam nascendo 10 ovos por evento.
 
 ### Balão da Fortuna
 
@@ -574,7 +577,7 @@ Evento da ilha (16/11/2026, pedido do usuário). Entra no rodízio `IslandRotati
 - Ilha: paredes invisíveis de 80 studs em cima da cerca (`IlhaFlutuante/Paredes`), ninguém cai.
 - Prêmio: quem sobrevive 100–800 💎 e 300–600% do Cofre (pelo nível mais alto; 21/11/2026: nível 1 = metade do nível 200, `Reward.vaultByLevel`; era 240–840%, antes 400–1400%); quem foi e morreu, 10% a 50% disso pelo tempo que ficou vivo.
 - Durante o evento o Taco do centro (campo de ovos) derruba só 0,3 s (`BatDownSeconds`).
-- **Vulcão mais longe** (22/11/2026, pedido do usuário): o vulcão (chão + `Map/Island/VulcanFire`, `Smoke`, `LavaGlow`) andou (188, 0, −100); centro em (284,5; 0; −700,5) (`MapConfig.Volcano.Center`), a 756 do centro da ilha (era 608). As bolas de fogo saem da peça com a etiqueta `VolcanoFire` (`craterPosition`), então seguem o vulcão sozinhas; o ponto reserva do código foi junto. A ilha flutuante do evento (`Map/Evento Vulcao`) não mudou. Cópia do chão de antes: `ServerStorage.TerrainBackup_Volcano`.
+- **Vulcão mais longe** (22/11/2026, pedido do usuário): o vulcão (chão + `Map/Island/VulcanFire`, `Smoke`, `LavaGlow`) andou (188, 0, −100); centro em (284,5; 0; −700,5) (`MapConfig.Volcano.Center`), a 756 do centro da ilha (era 608). As bolas de fogo saem da peça com a etiqueta `VolcanoFire` (`craterPosition`), então seguem o vulcão sozinhas; o ponto reserva do código foi junto. A ilha flutuante do evento (`Map/Evento Vulcao`) não mudou. Cópia do chão de antes: `TerrainBackup_Volcano` (apagada do Studio em 24/12/2026; está em `backups/place-antes-do-commit-29.rbxl`).
 - Área verde da praça (23/11/2026): agora genérica (`Shared/Events/PlazaZone`, desenho no `Client/Controllers/PlazaZoneController`), usada também pelo Hexágono. Desde 06/12/2026 tem a placa "EVENTO" com seta em V flutuando em cima da praça, subindo e descendo devagar (`SIGN` no controller).
 
 ### Hexágono

@@ -1,14 +1,14 @@
 {
   "About": "Tudo do jogo Brainrot Fighter (Roblox): regras, sistemas, eventos, lojas, números. Arquivos estáticos, sem chave, sem servidor.",
   "AllData": "https://mmds1.github.io/brainrot-simulator/game/all-data.json",
-  "BuiltAt": "2026-12-24T00:27:34.559285400+00:00",
+  "BuiltAt": "2026-12-24T16:42:29.392778300+00:00",
   "Currencies": [
     "Moedas (💰): pedestais → Cofre, tralhas, eventos, peixes",
     "Diamantes (💎): pedestais (gastando os diamantes de cada brainrot exposto), eventos, missões, conquistas",
     "Estilhaços e chaves da Masmorra, fragmentos de mapa da Mina, troféus do PvP"
   ],
   "Everything": "https://mmds1.github.io/brainrot-simulator/game/everything.md",
-  "GameVersion": "43119b7 2026-12-23",
+  "GameVersion": "40fed24 2026-12-24",
   "HowToRead": [
     "1. Leia o 'fluxo' primeiro: visão geral e onde cada sistema entra.",
     "2. Cada tópico tem um guia (.md) com o texto + as notas detalhadas do sistema, e os JSON com os números atuais.",
@@ -31,7 +31,7 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/SettingsConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/fluxo.md",
-      "GuideKB": 67,
+      "GuideKB": 68,
       "Id": "fluxo",
       "Notes": [
         "Telas do jogo",
@@ -52,7 +52,7 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/BattleTagConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/brainrots.md",
-      "GuideKB": 56,
+      "GuideKB": 58,
       "Id": "brainrots",
       "Notes": [
         "Talentos e stats",
@@ -96,7 +96,7 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/RebirthConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/terreno.md",
-      "GuideKB": 75,
+      "GuideKB": 76,
       "Id": "terreno",
       "Notes": [
         "Cofre e vitrine",
@@ -116,7 +116,7 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/ArtifactConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/combate.md",
-      "GuideKB": 50,
+      "GuideKB": 51,
       "Id": "combate",
       "Notes": [
         "Buffs e debuffs",
@@ -175,7 +175,7 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/PinataBestConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/eventos.md",
-      "GuideKB": 150,
+      "GuideKB": 151,
       "Id": "eventos",
       "Notes": [
         "Eventos e prêmios",
@@ -249,7 +249,7 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/PatchNotesConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/metas.md",
-      "GuideKB": 33,
+      "GuideKB": 34,
       "Id": "metas",
       "Notes": [
         "Tutorial",

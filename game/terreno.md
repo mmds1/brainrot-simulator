@@ -183,6 +183,8 @@ Do lado direito da mochila, em TODAS as abas (e na janela de Artefatos), dá par
 - O nível 1 fica salvo no mapa, nos 80 lugares (pedido do usuário: aparecer no Studio sem Play): `lune run tools/plots/new_pedestals`. Os níveis 2 a 7 trocam no Play.
 - Ligado em 23/12/2026 (falta o teste do usuário no Play). Se faltar algum id ou `Texture` em `PedestalConfig.Meshes`, o jogo volta sozinho para os tapetes empilhados. Modelos: Modelos do Blockbench.
 
+- **Texto em cima do brainrot exposto** (23/12/2026, pedido do usuário): dobro do tamanho (10 x 6,2 studs, `NAMEPLATE_*` no `ShowcaseService`) e sempre acima do topo de verdade do modelo (`topOf`), com folga de 1,2 stud + 6% da altura. O selo (estrela e mutação) continua no pixel de todo ícone do mundo.
+
 ### Academia
 
 Criada em 07/11/2026, a pedido do usuário, com os modelos dele do Blockbench (esteira, saco de pancada e colchonete de academia). Começou só com a esteira e virou a academia no mesmo dia.
@@ -371,6 +373,7 @@ Criada em 05/11/2026 e **refeita em 06/11/2026**, os dois a pedido do usuário.
 - Infinita: embaixo só o número do nível (sem "3/10"). Balão: nível, quanto já comprou de base, o próximo nível e o preço.
 - Código: nó com `Upgrade = "Vault"` e `Ranks = {}` no `SkillConfig`; o nível continua em `data.Upgrades.Vault` e a compra é o remote `BuyUpgrade` (agora de qualquer lugar, sem precisar estar no terreno). O `SkillTreeController` trata esses nós à parte (`upgradeOf`, `costOf`).
 - No menu do Cofre (Cofre e vitrine) o botão "Melhorar" ficou sem preço e só abre as Skills nessa skill (`SkillTreeController:Focus("VaultBase")`).
+- 24/12/2026 (pedido do usuário): a moeda dentro da roda (skills e centro) é a sem borda (atributo `MoneyLoose` no texto, lido pelo `Client/UI/InlineMoney`). Nas abas e nos preços continua com borda.
 
 ### Depósito
 

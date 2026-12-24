@@ -65,6 +65,9 @@
     ],
     "Morangofanto2": [
       "Chestplate"
+    ],
+    "Morbura": [
+      "Crystal"
     ]
   },
   "PerfumeChance": {
@@ -215,7 +218,9 @@
       "Torch": 2
     },
     "Morbura": {
-      "Judgment": 3
+      "Boots": 5,
+      "GoldenApple": 4,
+      "Judgment": 10
     },
     "OrangutiniAnanassini": {
       "Cactus": 3

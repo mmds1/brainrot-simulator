@@ -190,12 +190,12 @@ Stats de todos os brainrots (13/11/2026; Odin Lendário em 14/11/2026, stats × 
 | Brainrot | Vida mín | Vida máx | Ataque mín | Ataque máx | Velocidade mín | Velocidade máx |
 |---|---:|---:|---:|---:|---:|---:|
 | Tung Tung Tung Sahur | 2.200 | 35.112 | 280 | 4.469 | 150 | 2.394 |
-| Morbura | 2.200 | 35.112 | 224 | 3.575 | 188 | 3.000 |
+| Morbura | 2.000 | 31.920 | 200 | 3.192 | 190 | 3.032 |
 | Brr Brr Patapim | 2.840 | 45.326 | 160 | 2.554 | 120 | 1.915 |
 | Morangofanto | 3.390 | 54.104 | 160 | 2.554 | 100 | 1.596 |
-| Tralalero Tralala | 1.750 | 27.930 | 210 | 3.352 | 210 | 3.352 |
+| Tralalero Tralala | 1.750 | 27.930 | 190 | 3.032 | 210 | 3.352 |
 | Bombardiro Crocodilo | 1.600 | 25.536 | 185 | 2.953 | 170 | 2.713 |
-| Cappuccino Assassino | 1200 | 19.152 | 380 | 6.065 | 160 | 2.554 |
+| Cappuccino Assassino | 1.400 | 22.344 | 300 | 4.788 | 160 | 2.554 |
 
 - 20/11/2026 (pedido do usuário): Tung 2.200 de Vida e 280 de Ataque (era 2.100/250); a última das 3 pancadas 3.5x sem estrelas (era 3x; 8.75x com 3★).
 
@@ -361,6 +361,7 @@ Ovo na cabeça (12/11/2026, pedido do usuário): o MESMO tamanho do ovo no chão
 - `MutationConfig.Look`: peça de cada cubo em Metal dourado com reflexo, textura tingida de amarelo e 50% transparente nos cubos sólidos (o metal aparece através). Cubos recortados com espessura (peça invisível, `Solid = false`, mais de 0,1 stud: bochechas do Tung) também viram metal; antes ficavam só com a textura tingida e saíam avermelhados. Planos finos continuam só textura.
 - Modelo sempre por `BrainrotModel.forBrainrot(brainrot)`; a mutação viaja junto do `Stars` em toda entrada (Team JSON do `TeamService`, `UnitSpec` das lutas, roster da Arena/PvP/Torre).
 - `Client/Controllers/MutationFxController` (etiqueta `Mutated`, só no Workspace e até 160 studs da câmera): passada de brilho na diagonal a cada `Fx.ShineEvery` (2 s desde 19/11/2026; também nos modelos de tela, ViewportFrame à vista: mochila, detalhe) e rajadas de brilhinhos dourados/brancos (sem brilhinhos no gráfico Baixo). O lugar de cada cubo na diagonal é medido uma vez, parado (`alongOf`, 21/11/2026): medido a cada quadro, a animação de correr tirava e punha os cubos na faixa e o Frigo Dourado do evento piscava branco. Tamanho do brilhinho = altura do modelo × `SparkleSize` (0,6 a 3,5 studs); o molde é refeito quando a escala do modelo muda (`emitterScale`, 24/11/2026: o time encolhe no terreno/centro/píer e o molde guardado do tamanho pequeno deixava os brilhinhos minúsculos no brainrot grande).
+- Brainrot invisível na sua tela (casinha do olho, opacidade 0 das Configurações, longe demais) não brilha: sem brilhinhos nem passada (`BrainrotOpacity.baseFor` ≥ 1; 24/12/2026, pedido do usuário).
 - Ícone (desenho do usuário, 16x16, em `Client/UI/PixelIcon` "Golden", sem upload; `PixelIcon.snapped` = cada pixel da arte em pixels INTEIROS da tela, senão saía torto) AO LADO da estrela, na altura do meio dela: à esquerda quando o selo está à direita (cartões da mochila), à direita quando está à esquerda (`StarBadge.apply(..., mutação)`); em cima da cabeça ao lado da estrela (`HeadStar.set(..., mutação)`). Original e versão 16x em `assets/ui/mutations/` (subir como imagem foi bloqueado pela permissão em 19/11/2026).
 
 - "Tung Dourado (na frente)" — modelo só no seu cliente (`Client/UI/BrainrotPreview`).
@@ -414,8 +415,10 @@ Ovo na cabeça (12/11/2026, pedido do usuário): o MESMO tamanho do ovo no chão
 - 22/11/2026 (pedido do usuário): parte vazada/transparente continua com a mesma transparência na mutação (antes o `applyMutation` enchia todo cubo recortado grosso, e o capacete da Giraffa Celeste virava um cubo de ouro). Cubo com menos de 80% das faces desenhado (ou vidro) leva `Glass = true` no `Config/BlockModels/<Id>` (`tools/bbmodel_to_luau.py` `HOLLOW_COVERAGE`; `glass=True` do modelgen também), vira o atributo `Glass` na peça e a mutação só tinge. Marcados: capacete da Giraffa, 4 cubos do Bombardiro, 1 do Patapim, 2 do Glorbo. Bochechas do Tung (90%) continuam metal.
 - 25/11/2026 (bug do usuário: bloco rosa no Bombardiro Arco-íris): cubo recortado grosso só vira metal/opaco se tiver textura nas 6 faces (`closedBox` no `BrainrotModel.applyMutation`). Caixa aberta (cubos 17 e 29 do Bombardiro, 25 e 36 do Lirilì, só 3 faces) fica só tingida; antes as faces sem textura apareciam na cor da peça.
 - **Folhas 2D com o efeito inteiro: plaquinhas** (23/12/2026, pedido do usuário: folhas da Morbura e boca do Bombardiro; vale por cima das linhas de máscara e de "só a tinta" acima): imagem por cima de imagem nunca respeita os buracos do desenho. Agora, só no brainrot com mutação, cada peça recortada vira peças finas no formato exato dos pixels (`BlockModel.solidify`, `Config/CutoutPlates` gerado por `python -I tools/cut_plates.py`), que recebem o mesmo metal, degradê e brilho do corpo. 27 espécies.
-  - Rosto (olhos, sobrancelhas) fica como imagem: `KEEP_BONES`/`KEEP_CUBES`. Fundo escuro da boca do Bombardiro continua escuro: `DARK_CUBES` (atributo `PlateDark`); dourado, ele virava um remendo no formato da folha.
+  - Rosto (olhos, sobrancelhas) fica como imagem: `KEEP_BONES`/`KEEP_CUBES`. Fundo da boca do Bombardiro leva a mutação como o resto (24/12/2026, pedido do usuário; era escuro). Nas laterais da boca o pedaço quase preto da folha virou buraco (`MOUTH_CUBES`): pintado ou escuro, parecia uma placa solta no canto; agora se vê o lado de dentro da boca.
+  - **Sem espessura à vista** (24/12/2026, pedido do usuário: "volte a ser 2D"): as plaquinhas têm 0,002 stud (`PLATE_STUDS` no `BlockModel`; eram 0,02, e nos brainrots grandes dentes, pelos e folhas pareciam blocos). Nunca engrossar de novo.
   - Folha encostada no corpo acende na passada de brilho junto com o cubo de trás (atributo `PlateHost`), senão a silhueta dela aparecia.
+  - **Faces quase coladas** (24/12/2026, pedido do usuário: boca do Bombardiro e do Tralalero, retalhos em volta do olho): o Roblox desenha a imagem de uma face um pouco à frente dela, então a face escondida a menos de uns 0,02 stud atrás de outra aparecia por cima, pintada duas vezes. `python -I tools/cube_insets.py` (rodar DEPOIS do `cut_plates.py` quando um modelo mudar; `--report` lista) gera `Config/CubeInsets`: a face de trás anda para dentro até sobrar 0,022 stud. Vale só no modelo com mutação (`BlockModel.build(id, true)`, atributo `SolidRig`, que o `BlockAnimController` lê). **Nariz do Glorbo** (24/12/2026, bug do usuário): o recuo abria uma fresta embaixo da peça apoiada na face; agora a de trás só recua até onde não abre fresta e a da frente cresce no resto. E a imagem da face coberta vazava na emenda como um pontilhado: ela sai de onde outra peça cobre (`Config/CoveredFaces`, gerado pelo mesmo script), e o pedaço à vista fica numa plaquinha.
   - O modelo pintado fica guardado por espécie + mutação (`BrainrotModel.build`). Quem anda com as plaquinhas é o `BlockAnimController`.
   - **Modelo ou atlas mudou = rodar o `cut_plates.py` de novo.** E refazer as fotos (Fotos dos brainrots).
 

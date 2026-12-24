@@ -173,6 +173,11 @@ Clicar no cartão do ovo na mochila (desde o mesmo dia; antes era um botão "Equ
 - 21/11/2026 (pedido do usuário, bronca): chamas de peças do Ovo de Fogo nas telas (`fireTongues`, CornerWedges + brasas) APAGADAS do código; depois corrigido: Trovão só perdeu os raios 2D em flipbook (`Bolts` do `lightningEffect`) em todo lugar; os raios de peças ficam. 24/11/2026: os `Bolts` VOLTARAM (o usuário só queria sem eles na tela de abrir ovo, que já não mostra os enfeites do Trovão por `HatchNoFx`).
 - Time que segue no chão (28/11/2026, pedido do usuário): `FollowController` `groundAt` procura o chão até `AIR_FOLLOW_HEIGHT` (50) studs abaixo dos pés do dono; sem chão nessa distância, vai na altura do dono.
 
+#### Tralalero e Cappuccino (24/12/2026, pedido do usuário)
+- Tralalero: Ataque 210 >> 190. Poder 8.785 >> 8.356.
+- Cappuccino: Ataque 380 >> 300, Vida 1.200 >> 1.400, revide 0,3x >> 0,5x do Ataque (1★ 0,75x, 2★ 1x, 3★ 1,25x). Poder 8.542 >> 8.198.
+- Medido 1 contra 1 (nível 100, 200 lutas, sem artefatos): o Tralalero perde mais em quase tudo até 2★ (contra a Morbura 2★, 72% >> 50%) e quase não muda com 3★. O Cappuccino cai no 0★ (contra a Morbura 60% >> 41%) e com 2★ e 3★ fica quase igual. Falta medir em times de 3.
+
 ### Campo de ovos
 
 Ovos em Brainrots e ovos, tacos em [Evento do Bombardiro](eventos.md), rodadas em [Máquina de Vendas](lojas.md).

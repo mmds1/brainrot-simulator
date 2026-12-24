@@ -1,22 +1,123 @@
 {
   "List": [
     {
+      "Date": "24/12/2026",
+      "Sections": [
+        {
+          "Lines": [
+            "Clicar num buff com tempo pergunta se você quer remover ele",
+            "Olho no alto da tela: botão novo que esconde a sua aura para todos"
+          ],
+          "Title": "Novidades"
+        },
+        {
+          "Lines": [
+            "Cappuccino Assassino: revide 0,3x >> 0,5x do Ataque (BUFF)",
+            "  1★ 0,45x >> 0,75x, 2★ 0,6x >> 1x, 3★ 0,75x >> 1,25x",
+            "Cappuccino Assassino: Vida 1.200 >> 1.400 (BUFF)",
+            "Morbura: Velocidade 188 >> 190 (BUFF)",
+            "Cappuccino Assassino: Ataque 380 >> 300 (NERF)",
+            "Tralalero Tralala: Ataque 210 >> 190 (NERF)",
+            "Morbura: cada golpe causa 50% >> 40% do Ataque (NERF)",
+            "  1★ 75% >> 60%, 2★ 100% >> 80%, 3★ 125% >> 100%",
+            "Morbura: Vida 2.200 >> 2.000 (NERF)",
+            "Morbura: Ataque 224 >> 200 (NERF)",
+            "Morbura inimiga sempre usa a Jakalopita",
+            "Visual e animações novos",
+            "  Bombombini Gusini",
+            "  Indo Ali",
+            "  Giraffa Celeste",
+            "  La Vaca Saturno Saturnita",
+            "  Bobrito Bandito",
+            "  Trippi Troppi",
+            "Trulimero Trulichina de rosto novo"
+          ],
+          "Title": "Mudanças em brainrots"
+        },
+        {
+          "Lines": [
+            "Caça aos Ovos: 40 >> 60 lugares onde os ovos aparecem",
+            "Avisos do canto de baixo ficam o dobro do tempo na tela",
+            "Casinha do olho: esconde os brainrots do seu terreno >> de todos os terrenos",
+            "  Só na sua tela, e os textos dos pedestais continuam"
+          ],
+          "Title": "Mudanças gerais"
+        },
+        {
+          "Lines": [
+            "Ícone novo do Inventário: uma mochila",
+            "Textos dos pedestais com o dobro do tamanho",
+            "Janelas voltaram a ser roxas"
+          ],
+          "Title": "Visuais"
+        },
+        {
+          "Lines": [
+            "Jogo abria sem dinheiro, sem ícones e sem som",
+            "Números e ícones do alto espalhados pela tela",
+            "Placas com uma cópia preta gigante atrás das letras",
+            "Emoji aparecia dobrado em alguns textos",
+            "Boca, dentes e olhos com falhas nos brainrots Dourados e Arco-íris",
+            "Brilhinhos continuavam aparecendo em brainrot escondido",
+            "Inimigos derrotados demoravam para cair no Auto",
+            "Brainrot clicado no Inventário às vezes não girava"
+          ],
+          "Title": "Correções"
+        }
+      ],
+      "Time": "13:41",
+      "Title": "Seis brainrots de visual novo e ajustes",
+      "Version": 31
+    },
+    {
       "Date": "23/12/2026",
       "Sections": [
         {
           "Lines": [
-            "Habilidades de animação longa (onda, bombas, Esmagão, pneu...) ficaram mais rápidas na Arena e na Piñata",
-            "  O brainrot só bate de novo quando a animação dela acaba",
-            "Brr Brr Patapim: redução de dano 10% >> 12% (BUFF)",
-            "  1★ 15% >> 18%, 2★ 20% >> 24%, 3★ 25% >> 30%",
-            "Morangofanto: Vida 3.540 >> 3.390 (NERF)",
-            "Morangofanto: Esmagão a cada 2 >> 3 cargas (NERF)",
-            "Tralalero Tralala: a onda perde força a cada inimigo que acerta, 40% >> 50% (NERF)",
             "Brainrot novo Morbura (Prismático)",
             "  Habilidade Garras de Rainha: todo ataque são 2 golpes no mesmo alvo, cada um com 50% do Ataque",
             "  Os dois golpes envenenam",
             "  Sai em todo ovo que tem Prismático, menos no Ovo da Natureza",
             "  A chance de Prismático dos ovos continua a mesma",
+            "Dia e noite: escurece antes de cada troca dos ovos do centro",
+            "  Tardinha faltando 1 min 30 s, noite faltando 1 min",
+            "  Amanhece quando os ovos trocam",
+            "Placa com likes em cada terreno: aperte E para apreciar o dos outros",
+            "6 auras novas, em diamantes",
+            "  Sakura: 60K",
+            "  Aura de Fogo: 250K",
+            "  Nevasca: 750K",
+            "  Guerreiro Lendário: 2M",
+            "  Tempestade: 3M",
+            "  Constelação: 9M",
+            "5 trilhas novas, em diamantes",
+            "  Rastro do Amor: 15K",
+            "  Rastro de Sakura: 60K",
+            "  Rastro Sombrio: 250K",
+            "  Rastro de Gelo: 750K",
+            "  Quebra Temporal: 12M",
+            "Opções novas nas Configurações",
+            "  Modo cinetose, para quem fica tonto",
+            "  Vinheta (bordas pretas na tela)",
+            "  Mexer a câmera ao pular",
+            "  Saturação das cores",
+            "Prismático ou Arco-íris saído de ovo aparece para todo mundo, no canto de baixo",
+            "O 2x das lutas fica salvo em cada modo",
+            "Continuar a masmorra salva leva você até o portal",
+            "Hexágono: quem assiste pode girar a câmera",
+            "Conquista Olho do furacão: vença o Caos (500 diamantes)"
+          ],
+          "Title": "Novidades"
+        },
+        {
+          "Lines": [
+            "Brr Brr Patapim: redução de dano 10% >> 12% (BUFF)",
+            "  1★ 15% >> 18%, 2★ 20% >> 24%, 3★ 25% >> 30%",
+            "Morangofanto: Vida 3.540 >> 3.390 (NERF)",
+            "Morangofanto: Esmagão a cada 2 >> 3 cargas (NERF)",
+            "Tralalero Tralala: a onda perde força a cada inimigo que acerta, 40% >> 50% (NERF)",
+            "Habilidades de animação longa (onda, bombas, Esmagão, pneu...) ficaram mais rápidas na Arena e na Piñata",
+            "  O brainrot só bate de novo quando a animação dela acaba",
             "Odin Din Din Dun de visual novo",
             "Trulimero Trulichina de visual e animações novos",
             "Brainrot Dourado: brilho dourado andando pelo corpo",
@@ -48,38 +149,6 @@
             "Ícone Ovos saiu da tela: os ovos ficam no Inventário"
           ],
           "Title": "Mudanças gerais"
-        },
-        {
-          "Lines": [
-            "Dia e noite: escurece antes de cada troca dos ovos do centro",
-            "  Tardinha faltando 1 min 30 s, noite faltando 1 min",
-            "  Amanhece quando os ovos trocam",
-            "Placa com likes em cada terreno: aperte E para apreciar o dos outros",
-            "6 auras novas, em diamantes",
-            "  Sakura: 60K",
-            "  Aura de Fogo: 250K",
-            "  Nevasca: 750K",
-            "  Guerreiro Lendário: 2M",
-            "  Tempestade: 3M",
-            "  Constelação: 9M",
-            "5 trilhas novas, em diamantes",
-            "  Rastro do Amor: 15K",
-            "  Rastro de Sakura: 60K",
-            "  Rastro Sombrio: 250K",
-            "  Rastro de Gelo: 750K",
-            "  Quebra Temporal: 12M",
-            "Opções novas nas Configurações",
-            "  Modo cinetose, para quem fica tonto",
-            "  Vinheta (bordas pretas na tela)",
-            "  Mexer a câmera ao pular",
-            "  Saturação das cores",
-            "Prismático ou Arco-íris saído de ovo aparece para todo mundo, no canto de baixo",
-            "O 2x das lutas fica salvo em cada modo",
-            "Continuar a masmorra salva leva você até o portal",
-            "Hexágono: quem assiste pode girar a câmera",
-            "Conquista Olho do furacão: vença o Caos (500 diamantes)"
-          ],
-          "Title": "Novidades"
         },
         {
           "Lines": [

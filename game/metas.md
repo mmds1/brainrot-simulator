@@ -7,7 +7,7 @@
 - [MissionConfig](data/MissionConfig.json) (5 KB)
 - [AchievementConfig](data/AchievementConfig.json) (7 KB)
 - [IndexConfig](data/IndexConfig.json) (1 KB)
-- [PatchNotesConfig](data/PatchNotesConfig.json) (94 KB)
+- [PatchNotesConfig](data/PatchNotesConfig.json) (96 KB)
 
 ## Resumo
 
@@ -220,13 +220,16 @@ Pedido do usuário em 24/11/2026. Ligada a Brainrot Fighter, [Telas do jogo](flu
 #### Como escrever uma nota
 - A cada commit que o usuário pedir: entrada nova em `Shared/Config/PatchNotesConfig.List`, Version = a última + 1 (começa no 1).
 - Date/Time = hora do commit (Brasília). Title opcional.
-- Seções, nesta ordem (16/12/2026, pedido do usuário; da versão 30 em diante): Mudanças em brainrots (buffs, nerfs, reworks, alterações, brainrot novo e visual dele; menos correção), Mudanças gerais, Novidades, Visuais, Correções. Dentro das duas seções de mudanças: primeiro todos os (REWORK), depois os (BUFF), depois os (NERF), depois o resto (sem etiqueta); sub-tópico fica com a linha dele. Também existe O que aconteceu (essas ganham cor; outras ficam douradas).
+- Seções, nesta ordem (24/12/2026, pedido do usuário; da versão 30 em diante): Novidades (sempre a primeira; as de brainrot no topo dela, brainrot novo é novidade), Mudanças em brainrots (só os que já existiam: buffs, nerfs, reworks, alterações e visual; menos correção), Mudanças gerais, Visuais, Correções. Dentro das duas seções de mudanças: primeiro todos os (REWORK), depois os (BUFF), depois os (NERF), depois o resto (sem etiqueta); sub-tópico fica com a linha dele. Também existe O que aconteceu (essas ganham cor; outras ficam douradas).
 - Linhas no formato do usuário: "coisa: antes >> depois (NERF)" ou "(BUFF)"; NERF fica vermelho, BUFF verde. Só o que o jogador sente, sem nome de código. "(REWORK)" (roxo, 28/11/2026) = a coisa mudou de jeito (raridade, efeito), com sub-tópicos do que mudou.
 - Só o que o jogador já alcança (24/11/2026); cada linha se entende sozinha, com o nome inteiro da coisa; valor por raridade = sub-tópico por raridade (linha com dois espaços na frente, mostrada com "-" recuado).
+- Título de seção sempre com borda preta, em qualquer cor (23/12/2026, pedido do usuário; antes só o de Correções tinha).
 
 #### Patches
 - Patch 1 (24/11/2026): "Inferno, Hexágono e Pesca", tudo desde o commit de 21/11/2026.
 - Patch 2 (24/11/2026): "Titãs, Index e Blitz", tudo desde o Patch 1.
+
+- Patch 31 (24/12/2026): visuais novos de seis brainrots, Cappuccino, Tralalero e Morbura, tudo desde a versão 30.
 
 #### Código
 - `Client/Controllers/PatchNotesController` (folha + janela), `Shared/Config/PatchNotesConfig` (lista), `Theme.HudIcons.PatchNotes` (imagem `assets/ui/hud/PatchNotes.png`; vazio = 📄), `DevToggle.PatchSize`.
