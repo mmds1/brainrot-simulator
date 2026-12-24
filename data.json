@@ -681,7 +681,7 @@
         "Id": "Hard",
         "Index": 3,
         "Name": "Difícil",
-        "Recommended": 683631
+        "Recommended": 701310
       }
     ],
     "Fights": 5000,
@@ -877,6 +877,34 @@
       "Role": "Tank",
       "Tags": [
         "Tank"
+      ]
+    },
+    {
+      "Base": {
+        "Atk": 224,
+        "Hp": 2200,
+        "Spd": 188
+      },
+      "BrawlPassiveByStars": [
+        "Todos os seus ataques são duplos: dois golpes no mesmo alvo, cada um com 50% do seu ataque.\n\nOs dois golpes envenenam.\n\nEm Super chefes, o veneno causa metade do dano.\n\nVeneno: o alvo sofre 1.5% da Vida máxima dele a cada turno global em dano verdadeiro até o fim da luta. Acumula até 5 vezes.",
+        "Todos os seus ataques são duplos: dois golpes no mesmo alvo, cada um com 75% do seu ataque.\n\nOs dois golpes envenenam.\n\nEm Super chefes, o veneno causa metade do dano.\n\nVeneno: o alvo sofre 1.5% da Vida máxima dele a cada turno global em dano verdadeiro até o fim da luta. Acumula até 5 vezes.",
+        "Todos os seus ataques são duplos: dois golpes no mesmo alvo, cada um com 100% do seu ataque.\n\nOs dois golpes envenenam.\n\nEm Super chefes, o veneno causa metade do dano.\n\nVeneno: o alvo sofre 1.5% da Vida máxima dele a cada turno global em dano verdadeiro até o fim da luta. Acumula até 5 vezes.",
+        "Todos os seus ataques são duplos: dois golpes no mesmo alvo, cada um com 125% do seu ataque.\n\nOs dois golpes envenenam.\n\nEm Super chefes, o veneno causa metade do dano.\n\nVeneno: o alvo sofre 1.5% da Vida máxima dele a cada turno global em dano verdadeiro até o fim da luta. Acumula até 5 vezes."
+      ],
+      "Id": "Morbura",
+      "Name": "Morbura",
+      "Passive": "Todos os seus ataques são duplos: dois golpes no mesmo alvo, cada um com 50% do seu ataque.\n\nOs dois golpes envenenam.\n\nVeneno: o alvo sofre 1.5% da Vida máxima dele a cada 2.5 s em dano verdadeiro até o fim da luta. Acumula até 5 vezes.",
+      "PassiveByStars": [
+        "Todos os seus ataques são duplos: dois golpes no mesmo alvo, cada um com 50% do seu ataque.\n\nOs dois golpes envenenam.\n\nVeneno: o alvo sofre 1.5% da Vida máxima dele a cada 2.5 s em dano verdadeiro até o fim da luta. Acumula até 5 vezes.",
+        "Todos os seus ataques são duplos: dois golpes no mesmo alvo, cada um com 75% do seu ataque.\n\nOs dois golpes envenenam.\n\nVeneno: o alvo sofre 1.5% da Vida máxima dele a cada 2.5 s em dano verdadeiro até o fim da luta. Acumula até 5 vezes.",
+        "Todos os seus ataques são duplos: dois golpes no mesmo alvo, cada um com 100% do seu ataque.\n\nOs dois golpes envenenam.\n\nVeneno: o alvo sofre 1.5% da Vida máxima dele a cada 2.5 s em dano verdadeiro até o fim da luta. Acumula até 5 vezes.",
+        "Todos os seus ataques são duplos: dois golpes no mesmo alvo, cada um com 125% do seu ataque.\n\nOs dois golpes envenenam.\n\nVeneno: o alvo sofre 1.5% da Vida máxima dele a cada 2.5 s em dano verdadeiro até o fim da luta. Acumula até 5 vezes."
+      ],
+      "Rarity": "Secret",
+      "Role": "Attacker",
+      "Tags": [
+        "SingleTarget",
+        "MultiHit"
       ]
     },
     {
@@ -1487,6 +1515,12 @@
         3680842,
         6221063
       ],
+      "Morbura": [
+        796121,
+        2172874,
+        4808862,
+        8128600
+      ],
       "PaPaPimPaPaPum": [
         570031,
         1555808,
@@ -1554,6 +1588,10 @@
       {
         "Id": "Morangofanto",
         "Name": "Morangofanto"
+      },
+      {
+        "Id": "Morbura",
+        "Name": "Morbura"
       },
       {
         "Id": "PaPaPimPaPaPum",

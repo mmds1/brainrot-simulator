@@ -308,7 +308,11 @@ function ArenaEngine.run(teams: { TeamInput }, options: { Seed: number? }): { [s
 			if not skillPace then
 				turnRate = math.max(turnRate, tonumber(event.Rate) or 1)
 			end
-			if kind == "Blow" then
+			if kind == "Blow" and event.Twin then
+				-- Ataque duplo (Morbura, 23/12/2026): sempre Gap s depois do 1º, em qualquer velocidade de ataque
+				cursor = math.max(cursor, comboBase + CombatConfig.TwinStrike.Gap)
+				comboWait = 0
+			elseif kind == "Blow" then
 				-- Pancadas seguidas do padrão (Tung): no ritmo das animações de golpe do modelo
 				local unit = byKey[event.U]
 				local offset = ComboTiming.offset(unit and unit.Species or "", event.Hit or 2)
@@ -2024,6 +2028,7 @@ type StrikeOptions = {
 	Bury: boolean?, -- o atordoamento deste golpe enterra o alvo (só o visual: Buried no evento Status)
 	-- Quebra o escudo INTEIRO antes do dano, que vai todo na Vida (esmagão do Morangofanto, 16/12/2026, pedido do usuário)
 	BreakShield: boolean?,
+	Twin: boolean?, -- golpe do ataque duplo (TwinStrike, Morbura): o 2º ("Blow") vale como ataque básico inteiro
 }
 
 local riposte: (State, Unit, Unit, StrikeOptions) -> ()
@@ -2506,7 +2511,7 @@ local function strike(
 	-- 2. Dano (rollDamage: toda habilidade passa pela conta normal, 17/11/2026). Dano verdadeiro (options.True, revide
 	-- do Cappuccino): atravessa 100% da redução de dano e do escudo
 	local damage, crit, critByPassive, executed, shownReduction, hunterName, shatter, pierced, unreduced, heavy =
-		rollDamage(state, attacker, target, options, nil, heavyHands(attacker, kind))
+		rollDamage(state, attacker, target, options, nil, heavyHands(attacker, if options.Twin then "Attack" else kind))
 	-- Pele de metal: corta o dano final e os extras do golpe. Os espinhos continuam pelo golpe cheio (unreduced)
 	local metal, metalBreak = BattleEngine.metalHit(attacker, target)
 	if metal < 1 then
@@ -2562,7 +2567,7 @@ local function strike(
 			share += effect.Percent or 0
 		end
 		if share > 0 then
-			local full = kind == "Attack" and options.Basic == true and options.Wave == nil
+			local full = (kind == "Attack" or options.Twin == true) and options.Basic == true and options.Wave == nil
 			local efficacy = if full then 1 else ArtifactConfig.FirstStrikeAreaShare
 			firstStrike = math.max(1, round(share * efficacy * attackOf(attacker) * metal))
 			_, firstOver = pierceHurt(firstStrike)
@@ -2591,6 +2596,7 @@ local function strike(
 		Heavy = if heavy >= 1 then round(heavy) else nil, -- parte do Dmg que veio de Mãos pesadas (tabela de dano)
 		Crit = crit > 1,
 		Basic = options.Basic or nil, -- ataque básico (a tela põe o número dele acima dos de habilidade/item; 12/12/2026)
+		Twin = options.Twin or nil, -- ataque duplo: a tela solta o 2º golpe CombatConfig.TwinStrike.Gap s depois do 1º
 		True = options.True or nil, -- dano verdadeiro: número rosa choque na tela
 		-- Arena (17/11/2026, pedido do usuário): ataques por segundo agora; acima de 1 a animação do básico acelera junto
 		-- (habilidades e revide também, 17/11/2026)
@@ -2744,7 +2750,8 @@ local function strike(
 		end
 		-- Quem bate nele com ataque básico leva o enfraquecimento (RetaliateDebuff; Raízes Fundas do Patapim,
 		-- 14/11/2026: 25% mais lento). Golpe de habilidade não conta
-		if options.Basic and attacker.Alive and attacker.Hp > 0 then
+		-- (ataque duplo = UM ataque: responde só ao 1º golpe)
+		if options.Basic and not (options.Twin and hit > 1) and attacker.Alive and attacker.Hp > 0 then
 			for _, effect in effects(target, "RetaliateDebuff") do
 				if roll(state, effect.Chance or 1) and applyDebuff(state, target, attacker, effect) then
 					emit(state, {
@@ -2797,7 +2804,7 @@ local function strike(
 			addPoison(state, attacker, target, effect)
 		end
 	end
-	if options.Basic and attacker.Alive and attacker.Hp > 0 then
+	if options.Basic and not (options.Twin and hit > 1) and attacker.Alive and attacker.Hp > 0 then
 		for _, effect in effects(target, "Poison") do
 			if (effect :: any).OnHurt then
 				addPoison(state, target, attacker, effect)
@@ -3114,11 +3121,19 @@ local function basicAttack(state: State, unit: Unit)
 	end
 	local bonus = unit.PendingBonus
 	unit.PendingBonus = 0
-	strike(state, unit, target, "Attack", 1, {
-		Multiplier = 1 + bonus,
-		Passive = if bonus > 0 then unit.PassiveName else nil,
-		Basic = true,
-	})
+	-- Ataque duplo (Morbura): o ataque básico dela já é os dois golpes
+	local twin = effects(unit, "TwinStrike")[1] :: any
+	for hit = 1, if twin then 2 else 1 do
+		if not target.Alive or not unit.Alive then
+			break
+		end
+		strike(state, unit, target, if hit == 1 then "Attack" else "Blow", hit, {
+			Multiplier = (1 + bonus) * (if twin then twin.HitShare or 1 else 1),
+			Passive = if bonus > 0 then unit.PassiveName else nil,
+			Basic = true,
+			Twin = twin ~= nil or nil,
+		})
+	end
 end
 
 local function actInner(state: State, unit: Unit)
@@ -3210,7 +3225,13 @@ local function actInner(state: State, unit: Unit)
 		emit(state, { T = "Discharge", U = unit.Key })
 	end
 	local hits = if step and step.Hits then step.Hits else 1
-	local locked = if step and step.SameTarget then targetOf(state, unit) else nil
+	-- Ataque duplo (TwinStrike, Morbura; 23/12/2026, pedido do usuário): o ataque básico vira 2 golpes no mesmo alvo, cada
+	-- um com HitShare × o Ataque e tudo o que um ataque básico tem
+	local twin = if special then nil else effects(unit, "TwinStrike")[1] :: any
+	if twin then
+		hits = 2
+	end
+	local locked = if twin or (step and step.SameTarget) then targetOf(state, unit) else nil
 	-- Passo em área: um golpe em cada inimigo vivo
 	if step and step.AllTargets then
 		hits = 0
@@ -3272,7 +3293,7 @@ local function actInner(state: State, unit: Unit)
 		if bonus > 0 then
 			multiplier *= 1 + bonus
 		end
-		multiplier *= charge
+		multiplier *= charge * (if twin then twin.HitShare or 1 else 1)
 		local landed = strike(state, unit, target, if hit == 1 then "Attack" else "Blow", hit, {
 			Multiplier = multiplier,
 			ForcedCrit = forcedCrit,
@@ -3283,6 +3304,7 @@ local function actInner(state: State, unit: Unit)
 			Passive = if special or bonus > 0 or charge > 1 then unit.PassiveName else nil,
 			Fx = if step then step.Fx else nil,
 			Basic = not special,
+			Twin = twin ~= nil or nil,
 		})
 		if landed and hit == 1 then
 			bitten = target
@@ -4598,7 +4620,11 @@ local function duration(events: { { [string]: any } }): number
 	for index, event in events do
 		-- Veneno e fogo seguidos saem juntos na tela (DotBatch): a conta faz igual
 		local dotWait = DotBatch.wait(events, index)
-		total += if dotWait then dotWait else (CombatConfig.EventTime :: any)[event.T] or 0
+		-- (2º golpe do ataque duplo: cabe no tempo do 1º)
+		total += if dotWait
+			then dotWait
+			elseif event.Twin and event.T == "Blow" then 0
+			else (CombatConfig.EventTime :: any)[event.T] or 0
 	end
 	return total
 end
@@ -6408,7 +6434,12 @@ local function attackTurn(ctx: any, unit: any, target: any, now: number)
 		emit(ctx, unit, unit.PassiveName)
 	end
 	local hits = if step and step.Hits then step.Hits else 1
+	-- Ataque duplo (TwinStrike, Morbura; 23/12/2026, igual ao motor): 2 golpes básicos, Gap s entre eles
+	local twin = if special then nil else effects(unit, "TwinStrike")[1]
 	local baseMultiplier = (1 + bonus) * charge * ownHpMultiplier(unit, step)
+	if twin then
+		baseMultiplier *= twin.HitShare or 1
+	end
 	local forcedCrit = nil
 	if step then
 		if step.Crit then
@@ -6453,6 +6484,16 @@ local function attackTurn(ctx: any, unit: any, target: any, now: number)
 			StunTurns = if step then step.StunTurns else nil,
 			Push = true,
 			Basic = not special,
+		})
+	end
+	if twin then
+		table.insert(unit.Queue, {
+			At = now + CombatConfig.TwinStrike.Gap,
+			Target = target,
+			Hit = 2,
+			Multiplier = baseMultiplier,
+			Twin = true,
+			Action = now, -- o mesmo ataque
 		})
 	end
 	-- Os outros golpes do padrão saem em seguida (BrawlSkills.runQueue)
@@ -6557,17 +6598,32 @@ function BrawlSkills.bagAttack(
 		critMultiplier = math.max(critMultiplier, effect.Multiplier or BrawlConfig.CritMultiplier)
 		critNamed = critNamed or (effect.Chance or 0) > 0
 	end
-	local crit = 1
-	if critChance >= 1 or roll(ctx, critChance) then
-		crit = critMultiplier + CombatConfig.critOverflow(critChance)
-		if critNamed then
-			emit(ctx, unit, unit.PassiveName)
+	local function rollCrit(): number
+		if critChance >= 1 or roll(ctx, critChance) then
+			if critNamed then
+				emit(ctx, unit, unit.PassiveName)
+			end
+			return critMultiplier + CombatConfig.critOverflow(critChance)
 		end
+		return 1
 	end
+	local crit = rollCrit()
 	local base = (1 + unit.PendingBonus) * (unit.Charged or 1) * (1 + unit.Fury) * debuffFactor(unit, "Atk", now)
 	unit.PendingBonus = 0
 	unit.Charged = nil
 	base *= ownHpMultiplier(unit, step)
+	-- Ataque duplo (TwinStrike, Morbura): o 2º golpe, Gap s depois, com o crítico dele
+	local twin = if step == nil or next(step) == nil then effects(unit, "TwinStrike")[1] else nil
+	if twin then
+		base *= twin.HitShare or 1
+		local second = base * rollCrit()
+		Time.delay(CombatConfig.TwinStrike.Gap, function()
+			if not unit.Ko then
+				countHit(ctx, unit, true)
+				deal(second, true)
+			end
+		end)
+	end
 	if step then
 		if step.Crit then
 			crit = math.max(crit, step.Multiplier or BrawlConfig.CritMultiplier)
@@ -6622,8 +6678,16 @@ function BrawlSkills.runQueue(ctx: any, unit: any, now: number): boolean
 		if queued.Fx then
 			emit(ctx, unit, unit.PassiveName, queued.Fx, queued.Hit, queued.Target.Position)
 		end
-		strike(ctx, unit, queued.Target, now, { Multiplier = queued.Multiplier, Push = true, Action = queued.Action })
-		unit.Hitting = true
+		strike(ctx, unit, queued.Target, now, {
+			Multiplier = queued.Multiplier,
+			Push = true,
+			Action = queued.Action,
+			Basic = queued.Twin,
+		})
+		-- (o 2º golpe do ataque duplo é da mesma animação: não começa outra)
+		if not queued.Twin then
+			unit.Hitting = true
+		end
 	end
 	return true
 end
@@ -7109,6 +7173,7 @@ function BattleDamage.tally(script: any): Tally
 					if event.T == "Poison"
 						then "Poison"
 						elseif event.True then "True"
+						elseif event.Twin then "Basic" -- os dois golpes do ataque duplo (Morbura) são ataque básico
 						elseif event.T == "DeathBlast" and event.Burst then "Martyr"
 						else SOURCE_OF_KIND[event.T] or "Skill",
 					amount,
@@ -7244,12 +7309,13 @@ local LENGTHS = {
 	["LiriliLarila"] = { ["attack"] = 0.65000000000000002, ["clock_idle"] = 0, ["idle"] = 7, ["run"] = 0.55000000000000004, ["walk"] = 0.55000000000000004, ["za_warudo"] = 1.25 },
 	["PaPaPimPaPaPum"] = { ["attack"] = 0.78000000000000003, ["drum"] = 2.3999999999999999, ["gororoba"] = 1, ["idle"] = 4, ["run"] = 0.46000000000000002, ["walk"] = 0.71999999999999997 },
 	["TungTungTungSahur"] = { ["attack"] = 0.55000000000000004, ["attack2"] = 0.80000000000000004, ["attack3"] = 1, ["aura"] = 2, ["crouch"] = 0, ["idle"] = 8, ["idle_2"] = 2, ["interact"] = 0.55000000000000004, ["laugh"] = 1, ["pose"] = 0, ["run"] = 0.65000000000000002, ["walk"] = 1 },
+	["GiraffaCeleste"] = { ["attack"] = 0.80000000000000004, ["idle"] = 4, ["run"] = 0.55000000000000004, ["walk"] = 0.94999999999999996 },
 	["Morangofanto"] = { ["attack"] = 0.71999999999999997, ["bounce"] = 2.3999999999999999, ["idle"] = 4, ["run"] = 0.52000000000000002, ["thump"] = 2.2999999999999998, ["walk"] = 0.84999999999999998 },
-	["PrrPrrAquapim"] = { ["ability"] = 1, ["attack"] = 0.65000000000000002, ["idle"] = 8, ["pose1"] = 0, ["run"] = 1, ["swim"] = 1, ["walk"] = 1 },
-	["TrulimeroTrulichina"] = { ["attack"] = 0.71999999999999997, ["idle"] = 4, ["run"] = 0.46000000000000002, ["walk"] = 0.80000000000000004 },
+	["BobritoBandito"] = { ["attack"] = 0.68000000000000005, ["guard"] = 2.7999999999999998, ["idle"] = 4, ["run"] = 0.45000000000000001, ["walk"] = 0.75 },
+	["TrulimeroTrulichina"] = { ["attack"] = 0.92000000000000004, ["idle"] = 4.7999999999999998, ["idle_stretch"] = 2.7999999999999998, ["run"] = 0.5, ["walk"] = 0.62 },
 	["BallerinaCappuccina"] = { ["crouch"] = 0, ["crouch_walk"] = 1.5, ["idle"] = 4, ["idle_2"] = 2, ["interact"] = 0.5, ["parry"] = 0.64439999999999997, ["power"] = 1.05, ["run"] = 1, ["walk"] = 1 },
 	["TralaleroTralala"] = { ["attack"] = 0.71999999999999997, ["dance"] = 1.2, ["idle"] = 4, ["run"] = 0.46000000000000002, ["surf"] = 1.5, ["walk"] = 0.59999999999999998 },
-	["GiraffaCeleste"] = { ["attack"] = 0.80000000000000004, ["idle"] = 4, ["run"] = 0.55000000000000004, ["walk"] = 0.94999999999999996 },
+	["Morbura"] = { ["attack"] = 0.95999999999999996, ["idle"] = 4, ["idle_hair"] = 3.2999999999999998, ["idle_order"] = 3, ["idle_threat"] = 4.5999999999999996, ["run"] = 0.68000000000000005, ["walk"] = 0.95999999999999996 },
 	["IndoAli"] = { ["attack"] = 1.1000000000000001, ["attack1"] = 1.1000000000000001, ["attack2"] = 1.1000000000000001, ["attack3"] = 1.1000000000000001, ["attack4"] = 1.1000000000000001, ["idle"] = 4, ["run"] = 0.5, ["twirl"] = 3.2000000000000002, ["walk"] = 0.80000000000000004 },
 	["BonecaAmbalabu"] = { ["POSE"] = 0, ["POSE2"] = 0, ["crouch"] = 0, ["idle"] = 10, ["interact"] = 0.34999999999999998, ["power_idle"] = 0, ["power_in"] = 0.45000000000000001, ["power_walk"] = 0, ["run"] = 1.7, ["run_2"] = 1.7, ["walk"] = 0.55000000000000004 },
 	["OdinDinDinDun"] = { ["attack"] = 0.68000000000000005, ["flex"] = 2, ["idle"] = 4, ["run"] = 0.5, ["walk"] = 0.81999999999999995 },
@@ -7258,7 +7324,7 @@ local LENGTHS = {
 	["BrrBrrPatapim"] = { ["attack"] = 0.84999999999999998, ["hammer"] = 1.1000000000000001, ["idle"] = 2.3999999999999999, ["roar"] = 1.2, ["run"] = 0.54000000000000004, ["slam"] = 1.8, ["summon"] = 2.5, ["tap"] = 1.8, ["walk"] = 0.88 },
 	["CappuccinoAssassino"] = { ["attack"] = 0.90000000000000002, ["idle"] = 1.7, ["parry"] = 0.84999999999999998, ["run"] = 0.40000000000000002, ["walk"] = 0.80000000000000004 },
 	["LaVacaSaturnoSaturnita"] = { ["attack"] = 0.84999999999999998, ["idle"] = 4, ["orbit"] = 2.6000000000000001, ["run"] = 0.52000000000000002, ["walk"] = 0.88 },
-	["BobritoBandito"] = { ["attack"] = 0.68000000000000005, ["guard"] = 2.7999999999999998, ["idle"] = 4, ["run"] = 0.45000000000000001, ["walk"] = 0.75 },
+	["PrrPrrAquapim"] = { ["ability"] = 1, ["attack"] = 0.65000000000000002, ["idle"] = 8, ["pose1"] = 0, ["run"] = 1, ["swim"] = 1, ["walk"] = 1 },
 	["BombardiroCrocodilo"] = { ["crouch"] = 0, ["idle"] = 6, ["interact"] = 0.59999999999999998, ["power"] = 3, ["run"] = 4, ["walk"] = 2 },
 	["BlueberriniOctopussini"] = { ["attack"] = 0.5, ["idle"] = 0, ["run"] = 0.69999999999999996, ["spell"] = 0.59999999999999998, ["walk"] = 1.5 },
 }
@@ -7795,6 +7861,7 @@ local ALWAYS = {
 	HealPercent = true,
 	OwnHpDamage = true, -- THUMP do Morangofanto (16/12/2026): dano pela Vida máxima dele
 	FarPercent = true, -- Pedrada na Arena (16/12/2026): dano a mais em quem não está perto
+	HitShare = true, -- cada golpe do ataque duplo (Morbura, 23/12/2026): fração do Ataque
 	PopBonus = true, -- Bolha (26/11/2026): dano a mais do golpe que estoura
 }
 
@@ -9826,6 +9893,7 @@ local BattleFxConfig = {
 			TralaleroTralala = true, -- mordida
 			OrcaleroOrcala = true, -- mordida
 			SpioniroGolubiro = true, -- bicada
+			Morbura = true, -- garras (Claws)
 		} :: { [string]: boolean },
 	},
 	-- Impacto das HABILIDADES (12/12/2026, animação do usuário assets/fx/SkillHit.gif → tools/gif_to_sheet.py --scale 4
@@ -9887,6 +9955,23 @@ local BattleFxConfig = {
 			TralaleroTralala = "Attack",
 			OrcaleroOrcala = "Attack",
 		} :: { [string]: string },
+	},
+	-- Garrada dupla da Morbura (23/12/2026, pedido do usuário; desenho nosso, tools/paint_morbura_claws.py →
+	-- assets/fx/MorburaClaws.png): 3 cortes de cada mão nascem pequenos, se cruzam no 1º dano e somem para baixo. Uma por
+	-- ataque, no centro do alvo, no lugar do BluntHit. Começa Lead s antes do 1º dano (= os LeadFrames), tempo igual no 1x e
+	-- no 2x. Exact = quadros pelo relógio, para o cruzamento cair em cima do dano
+	Claws = {
+		Image = "rbxassetid://95572932176042",
+		Frames = 9, -- entra devagar, fica grande UM quadro no dano e sai depressa, sempre andando (pedido do usuário)
+		Columns = 5, -- quadros por fileira da folha
+		FrameSize = 124,
+		FrameTime = 1 / 30,
+		LeadFrames = 3,
+		Lead = 0.1,
+		Size = 10.4, -- studs (com a folga em volta; o X tem uns 7,5)
+		Exact = true,
+		OverPopups = true,
+		Species = { Morbura = true } :: { [string]: boolean },
 	},
 	ExecuteSlash = {
 		Image = "rbxassetid://74897290326485",
@@ -10402,6 +10487,11 @@ BattleFxConfig.MetalSkin = {
 -- O som de bater em escudo, 40% mais alto (pedido do usuário)
 BattleFxConfig.MetalSkin.BreakSound.Volume *= 1.4
 
+-- Garras da Morbura (23/12/2026, pedido do usuário): os mesmos sons de corte da espada do Cappuccino, o de bater (um por
+-- ataque) e o de levar (um em cada um dos 2 golpes)
+BattleFxConfig.AttackSounds.Morbura = BattleFxConfig.AttackSounds.CappuccinoAssassino
+BattleFxConfig.HitSounds.Morbura = BattleFxConfig.HitSounds.CappuccinoAssassino
+
 BattleFxConfig.ShieldBreak = {
 	Side = 0.3, -- o número anda esta fração da largura dele para a direita (um pouco mais para o lado que os outros)
 	Shards = {
@@ -10493,6 +10583,7 @@ BattleTagConfig.Species = {
 	BrrBrrPatapim = { "Tank" },
 	PrrPrrAquapim = { "Tank" },
 	PaPaPimPaPaPum = { "SingleTarget" }, -- veneno + gororoba no 1º alvo
+	Morbura = { "SingleTarget", "MultiHit" }, -- ataque duplo com veneno: artefatos por golpe saem duas vezes
 	Morangofanto2 = { "Tank" }, -- versão de teste (DEV)
 	Morangofanto = { "Tank" }, -- THUMP: 13% da própria Vida máxima
 	BombardiroCrocodilo = { "AoE" },
@@ -10550,6 +10641,7 @@ BattleTagConfig.FixedArtifacts = {
 -- Peso a mais por espécie, quando a habilidade combina com um artefato (soma em cima da tabela da etiqueta)
 BattleTagConfig.SpeciesArtifacts = {
 	BombardiroCrocodilo = { Judgment = 4, Torch = 3 }, -- NUKE no 1º ataque em todos os inimigos
+	Morbura = { Judgment = 3 }, -- Julgamento inteiro nos dois golpes (23/12/2026)
 	LiriliLarila = { Judgment = 2, Torch = 2 }, -- Za Warudo no 1º ataque em todos
 	CappuccinoAssassino = { Dagger = 5 }, -- esquiva e revida
 	BananitaDolphinita = { Dagger = 4 }, -- contra-ataque ao esquivar
@@ -10620,7 +10712,8 @@ SOURCES["src/shared/Config/BlockAnimConfig.luau"] = [=[
 	                 parou = a que está tocando vai até o fim e fica no último quadro (Chimpanzini, 14/11/2026)
 	  RunSequence → com WalkSequence: a fila de correr (mesmo tamanho), usada a partir da velocidade de correr; a
 	                 próxima da fila sai dela na mesma posição. Desacelerando, a próxima da fila não começa
-	  IdleExtras → animações de parado que tocam de vez em quando por cima do idle: Names, Every = { mín, máx } segundos
+	  IdleExtras → animações de parado que tocam de vez em quando por cima do idle: Names, Every = { mín, máx } segundos;
+	               Alone = têm a pose inteira e tocam no lugar do idle (Morbura, 23/12/2026)
 	  Layers   → animações em loop que tocam SEMPRE por cima de todas (idle/walk/run/golpe): Names; PausedBy = animações
 	             tocadas pelo Play que tiram a camada enquanto tocam (some e volta junto com elas)
 	  Charge   → habilidade que carrega na luta: Bones ficam escondidos na luta e aparecem quando carrega (com
@@ -10635,6 +10728,11 @@ SOURCES["src/shared/Config/BlockAnimConfig.luau"] = [=[
 	             habilidades (até as "exclusivas") somam por cima dele (Cappuccino, 14/11/2026, pedido do usuário)
 	  HorizontalSpeed → walk/run só pela velocidade no chão: subir e descer (pulo, queda) não liga o andar (Cappuccino)
 	  Rates    → velocidade de cada animação de parado/andar (idle/walk/run), 1 = normal (Kaiju, 07/12/2026)
+	  Gait     → regra própria de andar e correr (Morbura, 23/12/2026, pedido do usuário). RunAt = corre a partir desta
+	             parte da velocidade base do jogador (WalkSpeed × OutsideArenaSpeed), abaixo anda; acima dela a animação
+	             acelera na mesma medida (+10% de velocidade = 10% mais rápida). Sempre começa andando, por MinWalk
+	             segundos ou mais. RunHold = só larga o correr depois deste tempo abaixo da linha (o time que segue
+	             perde velocidade por até 0,8 s em cada curva)
 	  Cast     → lançar uma habilidade que não é golpe (Bolha): toca Animation e a habilidade sai em Hit segundos
 ]]
 
@@ -10650,7 +10748,7 @@ export type Entry = {
 	Reach: number?,
 	Showcase: string?,
 	Brawl: string?,
-	IdleExtras: { Names: { string }, Every: { number } }?,
+	IdleExtras: { Names: { string }, Every: { number }, Alone: boolean? }?,
 	WalkSequence: { string }?,
 	RunSequence: { string }?,
 	Charge: { Animation: string?, Bones: { string } }?,
@@ -10661,6 +10759,7 @@ export type Entry = {
 	HorizontalSpeed: boolean?,
 	NoRunToWalk: boolean?, -- do run só sai para o idle (parando), nunca para o walk
 	Rates: { [string]: number }?,
+	Gait: { RunAt: number, MinWalk: number, RunHold: number }?,
 	-- Animação de lançar a habilidade que não é golpe (Bolha do Prr Prr Aquapim, 26/11/2026): Hit = quando ela sai
 	Cast: { Animation: string, Hit: number }?,
 }
@@ -10774,6 +10873,26 @@ local SPECIES: { [string]: Entry } = {
 		Showcase = "twirl",
 		HorizontalSpeed = true,
 	},
+	-- Personagem do usuário (23/12/2026; tools/modelgen/morbura.py e morbura_anims.py): toda animação tem a pose inteira.
+	-- "attack" = garrada dupla em X, as garras chegam em 0,32 s; o 2º golpe do ataque duplo sai na mesma animação
+	-- (CombatConfig.TwinStrike). Parada: ameaça (aponta e passa a garra no pescoço), joga o cabelo ou manda. Os rostos trocam dentro das animações
+	Morbura = {
+		Attacks = { { Name = "attack", Hit = 0.32, Alone = true } },
+		Reach = 3.8,
+		IdleExtras = { Names = { "idle_threat", "idle_hair", "idle_order" }, Every = { 7, 14 }, Alone = true },
+		Showcase = "idle",
+		HorizontalSpeed = true,
+		-- +15% = as Botas velozes completas
+		Gait = { RunAt = 1.15, MinWalk = 0.75, RunHold = 0.85 },
+	},
+	-- Trulimero novo (23/12/2026): rabada; toda animação tem a pose inteira. Parado, de vez em quando se espreguiça.
+	-- Gerado por tools/modelgen (golpe também em BlockAnimGenerated: esta linha vale por cima)
+	TrulimeroTrulichina = {
+		Attacks = { { Name = "attack", Hit = 0.32, Alone = true } },
+		Reach = 5.6,
+		IdleExtras = { Names = { "idle_stretch" }, Every = { 8, 16 }, Alone = true },
+		HorizontalSpeed = true,
+	},
 	TungTungTungSahur = {
 		Attacks = {
 			{ Name = "attack", Hit = 0.25 },
@@ -10850,7 +10969,7 @@ return {
 	TaTaTaSahur = { Attacks = { { Name = "attack", Hit = 0.26 } }, Reach = 4.2, Showcase = "whistle" },
 	TracotucotuluDelapeladustuz = { Attacks = { { Name = "attack", Hit = 0.26 } }, Reach = 4.4 },
 	TrippiTroppi = { Attacks = { { Name = "attack", Hit = 0.3 } }, Reach = 4.6, Showcase = "confused" },
-	TrulimeroTrulichina = { Attacks = { { Name = "attack", Hit = 0.3 } }, Reach = 4.8 },
+	TrulimeroTrulichina = { Attacks = { { Name = "attack", Hit = 0.32 } }, Reach = 5.6 },
 	ZibraZubraZibralini = { Attacks = { { Name = "attack", Hit = 0.34 } }, Reach = 4.2 },
 }
 ]=]
@@ -11093,6 +11212,9 @@ local CombatConfig = {
 	TieEpsilon = 0.000001,
 
 	-- Za Warudo na briga do Coliseu (13/11/2026): o 1º golpe Delay s depois do "ZA WARUDO!" e os outros a cada Gap s
+	-- Ataque duplo (efeito TwinStrike, Garras de Rainha da Morbura; 23/12/2026, pedido do usuário): o 2º golpe acerta Gap s
+	-- depois do 1º, em toda luta
+	TwinStrike = { Gap = 0.12 },
 	TimeStopHits = { Delay = 0.5, Gap = 0.2 }, -- 1º golpe aos 0,5 s (25/11/2026, pedido do usuário: voltou; 24/11 foi 0,25); Gap 0,25 >> 0,2 em 14/12/2026
 
 	-- Quanto tempo (s, na velocidade 1x) a tela gasta em cada evento do roteiro.
@@ -11258,6 +11380,861 @@ function CombatConfig.critOverflow(chance: number): number
 end
 
 return CombatConfig
+]=]
+SOURCES["src/shared/Config/CutoutPlates.luau"] = [=[
+-- Peças só de textura recortadas em retângulos cheios (gerado por tools/cut_plates.py; não editar à mão)
+-- Espécie → número do cubo → face → { x, y, largura, altura, escuro? } em fração da face (Both = o verso é o espelho: a mesma plaquinha). Uso: BlockModel.solidify
+-- stylua: ignore start
+return {
+	BallerinaCappuccina = {
+		[8] = {
+			Top = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[9] = {
+			Top = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[10] = {
+			Right = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[11] = {
+			Right = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[14] = {
+			Top = { { 0.555556, 0.277778, 0.277778, 0.111111 }, { 0, 0.333333, 0.166667, 0.166667 }, { 0.888889, 0.222222, 0.111111, 0.222222 } },
+			Bottom = { { 0, 0, 1, 1 } },
+		},
+	},
+	BlueberriniOctopussini = {
+		[3] = {
+			Right = { { 0.2, 0.5, 0.6, 0.5 } },
+			Both = true,
+		},
+		[4] = {
+			Front = { { 0.2, 0.5, 0.6, 0.5 } },
+			Both = true,
+		},
+		[6] = {
+			Front = { { 0.2, 0.5, 0.6, 0.5 } },
+			Both = true,
+		},
+		[7] = {
+			Right = { { 0.2, 0.5, 0.6, 0.5 } },
+			Both = true,
+		},
+		[13] = {
+			Front = { { 0, 0, 1, 0.444444 }, { 0, 0.777778, 1, 0.222222 }, { 0.4, 0.444444, 0.2, 0.333333 }, { 0, 0.444444, 0.1, 0.333333 }, { 0.9, 0.444444, 0.1, 0.333333 } },
+			Back = { { 0, 0, 1, 1 } },
+			Right = { { 0, 0, 1, 1 } },
+			Left = { { 0, 0, 1, 1 } },
+			Top = { { 0, 0, 1, 1 } },
+			Bottom = { { 0, 0, 1, 1 } },
+		},
+	},
+	BombardiroCrocodilo = {
+		[3] = {
+			Front = { { 0.357143, 0, 0.285714, 0.285714 }, { 0, 0.357143, 0.285714, 0.285714 }, { 0.714286, 0.357143, 0.285714, 0.285714 }, { 0.357143, 0.714286, 0.285714, 0.285714 }, { 0.428571, 0.285714, 0.142857, 0.142857 }, { 0.285714, 0.428571, 0.142857, 0.142857 }, { 0.571429, 0.428571, 0.142857, 0.142857 }, { 0.428571, 0.571429, 0.142857, 0.142857 } },
+			Both = true,
+		},
+		[7] = {
+			Front = { { 0.357143, 0, 0.285714, 0.285714 }, { 0, 0.357143, 0.285714, 0.285714 }, { 0.714286, 0.357143, 0.285714, 0.285714 }, { 0.357143, 0.714286, 0.285714, 0.285714 }, { 0.428571, 0.285714, 0.142857, 0.142857 }, { 0.285714, 0.428571, 0.142857, 0.142857 }, { 0.571429, 0.428571, 0.142857, 0.142857 }, { 0.428571, 0.571429, 0.142857, 0.142857 } },
+			Both = true,
+		},
+		[11] = {
+			Right = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[14] = {
+			Right = { { 0, 0, 0.909091, 1 } },
+			Both = true,
+		},
+		[15] = {
+			Top = { { 0.177778, 0, 0.644444, 0.818182 }, { 0.444444, 0.818182, 0.111111, 0.181818 } },
+			Both = true,
+		},
+		[17] = {
+			Right = { { 0, 0, 0.833333, 0.8 }, { 0.833333, 0, 0.166667, 0.6 }, { 0, 0.8, 0.5, 0.2 } },
+			Left = { { 0.166667, 0, 0.833333, 0.8 }, { 0, 0, 0.166667, 0.6 }, { 0.5, 0.8, 0.5, 0.2 } },
+			Top = { { 0, 0.166667, 0.125, 0.833333 }, { 0.875, 0.166667, 0.125, 0.833333 }, { 0.125, 0, 0.75, 1, 1 }, { 0, 0, 0.125, 0.166667, 1 }, { 0.875, 0, 0.125, 0.166667, 1 } },
+		},
+		[18] = {
+			Right = { { 0, 0, 0.166667, 1 }, { 0.833333, 0, 0.166667, 1 }, { 0.166667, 0, 0.333333, 1, 1 } },
+			Left = { { 0, 0, 0.166667, 1 }, { 0.833333, 0, 0.166667, 1 }, { 0.5, 0, 0.333333, 1, 1 } },
+		},
+		[20] = {
+			Front = { { 0.25, 0, 0.125, 1 }, { 0.625, 0, 0.125, 1 } },
+			Right = { { 0.153846, 0, 0.076923, 1 }, { 0.307692, 0, 0.076923, 1 }, { 0.538462, 0, 0.076923, 1 }, { 0.769231, 0, 0.076923, 1 } },
+			Left = { { 0.153846, 0, 0.076923, 1 }, { 0.384615, 0, 0.076923, 1 }, { 0.615385, 0, 0.076923, 1 }, { 0.769231, 0, 0.076923, 1 } },
+		},
+		[28] = {
+			Front = { { 0.125, 0, 0.125, 1 }, { 0.75, 0, 0.125, 1 } },
+			Right = { { 0, 0, 0.1, 0.5 }, { 0.2, 0, 0.1, 0.5 }, { 0.4, 0, 0.1, 0.5 }, { 0.6, 0, 0.1, 0.5 }, { 0.8, 0, 0.1, 0.5 } },
+			Left = { { 0.1, 0, 0.1, 0.5 }, { 0.3, 0, 0.1, 0.5 }, { 0.5, 0, 0.1, 0.5 }, { 0.7, 0, 0.1, 0.5 }, { 0.9, 0, 0.1, 0.5 } },
+		},
+		[29] = {
+			Right = { { 0, 0.333333, 1, 0.666667 }, { 0.375, 0, 0.625, 0.333333 } },
+			Left = { { 0, 0.333333, 1, 0.666667 }, { 0, 0, 0.625, 0.333333 } },
+			Bottom = { { 0, 0, 0.125, 1 }, { 0.875, 0, 0.125, 1 }, { 0.125, 0, 0.75, 1, 1 } },
+		},
+		[30] = {
+			Right = { { 0.5, 0, 0.125, 0.5 }, { 0.75, 0, 0.125, 0.5 }, { 0, 0, 0.375, 1, 1 } },
+			Left = { { 0.125, 0, 0.125, 0.5 }, { 0.375, 0, 0.125, 0.5 }, { 0.625, 0, 0.375, 1, 1 } },
+		},
+	},
+	BombombiniGusini = {
+		[7] = {
+			Right = { { 0.25, 0.142857, 0.5, 0.714286 }, { 0.125, 0.285714, 0.125, 0.428571 }, { 0.75, 0.285714, 0.125, 0.428571 }, { 0.375, 0, 0.25, 0.142857 }, { 0.375, 0.857143, 0.25, 0.142857 }, { 0, 0.428571, 0.125, 0.142857 }, { 0.875, 0.428571, 0.125, 0.142857 } },
+			Both = true,
+		},
+	},
+	BrrBrrPatapim = {
+		[7] = {
+			Front = { { 0.5, 0.175, 0.320312, 0.625 }, { 0.179688, 0, 0.195312, 0.6 }, { 0, 0.4, 0.179688, 0.6 }, { 0.820312, 0, 0.125, 0.6 }, { 0.625, 0.8, 0.195312, 0.2 }, { 0.625, 0, 0.195312, 0.175 }, { 0, 0.175, 0.117188, 0.225 }, { 0.375, 0.8, 0.0625, 0.2 }, { 0.054688, 0, 0.0625, 0.175 } },
+			Both = true,
+		},
+		[8] = {
+			Front = { { 0.179688, 0.175, 0.320312, 0.625 }, { 0.625, 0, 0.195312, 0.6 }, { 0.820312, 0.4, 0.179688, 0.6 }, { 0.054688, 0, 0.125, 0.6 }, { 0.179688, 0.8, 0.195312, 0.2 }, { 0.179688, 0, 0.195312, 0.175 }, { 0.882812, 0.175, 0.117188, 0.225 }, { 0.5625, 0.8, 0.0625, 0.2 }, { 0.882812, 0, 0.0625, 0.175 } },
+			Both = true,
+		},
+		[9] = {
+			Front = { { 0.25, 0, 0.3125, 0.6 }, { 0.75, 0, 0.195312, 0.6 }, { 0, 0, 0.179688, 0.6 }, { 0.25, 0.6, 0.1875, 0.2 }, { 0.625, 0.4, 0.0625, 0.2 } },
+			Both = true,
+		},
+		[13] = {
+			Front = { { 0.125, 0, 0.446429, 0.666667 }, { 0.571429, 0, 0.142857, 0.5 }, { 0.285714, 0.666667, 0.142857, 0.1875 } },
+			Both = true,
+		},
+		[14] = {
+			Front = { { 0.428571, 0, 0.446429, 0.666667 }, { 0.285714, 0, 0.142857, 0.5 }, { 0.571429, 0.666667, 0.142857, 0.1875 } },
+			Both = true,
+		},
+		[16] = {
+			Front = { { 0.318182, 0, 0.363636, 0.333333 }, { 0.318182, 0.666667, 0.363636, 0.236111 }, { 0, 0.333333, 0.227273, 0.333333 }, { 0.772727, 0.333333, 0.227273, 0.333333 }, { 0.130682, 0, 0.142045, 0.333333 }, { 0.727273, 0, 0.142045, 0.333333 }, { 0.409091, 0.333333, 0.181818, 0.111111 }, { 0.409091, 0.902778, 0.181818, 0.097222 }, { 0.318182, 0.555556, 0.090909, 0.111111 }, { 0.590909, 0.555556, 0.090909, 0.111111 }, { 0.227273, 0.333333, 0.045455, 0.111111 }, { 0.727273, 0.333333, 0.045455, 0.111111 } },
+			Back = { { 0.318182, 0, 0.363636, 0.333333 }, { 0.318182, 0.666667, 0.363636, 0.236111 }, { 0, 0.333333, 0.227273, 0.333333 }, { 0.772727, 0.333333, 0.227273, 0.333333 }, { 0.130682, 0, 0.142045, 0.333333 }, { 0.727273, 0, 0.142045, 0.333333 }, { 0.409091, 0.333333, 0.181818, 0.111111 }, { 0.409091, 0.902778, 0.181818, 0.097222 }, { 0.318182, 0.555556, 0.090909, 0.111111 }, { 0.590909, 0.555556, 0.090909, 0.111111 }, { 0.227273, 0.333333, 0.045455, 0.111111 }, { 0.727273, 0.333333, 0.045455, 0.111111 } },
+			Right = { { 0.318182, 0, 0.363636, 0.333333 }, { 0.318182, 0.666667, 0.363636, 0.236111 }, { 0, 0.333333, 0.227273, 0.333333 }, { 0.772727, 0.333333, 0.227273, 0.333333 }, { 0.130682, 0, 0.142045, 0.333333 }, { 0.727273, 0, 0.142045, 0.333333 }, { 0.409091, 0.333333, 0.181818, 0.111111 }, { 0.409091, 0.902778, 0.181818, 0.097222 }, { 0.318182, 0.555556, 0.090909, 0.111111 }, { 0.590909, 0.555556, 0.090909, 0.111111 }, { 0.227273, 0.333333, 0.045455, 0.111111 }, { 0.727273, 0.333333, 0.045455, 0.111111 } },
+			Left = { { 0.318182, 0, 0.363636, 0.333333 }, { 0.318182, 0.666667, 0.363636, 0.236111 }, { 0, 0.333333, 0.227273, 0.333333 }, { 0.772727, 0.333333, 0.227273, 0.333333 }, { 0.130682, 0, 0.142045, 0.333333 }, { 0.727273, 0, 0.142045, 0.333333 }, { 0.409091, 0.333333, 0.181818, 0.111111 }, { 0.409091, 0.902778, 0.181818, 0.097222 }, { 0.318182, 0.555556, 0.090909, 0.111111 }, { 0.590909, 0.555556, 0.090909, 0.111111 }, { 0.227273, 0.333333, 0.045455, 0.111111 }, { 0.727273, 0.333333, 0.045455, 0.111111 } },
+			Top = { { 0.363636, 0.318182, 0.272727, 0.363636 }, { 0.318182, 0, 0.363636, 0.176136 }, { 0, 0.318182, 0.176136, 0.363636 }, { 0.823864, 0.318182, 0.176136, 0.363636 }, { 0.318182, 0.823864, 0.363636, 0.176136 }, { 0.130682, 0, 0.096591, 0.227273 }, { 0.772727, 0, 0.096591, 0.227273 }, { 0, 0.772727, 0.227273, 0.096591 }, { 0.772727, 0.772727, 0.227273, 0.096591 }, { 0, 0.130682, 0.130682, 0.142045 }, { 0.869318, 0.130682, 0.130682, 0.142045 }, { 0.130682, 0.869318, 0.142045, 0.130682 }, { 0.727273, 0.869318, 0.142045, 0.130682 }, { 0.272727, 0.409091, 0.090909, 0.181818 }, { 0.636364, 0.409091, 0.090909, 0.181818 }, { 0.363636, 0.176136, 0.272727, 0.051136 }, { 0.176136, 0.363636, 0.051136, 0.272727 }, { 0.772727, 0.363636, 0.051136, 0.272727 }, { 0.363636, 0.772727, 0.272727, 0.051136 }, { 0.409091, 0.272727, 0.181818, 0.045455 }, { 0.409091, 0.681818, 0.181818, 0.045455 }, { 0.227273, 0, 0.045455, 0.130682 }, { 0.727273, 0, 0.045455, 0.130682 }, { 0, 0.727273, 0.130682, 0.045455 }, { 0.869318, 0.727273, 0.130682, 0.045455 }, { 0.085227, 0.085227, 0.045455, 0.045455 }, { 0.869318, 0.085227, 0.045455, 0.045455 }, { 0.318182, 0.363636, 0.045455, 0.045455 }, { 0.636364, 0.363636, 0.045455, 0.045455 }, { 0.318182, 0.590909, 0.045455, 0.045455 }, { 0.636364, 0.590909, 0.045455, 0.045455 }, { 0.085227, 0.869318, 0.045455, 0.045455 }, { 0.869318, 0.869318, 0.045455, 0.045455 } },
+		},
+		[31] = {
+			Right = { { 0.375, 0.145833, 0.375, 0.520833 } },
+			Both = true,
+		},
+		[32] = {
+			Right = { { 0, 0.145833, 0.375, 0.520833 }, { 0, 0, 0.25, 0.145833 } },
+			Both = true,
+		},
+		[39] = {
+			Right = { { 0.375, 0.145833, 0.375, 0.520833 } },
+			Both = true,
+		},
+		[40] = {
+			Right = { { 0, 0.145833, 0.375, 0.520833 }, { 0, 0, 0.25, 0.145833 } },
+			Both = true,
+		},
+	},
+	BurbaloniLuliloli = {
+		[2] = {
+			Front = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[3] = {
+			Top = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[4] = {
+			Top = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[6] = {
+			Front = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[7] = {
+			Top = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[9] = {
+			Front = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[10] = {
+			Top = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[12] = {
+			Front = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[18] = {
+			Front = { { 0.25, 0, 0.5, 0.333333 } },
+			Both = true,
+		},
+		[19] = {
+			Front = { { 0.1875, 0.571429, 0.125, 0.142857 }, { 0.6875, 0.571429, 0.125, 0.142857 } },
+			Back = { { 0.4375, 0.285714, 0.125, 0.142857 } },
+		},
+		[23] = {
+			Top = { { 0.214286, 0.7, 0.071429, 0.3 }, { 0.714286, 0.7, 0.071429, 0.3 }, { 0.071429, 0.8, 0.071429, 0.2 }, { 0.857143, 0.8, 0.071429, 0.2 } },
+			Both = true,
+		},
+		[24] = {
+			Top = { { 0.214286, 0.733333, 0.071429, 0.133333 }, { 0.714286, 0.733333, 0.071429, 0.133333 }, { 0.142857, 0.866667, 0.071429, 0.133333 }, { 0.357143, 0.866667, 0.071429, 0.133333 }, { 0.571429, 0.866667, 0.071429, 0.133333 }, { 0.785714, 0.866667, 0.071429, 0.133333 } },
+			Both = true,
+		},
+		[25] = {
+			Top = { { 0.214286, 0.733333, 0.071429, 0.133333 }, { 0.714286, 0.733333, 0.071429, 0.133333 }, { 0.142857, 0.866667, 0.071429, 0.133333 }, { 0.357143, 0.866667, 0.071429, 0.133333 }, { 0.571429, 0.866667, 0.071429, 0.133333 }, { 0.785714, 0.866667, 0.071429, 0.133333 } },
+			Both = true,
+		},
+		[26] = {
+			Top = { { 0.214286, 0.7, 0.071429, 0.3 }, { 0.714286, 0.7, 0.071429, 0.3 }, { 0.071429, 0.8, 0.071429, 0.2 }, { 0.857143, 0.8, 0.071429, 0.2 } },
+			Both = true,
+		},
+		[27] = {
+			Right = { { 0.8, 0.357143, 0.2, 0.071429 }, { 0.8, 0.785714, 0.2, 0.071429 }, { 0.866667, 0.142857, 0.133333, 0.071429 } },
+			Both = true,
+		},
+		[28] = {
+			Right = { { 0.733333, 0.357143, 0.266667, 0.071429 }, { 0.8, 0.214286, 0.2, 0.071429 }, { 0.8, 0.714286, 0.2, 0.071429 } },
+			Both = true,
+		},
+		[29] = {
+			Right = { { 0.8, 0.357143, 0.2, 0.071429 }, { 0.8, 0.785714, 0.2, 0.071429 }, { 0.866667, 0.142857, 0.133333, 0.071429 } },
+			Both = true,
+		},
+		[30] = {
+			Right = { { 0.733333, 0.357143, 0.266667, 0.071429 }, { 0.8, 0.214286, 0.2, 0.071429 }, { 0.8, 0.714286, 0.2, 0.071429 } },
+			Both = true,
+		},
+	},
+	CappuccinoAssassino = {
+		[2] = {
+			Front = { { 0.047619, 0.35, 0.428571, 0.1 }, { 0.619048, 0.65, 0.285714, 0.1 }, { 0.428571, 0.45, 0.142857, 0.1 }, { 0.142857, 0.3, 0.190476, 0.05 }, { 0, 0.45, 0.190476, 0.05 }, { 0.571429, 0.5, 0.047619, 0.2 }, { 0.857143, 0.55, 0.095238, 0.1 }, { 0.666667, 0.75, 0.190476, 0.05 }, { 0.952381, 0.5, 0.047619, 0.1 }, { 0.47619, 0.55, 0.095238, 0.05 }, { 0.619048, 0.6, 0.095238, 0.05 }, { 0, 0.4, 0.047619, 0.05 }, { 0.47619, 0.4, 0.047619, 0.05 }, { 0.380952, 0.45, 0.047619, 0.05 }, { 0.52381, 0.6, 0.047619, 0.05 }, { 0.809524, 0.6, 0.047619, 0.05 } },
+			Both = true,
+		},
+		[3] = {
+			Front = { { 0.571429, 0.25, 0.339286, 0.15 }, { 0.041667, 0.45, 0.291667, 0.1 }, { 0.333333, 0.35, 0.142857, 0.1 }, { 0.910714, 0.35, 0.089286, 0.1 }, { 0.089286, 0.55, 0.14881, 0.05 }, { 0.428571, 0.3, 0.142857, 0.05 }, { 0.238095, 0.4, 0.095238, 0.05 }, { 0, 0.4, 0.089286, 0.05 }, { 0.958333, 0.45, 0.041667, 0.1 }, { 0.52381, 0.25, 0.047619, 0.05 }, { 0.910714, 0.3, 0.047619, 0.05 }, { 0.47619, 0.35, 0.047619, 0.05 }, { 0.333333, 0.45, 0.047619, 0.05 }, { 0, 0.45, 0.041667, 0.05 } },
+			Both = true,
+		},
+		[11] = {
+			Right = { { 0, 0.428571, 0.878906, 0.446429 }, { 0.878906, 0.428571, 0.0625, 0.285714 }, { 0.941406, 0.428571, 0.058594, 0.142857 } },
+			Both = true,
+		},
+		[17] = {
+			Right = { { 0, 0.428571, 0.878906, 0.446429 }, { 0.878906, 0.428571, 0.0625, 0.285714 }, { 0.941406, 0.428571, 0.058594, 0.142857 } },
+			Both = true,
+		},
+		[28] = {
+			Front = { { 0, 0, 1, 1 } },
+			Back = { { 0, 0.5, 0.175, 0.5 } },
+			Right = { { 0, 0, 1, 1 } },
+			Left = { { 0, 0, 1, 1 } },
+			Top = { { 0, 0, 1, 1 } },
+			Bottom = { { 0, 0, 1, 1 } },
+		},
+		[31] = {
+			Front = { { 0, 0, 1, 1 } },
+			Back = { { 0.825, 0.5, 0.175, 0.5 } },
+			Right = { { 0, 0, 1, 1 } },
+			Left = { { 0, 0, 1, 1 } },
+			Top = { { 0, 0, 1, 1 } },
+			Bottom = { { 0, 0, 1, 1 } },
+		},
+	},
+	ChimpanziniBananini = {
+		[7] = {
+			Front = { { 0.05, 0.263158, 0.2, 0.263158 }, { 0.75, 0.263158, 0.2, 0.263158 } },
+			Both = true,
+		},
+		[13] = {
+			Front = { { 0, 0, 1, 0.736842 }, { 0.153846, 0.736842, 0.692308, 0.105263 }, { 0.076923, 0.736842, 0.076923, 0.052632 }, { 0.846154, 0.736842, 0.076923, 0.052632 } },
+			Both = true,
+		},
+		[14] = {
+			Top = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[15] = {
+			Front = { { 0, 0, 1, 0.736842 }, { 0.153846, 0.736842, 0.692308, 0.105263 }, { 0.076923, 0.736842, 0.076923, 0.052632 }, { 0.846154, 0.736842, 0.076923, 0.052632 } },
+			Both = true,
+		},
+		[16] = {
+			Top = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[17] = {
+			Right = { { 0, 0, 1, 0.368421 }, { 0.153846, 0.368421, 0.701923, 0.105263 }, { 0.076923, 0.368421, 0.076923, 0.052632 }, { 0.855769, 0.368421, 0.076923, 0.052632 } },
+			Both = true,
+		},
+		[18] = {
+			Top = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[19] = {
+			Top = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[20] = {
+			Right = { { 0, 0, 1, 0.736842 }, { 0.153846, 0.736842, 0.692308, 0.105263 }, { 0.076923, 0.736842, 0.076923, 0.052632 }, { 0.846154, 0.736842, 0.076923, 0.052632 } },
+			Both = true,
+		},
+	},
+	FrigoCamelo = {
+		[1] = {
+			Front = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[2] = {
+			Front = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+	},
+	GiraffaCeleste = {
+		[13] = {
+			Front = { { 0, 0, 0.076923, 1 }, { 0.923077, 0, 0.076923, 1 }, { 0.076923, 0, 0.846154, 0.066667 }, { 0.076923, 0.933333, 0.846154, 0.066667 }, { 0.153846, 0.133333, 0.307692, 0.066667 }, { 0.153846, 0.2, 0.076923, 0.2 } },
+			Back = { { 0, 0, 0.076923, 1 }, { 0.923077, 0, 0.076923, 1 }, { 0.076923, 0, 0.846154, 0.066667 }, { 0.076923, 0.933333, 0.846154, 0.066667 }, { 0.153846, 0.133333, 0.307692, 0.066667 }, { 0.153846, 0.2, 0.076923, 0.2 } },
+			Right = { { 0, 0, 1, 0.066667 }, { 0, 0.933333, 1, 0.066667 }, { 0, 0.066667, 0.052632, 0.866667 }, { 0.947368, 0.066667, 0.052632, 0.866667 }, { 0.105263, 0.133333, 0.210526, 0.066667 }, { 0.105263, 0.2, 0.052632, 0.2 } },
+			Left = { { 0, 0, 1, 0.066667 }, { 0, 0.933333, 1, 0.066667 }, { 0, 0.066667, 0.052632, 0.866667 }, { 0.947368, 0.066667, 0.052632, 0.866667 }, { 0.105263, 0.133333, 0.210526, 0.066667 }, { 0.105263, 0.2, 0.052632, 0.2 } },
+			Top = { { 0, 0, 0.076923, 1 }, { 0.923077, 0, 0.076923, 1 }, { 0.076923, 0, 0.846154, 0.052632 }, { 0.076923, 0.947368, 0.846154, 0.052632 }, { 0.769231, 0.684211, 0.076923, 0.210526 }, { 0.538462, 0.842105, 0.230769, 0.052632 } },
+		},
+	},
+	GlorboFruttodrillo = {
+		[1] = {
+			Top = { { 0, 0.666667, 1, 0.333333 } },
+			Both = true,
+		},
+		[3] = {
+			Top = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[4] = {
+			Top = { { 0, 0.666667, 1, 0.333333 } },
+			Both = true,
+		},
+		[6] = {
+			Top = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[7] = {
+			Top = { { 0, 0.666667, 1, 0.333333 } },
+			Both = true,
+		},
+		[9] = {
+			Top = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[10] = {
+			Top = { { 0, 0.666667, 1, 0.333333 } },
+			Both = true,
+		},
+		[12] = {
+			Top = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[16] = {
+			Front = { { 0.125, 0.5, 0.160714, 0.5 }, { 0.714286, 0.5, 0.160714, 0.5 } },
+			Right = { { 0.25, 0.5, 0.125, 0.5 }, { 0.5, 0.5, 0.125, 0.5 }, { 0.890625, 0.5, 0.109375, 0.5 } },
+			Left = { { 0.375, 0.5, 0.125, 0.5 }, { 0.625, 0.5, 0.125, 0.5 }, { 0, 0.5, 0.109375, 0.5 } },
+		},
+		[21] = {
+			Front = { { 0.125, 0, 0.125, 0.333333 }, { 0.75, 0, 0.125, 0.333333 } },
+			Right = { { 0.333333, 0, 0.083333, 0.333333 }, { 0.5, 0, 0.083333, 0.333333 }, { 0.666667, 0, 0.083333, 0.333333 }, { 0.833333, 0, 0.083333, 0.333333 } },
+			Left = { { 0.083333, 0, 0.083333, 0.333333 }, { 0.25, 0, 0.083333, 0.333333 }, { 0.416667, 0, 0.083333, 0.333333 }, { 0.583333, 0, 0.083333, 0.333333 } },
+		},
+	},
+	GraipussiMedussi = {
+		[15] = {
+			Right = { { 0.181818, 0.166667, 0.545455, 0.833333 }, { 0.727273, 0.333333, 0.181818, 0.5 }, { 0.181818, 0, 0.363636, 0.166667 }, { 0.090909, 0.166667, 0.090909, 0.666667 }, { 0, 0.333333, 0.090909, 0.333333 }, { 0.909091, 0.5, 0.090909, 0.166667 } },
+			Both = true,
+		},
+	},
+	IndoAli = {
+		[8] = {
+			Front = { { 0, 0, 1, 0.6 }, { 0.214286, 0.6, 0.142857, 0.4 }, { 0.5, 0.6, 0.142857, 0.4 }, { 0.785714, 0.6, 0.142857, 0.4 }, { 0, 0.6, 0.142857, 0.2 }, { 0.357143, 0.6, 0.071429, 0.2 }, { 0.642857, 0.6, 0.071429, 0.2 }, { 0.928571, 0.6, 0.071429, 0.2 }, { 0, 0.8, 0.071429, 0.2 } },
+			Back = { { 0, 0, 1, 0.6 }, { 0.214286, 0.6, 0.142857, 0.4 }, { 0.5, 0.6, 0.142857, 0.4 }, { 0.785714, 0.6, 0.142857, 0.4 }, { 0, 0.6, 0.142857, 0.2 }, { 0.357143, 0.6, 0.071429, 0.2 }, { 0.642857, 0.6, 0.071429, 0.2 }, { 0.928571, 0.6, 0.071429, 0.2 }, { 0, 0.8, 0.071429, 0.2 } },
+			Right = { { 0, 0, 1, 0.6 }, { 0.3, 0.6, 0.2, 0.4 }, { 0.7, 0.6, 0.2, 0.4 }, { 0, 0.6, 0.2, 0.2 }, { 0.5, 0.6, 0.1, 0.2 }, { 0.9, 0.6, 0.1, 0.2 }, { 0, 0.8, 0.1, 0.2 } },
+			Left = { { 0, 0, 1, 0.6 }, { 0.3, 0.6, 0.2, 0.4 }, { 0.7, 0.6, 0.2, 0.4 }, { 0, 0.6, 0.2, 0.2 }, { 0.5, 0.6, 0.1, 0.2 }, { 0.9, 0.6, 0.1, 0.2 }, { 0, 0.8, 0.1, 0.2 } },
+		},
+		[18] = {
+			Front = { { 0, 0.5, 1, 0.166667 }, { 0.428571, 0.166667, 0.571429, 0.166667 }, { 0.428571, 0.833333, 0.571429, 0.166667 }, { 0, 0, 0.428571, 0.166667 } },
+			Both = true,
+		},
+		[21] = {
+			Front = { { 0, 0.5, 1, 0.166667 }, { 0, 0.166667, 0.571429, 0.166667 }, { 0, 0.833333, 0.571429, 0.166667 }, { 0.571429, 0, 0.428571, 0.166667 } },
+			Both = true,
+		},
+	},
+	LaVacaSaturnoSaturnita = {
+		[14] = {
+			Top = { { 0.270833, 0.041667, 0.458333, 0.145833 }, { 0.041667, 0.270833, 0.145833, 0.458333 }, { 0.8125, 0.270833, 0.145833, 0.458333 }, { 0.270833, 0.8125, 0.458333, 0.145833 }, { 0.1875, 0.104167, 0.083333, 0.1875 }, { 0.729167, 0.104167, 0.083333, 0.1875 }, { 0.1875, 0.708333, 0.083333, 0.1875 }, { 0.729167, 0.708333, 0.083333, 0.1875 }, { 0.395833, 0, 0.208333, 0.041667 }, { 0, 0.395833, 0.041667, 0.208333 }, { 0.958333, 0.395833, 0.041667, 0.208333 }, { 0.395833, 0.958333, 0.208333, 0.041667 }, { 0.104167, 0.1875, 0.083333, 0.083333 }, { 0.8125, 0.1875, 0.083333, 0.083333 }, { 0.104167, 0.729167, 0.083333, 0.083333 }, { 0.8125, 0.729167, 0.083333, 0.083333 }, { 0.270833, 0.1875, 0.125, 0.020833 }, { 0.604167, 0.1875, 0.125, 0.020833 }, { 0.270833, 0.75, 0.041667, 0.0625 }, { 0.6875, 0.75, 0.041667, 0.0625 }, { 0.1875, 0.291667, 0.020833, 0.104167 }, { 0.791667, 0.291667, 0.020833, 0.104167 }, { 0.1875, 0.604167, 0.020833, 0.104167 }, { 0.791667, 0.604167, 0.020833, 0.104167 }, { 0.145833, 0.145833, 0.041667, 0.041667 }, { 0.8125, 0.145833, 0.041667, 0.041667 }, { 0.270833, 0.208333, 0.041667, 0.041667 }, { 0.6875, 0.208333, 0.041667, 0.041667 }, { 0.3125, 0.791667, 0.083333, 0.020833 }, { 0.604167, 0.791667, 0.083333, 0.020833 }, { 0.145833, 0.8125, 0.041667, 0.041667 }, { 0.8125, 0.8125, 0.041667, 0.041667 }, { 0.333333, 0.020833, 0.0625, 0.020833 }, { 0.604167, 0.020833, 0.0625, 0.020833 }, { 0.208333, 0.083333, 0.0625, 0.020833 }, { 0.729167, 0.083333, 0.0625, 0.020833 }, { 0.083333, 0.208333, 0.020833, 0.0625 }, { 0.895833, 0.208333, 0.020833, 0.0625 }, { 0.020833, 0.333333, 0.020833, 0.0625 }, { 0.958333, 0.333333, 0.020833, 0.0625 }, { 0.020833, 0.604167, 0.020833, 0.0625 }, { 0.958333, 0.604167, 0.020833, 0.0625 }, { 0.083333, 0.729167, 0.020833, 0.0625 }, { 0.895833, 0.729167, 0.020833, 0.0625 }, { 0.208333, 0.895833, 0.0625, 0.020833 }, { 0.729167, 0.895833, 0.0625, 0.020833 }, { 0.333333, 0.958333, 0.0625, 0.020833 }, { 0.604167, 0.958333, 0.0625, 0.020833 }, { 0.208333, 0.291667, 0.041667, 0.020833 }, { 0.75, 0.291667, 0.041667, 0.020833 }, { 0.208333, 0.666667, 0.020833, 0.041667 }, { 0.770833, 0.666667, 0.020833, 0.041667 }, { 0.25, 0.0625, 0.020833, 0.020833 }, { 0.729167, 0.0625, 0.020833, 0.020833 }, { 0.166667, 0.125, 0.020833, 0.020833 }, { 0.8125, 0.125, 0.020833, 0.020833 }, { 0.125, 0.166667, 0.020833, 0.020833 }, { 0.854167, 0.166667, 0.020833, 0.020833 }, { 0.3125, 0.208333, 0.020833, 0.020833 }, { 0.666667, 0.208333, 0.020833, 0.020833 }, { 0.0625, 0.25, 0.020833, 0.020833 }, { 0.270833, 0.25, 0.020833, 0.020833 }, { 0.708333, 0.25, 0.020833, 0.020833 }, { 0.916667, 0.25, 0.020833, 0.020833 }, { 0.208333, 0.3125, 0.020833, 0.020833 }, { 0.770833, 0.3125, 0.020833, 0.020833 }, { 0.229167, 0.6875, 0.020833, 0.020833 }, { 0.75, 0.6875, 0.020833, 0.020833 }, { 0.0625, 0.729167, 0.020833, 0.020833 }, { 0.270833, 0.729167, 0.020833, 0.020833 }, { 0.708333, 0.729167, 0.020833, 0.020833 }, { 0.916667, 0.729167, 0.020833, 0.020833 }, { 0.3125, 0.770833, 0.020833, 0.020833 }, { 0.666667, 0.770833, 0.020833, 0.020833 }, { 0.125, 0.8125, 0.020833, 0.020833 }, { 0.854167, 0.8125, 0.020833, 0.020833 }, { 0.166667, 0.854167, 0.020833, 0.020833 }, { 0.8125, 0.854167, 0.020833, 0.020833 }, { 0.25, 0.916667, 0.020833, 0.020833 }, { 0.729167, 0.916667, 0.020833, 0.020833 } },
+			Both = true,
+		},
+	},
+	LiriliLarila = {
+		[4] = {
+			Right = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[5] = {
+			Right = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[6] = {
+			Front = { { 0.125, 0, 0.75, 0.2 }, { 0.125, 0.2, 0.125, 0.8 }, { 0.75, 0.2, 0.125, 0.8 } },
+			Both = true,
+		},
+		[10] = {
+			Front = { { 0.117647, 0.153846, 0.705882, 0.423077 }, { 0, 0.576923, 0.588235, 0.153846 }, { 0, 0.230769, 0.117647, 0.346154 }, { 0.823529, 0.192308, 0.058824, 0.346154 }, { 0.588235, 0.576923, 0.058824, 0.115385 }, { 0.058824, 0.192308, 0.058824, 0.038462 } },
+			Both = true,
+		},
+		[11] = {
+			Front = { { 0.176471, 0.153846, 0.705882, 0.423077 }, { 0.411765, 0.576923, 0.588235, 0.153846 }, { 0.882353, 0.230769, 0.117647, 0.346154 }, { 0.117647, 0.192308, 0.058824, 0.346154 }, { 0.352941, 0.576923, 0.058824, 0.115385 }, { 0.882353, 0.192308, 0.058824, 0.038462 } },
+			Both = true,
+		},
+		[18] = {
+			Front = { { 0.363636, 0, 0.045455, 0.1 }, { 0.590909, 0, 0.045455, 0.1 }, { 0, 0.45, 0.090909, 0.05 }, { 0.909091, 0.45, 0.090909, 0.05 } },
+			Both = true,
+		},
+		[19] = {
+			Front = { { 0.363636, 0, 0.045455, 0.1 }, { 0.590909, 0, 0.045455, 0.1 }, { 0, 0.45, 0.090909, 0.05 }, { 0.909091, 0.45, 0.090909, 0.05 } },
+			Both = true,
+		},
+		[20] = {
+			Front = { { 0.363636, 0, 0.045455, 0.1 }, { 0.590909, 0, 0.045455, 0.1 }, { 0, 0.45, 0.090909, 0.05 }, { 0.909091, 0.45, 0.090909, 0.05 } },
+			Both = true,
+		},
+		[21] = {
+			Front = { { 0.227273, 0, 0.045455, 0.1 }, { 0.772727, 0, 0.045455, 0.1 }, { 0.909091, 0.35, 0.090909, 0.05 }, { 0.909091, 0.75, 0.090909, 0.05 }, { 0.045455, 0.35, 0.045455, 0.05 }, { 0.045455, 0.75, 0.045455, 0.05 } },
+			Both = true,
+		},
+		[22] = {
+			Front = { { 0.181818, 0, 0.045455, 0.1 }, { 0.727273, 0, 0.045455, 0.1 }, { 0, 0.35, 0.090909, 0.05 }, { 0, 0.75, 0.090909, 0.05 }, { 0.909091, 0.35, 0.045455, 0.05 }, { 0.909091, 0.75, 0.045455, 0.05 } },
+			Both = true,
+		},
+		[25] = {
+			Back = { { 0, 0, 1, 1 } },
+			Right = { { 0, 0, 0.846154, 1 }, { 0.846154, 0, 0.153846, 0.666667 } },
+			Left = { { 0.153846, 0, 0.846154, 1 }, { 0, 0, 0.153846, 0.666667 } },
+		},
+		[27] = {
+			Front = { { 0, 0, 1, 1 } },
+			Back = { { 0, 0, 1, 1 } },
+			Right = { { 0, 0, 1, 1 } },
+			Left = { { 0, 0, 1, 1 } },
+			Top = { { 0, 0, 1, 1 } },
+			Bottom = { { 0.1, 0.2, 0.1, 0.3 }, { 0.8, 0.2, 0.1, 0.3 } },
+		},
+		[29] = {
+			Front = { { 0.071429, 0.1875, 0.071429, 0.0625 }, { 0.857143, 0.1875, 0.071429, 0.0625 } },
+			Both = true,
+		},
+		[30] = {
+			Front = { { 0, 0.5625, 0.142857, 0.0625 }, { 0.857143, 0.5625, 0.142857, 0.0625 } },
+			Both = true,
+		},
+		[31] = {
+			Right = { { 0, 0.5625, 0.142857, 0.0625 }, { 0.857143, 0.5625, 0.142857, 0.0625 } },
+			Both = true,
+		},
+		[32] = {
+			Front = { { 0.071429, 0.1875, 0.071429, 0.0625 }, { 0.857143, 0.1875, 0.071429, 0.0625 } },
+			Both = true,
+		},
+		[33] = {
+			Right = { { 0.071429, 0.1875, 0.071429, 0.0625 }, { 0.857143, 0.1875, 0.071429, 0.0625 } },
+			Both = true,
+		},
+		[34] = {
+			Right = { { 0.071429, 0.1875, 0.071429, 0.0625 }, { 0.857143, 0.1875, 0.071429, 0.0625 } },
+			Both = true,
+		},
+		[36] = {
+			Back = { { 0, 0, 1, 1 } },
+			Right = { { 0, 0, 0.846154, 1 }, { 0.846154, 0, 0.153846, 0.666667 } },
+			Left = { { 0.153846, 0, 0.846154, 1 }, { 0, 0, 0.153846, 0.666667 } },
+		},
+		[38] = {
+			Front = { { 0, 0, 1, 1 } },
+			Back = { { 0, 0, 1, 1 } },
+			Right = { { 0, 0, 1, 1 } },
+			Left = { { 0, 0, 1, 1 } },
+			Top = { { 0, 0, 1, 1 } },
+			Bottom = { { 0.1, 0.2, 0.1, 0.3 }, { 0.8, 0.2, 0.1, 0.3 } },
+		},
+		[40] = {
+			Front = { { 0.071429, 0.1875, 0.071429, 0.0625 }, { 0.857143, 0.1875, 0.071429, 0.0625 } },
+			Both = true,
+		},
+		[41] = {
+			Front = { { 0, 0.5625, 0.142857, 0.0625 }, { 0.857143, 0.5625, 0.142857, 0.0625 } },
+			Both = true,
+		},
+		[42] = {
+			Right = { { 0, 0.5625, 0.142857, 0.0625 }, { 0.857143, 0.5625, 0.142857, 0.0625 } },
+			Both = true,
+		},
+		[43] = {
+			Front = { { 0.071429, 0.1875, 0.071429, 0.0625 }, { 0.857143, 0.1875, 0.071429, 0.0625 } },
+			Both = true,
+		},
+		[44] = {
+			Right = { { 0.071429, 0.1875, 0.071429, 0.0625 }, { 0.857143, 0.1875, 0.071429, 0.0625 } },
+			Both = true,
+		},
+		[45] = {
+			Right = { { 0.071429, 0.1875, 0.071429, 0.0625 }, { 0.857143, 0.1875, 0.071429, 0.0625 } },
+			Both = true,
+		},
+	},
+	Morangofanto2 = {
+		[12] = {
+			Front = { { 0, 0, 1, 0.333333 }, { 0.285714, 0.333333, 0.214286, 0.166667 }, { 0.642857, 0.333333, 0.214286, 0.166667 }, { 0.071429, 0.333333, 0.071429, 0.166667 }, { 0.357143, 0.5, 0.071429, 0.166667 }, { 0.714286, 0.5, 0.071429, 0.166667 } },
+			Back = { { 0, 0, 1, 0.333333 }, { 0.142857, 0.333333, 0.214286, 0.166667 }, { 0.5, 0.333333, 0.214286, 0.166667 }, { 0.857143, 0.333333, 0.071429, 0.166667 }, { 0.214286, 0.5, 0.071429, 0.166667 }, { 0.571429, 0.5, 0.071429, 0.166667 } },
+			Right = { { 0, 0, 1, 0.333333 }, { 0.083333, 0.333333, 0.25, 0.166667 }, { 0.416667, 0.333333, 0.25, 0.166667 }, { 0.75, 0.333333, 0.166667, 0.166667 }, { 0.166667, 0.5, 0.083333, 0.166667 }, { 0.5, 0.5, 0.083333, 0.166667 }, { 0.833333, 0.5, 0.083333, 0.166667 } },
+			Top = { { 0, 0, 1, 1 } },
+		},
+		[13] = {
+			Front = { { 0, 0, 1, 0.333333 }, { 0.142857, 0.333333, 0.214286, 0.166667 }, { 0.5, 0.333333, 0.214286, 0.166667 }, { 0.857143, 0.333333, 0.071429, 0.166667 }, { 0.214286, 0.5, 0.071429, 0.166667 }, { 0.571429, 0.5, 0.071429, 0.166667 } },
+			Back = { { 0, 0, 1, 0.333333 }, { 0.285714, 0.333333, 0.214286, 0.166667 }, { 0.642857, 0.333333, 0.214286, 0.166667 }, { 0.071429, 0.333333, 0.071429, 0.166667 }, { 0.357143, 0.5, 0.071429, 0.166667 }, { 0.714286, 0.5, 0.071429, 0.166667 } },
+			Left = { { 0, 0, 1, 0.333333 }, { 0.333333, 0.333333, 0.25, 0.166667 }, { 0.666667, 0.333333, 0.25, 0.166667 }, { 0.083333, 0.333333, 0.166667, 0.166667 }, { 0.083333, 0.5, 0.083333, 0.166667 }, { 0.416667, 0.5, 0.083333, 0.166667 }, { 0.75, 0.5, 0.083333, 0.166667 } },
+			Top = { { 0, 0, 1, 1 } },
+		},
+		[14] = {
+			Front = { { 0, 0, 1, 0.333333 }, { 0.285714, 0.333333, 0.214286, 0.166667 }, { 0.642857, 0.333333, 0.214286, 0.166667 }, { 0.071429, 0.333333, 0.071429, 0.166667 }, { 0.357143, 0.5, 0.071429, 0.166667 }, { 0.714286, 0.5, 0.071429, 0.166667 } },
+			Back = { { 0, 0, 1, 0.333333 }, { 0.142857, 0.333333, 0.214286, 0.166667 }, { 0.5, 0.333333, 0.214286, 0.166667 }, { 0.857143, 0.333333, 0.071429, 0.166667 }, { 0.214286, 0.5, 0.071429, 0.166667 }, { 0.571429, 0.5, 0.071429, 0.166667 } },
+			Right = { { 0, 0, 1, 0.333333 }, { 0.333333, 0.333333, 0.25, 0.166667 }, { 0.666667, 0.333333, 0.25, 0.166667 }, { 0.083333, 0.333333, 0.166667, 0.166667 }, { 0.083333, 0.5, 0.083333, 0.166667 }, { 0.416667, 0.5, 0.083333, 0.166667 }, { 0.75, 0.5, 0.083333, 0.166667 } },
+			Top = { { 0, 0, 1, 1 } },
+		},
+		[15] = {
+			Front = { { 0, 0, 1, 0.333333 }, { 0.142857, 0.333333, 0.214286, 0.166667 }, { 0.5, 0.333333, 0.214286, 0.166667 }, { 0.857143, 0.333333, 0.071429, 0.166667 }, { 0.214286, 0.5, 0.071429, 0.166667 }, { 0.571429, 0.5, 0.071429, 0.166667 } },
+			Back = { { 0, 0, 1, 0.333333 }, { 0.285714, 0.333333, 0.214286, 0.166667 }, { 0.642857, 0.333333, 0.214286, 0.166667 }, { 0.071429, 0.333333, 0.071429, 0.166667 }, { 0.357143, 0.5, 0.071429, 0.166667 }, { 0.714286, 0.5, 0.071429, 0.166667 } },
+			Left = { { 0, 0, 1, 0.333333 }, { 0.083333, 0.333333, 0.25, 0.166667 }, { 0.416667, 0.333333, 0.25, 0.166667 }, { 0.75, 0.333333, 0.166667, 0.166667 }, { 0.166667, 0.5, 0.083333, 0.166667 }, { 0.5, 0.5, 0.083333, 0.166667 }, { 0.833333, 0.5, 0.083333, 0.166667 } },
+			Top = { { 0, 0, 1, 1 } },
+		},
+		[17] = {
+			Top = { { 0.388889, 0.214286, 0.611111, 0.571429 }, { 0.111111, 0.357143, 0.277778, 0.285714 }, { 0.555556, 0.142857, 0.444444, 0.071429 }, { 0.555556, 0.785714, 0.444444, 0.071429 }, { 0.833333, 0.071429, 0.166667, 0.071429 }, { 0.222222, 0.285714, 0.166667, 0.071429 }, { 0.222222, 0.642857, 0.166667, 0.071429 }, { 0.833333, 0.857143, 0.166667, 0.071429 }, { 0.055556, 0.428571, 0.055556, 0.142857 } },
+			Both = true,
+		},
+		[18] = {
+			Top = { { 0, 0.214286, 0.611111, 0.571429 }, { 0.611111, 0.357143, 0.277778, 0.285714 }, { 0, 0.142857, 0.444444, 0.071429 }, { 0, 0.785714, 0.444444, 0.071429 }, { 0, 0.071429, 0.166667, 0.071429 }, { 0.611111, 0.285714, 0.166667, 0.071429 }, { 0.611111, 0.642857, 0.166667, 0.071429 }, { 0, 0.857143, 0.166667, 0.071429 }, { 0.888889, 0.428571, 0.055556, 0.142857 } },
+			Both = true,
+		},
+		[19] = {
+			Top = { { 0.388889, 0.214286, 0.611111, 0.571429 }, { 0.111111, 0.357143, 0.277778, 0.285714 }, { 0.555556, 0.142857, 0.444444, 0.071429 }, { 0.555556, 0.785714, 0.444444, 0.071429 }, { 0.833333, 0.071429, 0.166667, 0.071429 }, { 0.222222, 0.285714, 0.166667, 0.071429 }, { 0.222222, 0.642857, 0.166667, 0.071429 }, { 0.833333, 0.857143, 0.166667, 0.071429 }, { 0.055556, 0.428571, 0.055556, 0.142857 } },
+			Both = true,
+		},
+		[20] = {
+			Top = { { 0, 0.214286, 0.611111, 0.571429 }, { 0.611111, 0.357143, 0.277778, 0.285714 }, { 0, 0.142857, 0.444444, 0.071429 }, { 0, 0.785714, 0.444444, 0.071429 }, { 0, 0.071429, 0.166667, 0.071429 }, { 0.611111, 0.285714, 0.166667, 0.071429 }, { 0.611111, 0.642857, 0.166667, 0.071429 }, { 0, 0.857143, 0.166667, 0.071429 }, { 0.888889, 0.428571, 0.055556, 0.142857 } },
+			Both = true,
+		},
+		[23] = {
+			Front = { { 0.25, 0, 0.5, 1 }, { 0, 0.428571, 0.25, 0.285714 }, { 0.75, 0.428571, 0.25, 0.285714 }, { 0, 0, 0.25, 0.142857 }, { 0.75, 0, 0.25, 0.142857 } },
+			Both = true,
+		},
+		[24] = {
+			Front = { { 0.25, 0, 0.5, 1 }, { 0, 0.428571, 0.25, 0.285714 }, { 0.75, 0.428571, 0.25, 0.285714 }, { 0, 0, 0.25, 0.142857 }, { 0.75, 0, 0.25, 0.142857 } },
+			Both = true,
+		},
+	},
+	Morbura = {
+		[2] = {
+			Front = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[4] = {
+			Front = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[11] = {
+			Front = { { 0, 0, 1, 0.214286 }, { 0, 0.214286, 0.285714, 0.142857 }, { 0.714286, 0.214286, 0.285714, 0.142857 }, { 0.285714, 0.214286, 0.142857, 0.071429 }, { 0.571429, 0.214286, 0.142857, 0.071429 }, { 0, 0.357143, 0.142857, 0.071429 }, { 0.857143, 0.357143, 0.142857, 0.071429 }, { 0, 0.428571, 0.071429, 0.071429 }, { 0.928571, 0.428571, 0.071429, 0.071429 } },
+			Back = { { 0, 0, 1, 1 } },
+			Right = { { 0, 0, 1, 1 } },
+			Left = { { 0, 0, 1, 1 } },
+			Top = { { 0, 0, 1, 1 } },
+		},
+		[12] = {
+			Front = { { 0.6, 0.714286, 0.4, 0.285714 }, { 0.2, 0.571429, 0.466667, 0.142857 }, { 0.133333, 0.285714, 0.133333, 0.285714 }, { 0.4, 0.714286, 0.2, 0.142857 }, { 0, 0, 0.066667, 0.285714 }, { 0.066667, 0.142857, 0.066667, 0.285714 }, { 0.266667, 0.428571, 0.133333, 0.142857 } },
+			Both = true,
+		},
+		[13] = {
+			Front = { { 0, 0.714286, 0.4, 0.285714 }, { 0.333333, 0.571429, 0.466667, 0.142857 }, { 0.733333, 0.285714, 0.133333, 0.285714 }, { 0.4, 0.714286, 0.2, 0.142857 }, { 0.933333, 0, 0.066667, 0.285714 }, { 0.866667, 0.142857, 0.066667, 0.285714 }, { 0.6, 0.428571, 0.133333, 0.142857 } },
+			Both = true,
+		},
+		[30] = {
+			Front = { { 0, 0.3, 0.666667, 0.7 }, { 0.666667, 0.6, 0.333333, 0.4 }, { 0, 0, 0.333333, 0.3 } },
+			Both = true,
+		},
+		[31] = {
+			Front = { { 0.125, 0.352941, 0.25, 0.235294 }, { 0.375, 0.588235, 0.25, 0.235294 }, { 0, 0, 0.125, 0.352941 }, { 0.625, 0.705882, 0.125, 0.235294 }, { 0.75, 0.882353, 0.25, 0.117647 }, { 0.125, 0.176471, 0.125, 0.176471 }, { 0.375, 0.470588, 0.125, 0.117647 }, { 0.25, 0.588235, 0.125, 0.117647 }, { 0.5, 0.823529, 0.125, 0.058824 }, { 0.75, 0.823529, 0.125, 0.058824 } },
+			Both = true,
+		},
+		[33] = {
+			Front = { { 0, 0.2, 0.153846, 0.4 }, { 0.615385, 0.866667, 0.384615, 0.133333 }, { 0.153846, 0.4, 0.076923, 0.4 }, { 0.230769, 0.666667, 0.153846, 0.2 }, { 0.384615, 0.8, 0.230769, 0.133333 }, { 0, 0, 0.076923, 0.2 }, { 0.076923, 0.6, 0.076923, 0.133333 }, { 0.230769, 0.6, 0.076923, 0.066667 }, { 0.384615, 0.733333, 0.076923, 0.066667 }, { 0.615385, 0.8, 0.076923, 0.066667 } },
+			Both = true,
+		},
+		[42] = {
+			Front = { { 0.333333, 0.3, 0.666667, 0.7 }, { 0, 0.6, 0.333333, 0.4 }, { 0.666667, 0, 0.333333, 0.3 } },
+			Both = true,
+		},
+		[43] = {
+			Front = { { 0.625, 0.352941, 0.25, 0.235294 }, { 0.375, 0.588235, 0.25, 0.235294 }, { 0.875, 0, 0.125, 0.352941 }, { 0.25, 0.705882, 0.125, 0.235294 }, { 0, 0.882353, 0.25, 0.117647 }, { 0.75, 0.176471, 0.125, 0.176471 }, { 0.5, 0.470588, 0.125, 0.117647 }, { 0.625, 0.588235, 0.125, 0.117647 }, { 0.125, 0.823529, 0.125, 0.058824 }, { 0.375, 0.823529, 0.125, 0.058824 } },
+			Both = true,
+		},
+		[45] = {
+			Front = { { 0.846154, 0.2, 0.153846, 0.4 }, { 0, 0.866667, 0.384615, 0.133333 }, { 0.769231, 0.4, 0.076923, 0.4 }, { 0.615385, 0.666667, 0.153846, 0.2 }, { 0.384615, 0.8, 0.230769, 0.133333 }, { 0.923077, 0, 0.076923, 0.2 }, { 0.846154, 0.6, 0.076923, 0.133333 }, { 0.692308, 0.6, 0.076923, 0.066667 }, { 0.538462, 0.733333, 0.076923, 0.066667 }, { 0.307692, 0.8, 0.076923, 0.066667 } },
+			Both = true,
+		},
+		[53] = {
+			Front = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[54] = {
+			Front = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[55] = {
+			Right = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[56] = {
+			Front = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[57] = {
+			Front = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[58] = {
+			Right = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+	},
+	OdinDinDinDun = {
+		[7] = {
+			Top = { { 0.133333, 0.142857, 0.733333, 0.714286 }, { 0.266667, 0, 0.466667, 0.142857 }, { 0.266667, 0.857143, 0.466667, 0.142857 }, { 0.066667, 0.285714, 0.066667, 0.428571 }, { 0.866667, 0.285714, 0.066667, 0.428571 }, { 0, 0.428571, 0.066667, 0.142857 }, { 0.933333, 0.428571, 0.066667, 0.142857 } },
+			Both = true,
+		},
+	},
+	OrangutiniAnanassini = {
+		[5] = {
+			Front = { { 0.25, 0.2, 0.375, 0.8 }, { 0.125, 0.3, 0.125, 0.5 }, { 0.625, 0.4, 0.125, 0.4 }, { 0, 0.6, 0.125, 0.3 }, { 0.75, 0.6, 0.125, 0.3 }, { 0.375, 0, 0.125, 0.2 }, { 0.25, 0.1, 0.125, 0.1 }, { 0.875, 0.8, 0.125, 0.1 } },
+			Both = true,
+		},
+		[6] = {
+			Right = { { 0.25, 0.2, 0.375, 0.8 }, { 0.125, 0.3, 0.125, 0.5 }, { 0.625, 0.4, 0.125, 0.4 }, { 0, 0.6, 0.125, 0.3 }, { 0.75, 0.6, 0.125, 0.3 }, { 0.375, 0, 0.125, 0.2 }, { 0.25, 0.1, 0.125, 0.1 }, { 0.875, 0.8, 0.125, 0.1 } },
+			Both = true,
+		},
+	},
+	OrcaleroOrcala = {
+		[8] = {
+			Front = { { 0, 0, 1, 0.5 }, { 0, 0.5, 0.090909, 0.5 }, { 0.181818, 0.5, 0.090909, 0.5 }, { 0.363636, 0.5, 0.090909, 0.5 }, { 0.545455, 0.5, 0.090909, 0.5 }, { 0.727273, 0.5, 0.090909, 0.5 }, { 0.909091, 0.5, 0.090909, 0.5 } },
+			Both = true,
+		},
+		[14] = {
+			Top = { { 0.285714, 0.142857, 0.428571, 0.428571 }, { 0.142857, 0.428571, 0.142857, 0.571429 }, { 0.714286, 0.428571, 0.142857, 0.571429 }, { 0.357143, 0, 0.285714, 0.142857 }, { 0.285714, 0.571429, 0.142857, 0.142857 }, { 0.571429, 0.571429, 0.142857, 0.142857 }, { 0.214286, 0.285714, 0.071429, 0.142857 }, { 0.714286, 0.285714, 0.071429, 0.142857 }, { 0.285714, 0.714286, 0.071429, 0.142857 }, { 0.642857, 0.714286, 0.071429, 0.142857 } },
+			Both = true,
+		},
+	},
+	PaPaPimPaPaPum = {
+		[7] = {
+			Top = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+	},
+	PrrPrrAquapim = {
+		[7] = {
+			Front = { { 0.625, 0, 0.321429, 0.6 }, { 0.1875, 0, 0.1875, 0.6 }, { 0, 0.4, 0.1875, 0.6 }, { 0.5, 0.2, 0.125, 0.6 }, { 0.625, 0.6, 0.1875, 0.4 }, { 0.053571, 0, 0.0625, 0.4 }, { 0.375, 0.8, 0.0625, 0.2 }, { 0, 0.2, 0.053571, 0.2 } },
+			Both = true,
+		},
+		[8] = {
+			Front = { { 0.053571, 0, 0.321429, 0.6 }, { 0.625, 0, 0.1875, 0.6 }, { 0.8125, 0.4, 0.1875, 0.6 }, { 0.375, 0.2, 0.125, 0.6 }, { 0.1875, 0.6, 0.1875, 0.4 }, { 0.883929, 0, 0.0625, 0.4 }, { 0.5625, 0.8, 0.0625, 0.2 }, { 0.946429, 0.2, 0.053571, 0.2 } },
+			Both = true,
+		},
+		[9] = {
+			Front = { { 0.25, 0, 0.3125, 0.6 }, { 0, 0, 0.1875, 0.6 }, { 0.116071, 0.8, 0.446429, 0.2 }, { 0.75, 0, 0.133929, 0.6 }, { 0.75, 0.8, 0.196429, 0.2 }, { 0.25, 0.6, 0.1875, 0.2 }, { 0.625, 0.2, 0.125, 0.2 }, { 0.116071, 0.6, 0.071429, 0.2 }, { 0.883929, 0, 0.0625, 0.2 }, { 0.1875, 0.4, 0.0625, 0.2 }, { 0.625, 0.4, 0.0625, 0.2 }, { 0.5, 0.6, 0.0625, 0.2 }, { 0.75, 0.6, 0.0625, 0.2 }, { 0.883929, 0.6, 0.0625, 0.2 } },
+			Both = true,
+		},
+		[13] = {
+			Front = { { 0.122449, 0, 0.44898, 0.666667 }, { 0.571429, 0, 0.142857, 0.5 }, { 0.285714, 0.666667, 0.142857, 0.166667 } },
+			Both = true,
+		},
+		[14] = {
+			Front = { { 0.428571, 0, 0.44898, 0.666667 }, { 0.285714, 0, 0.142857, 0.5 }, { 0.571429, 0.666667, 0.142857, 0.166667 } },
+			Both = true,
+		},
+		[16] = {
+			Front = { { 0.318182, 0, 0.363636, 0.333333 }, { 0.318182, 0.666667, 0.363636, 0.238095 }, { 0, 0.333333, 0.227273, 0.333333 }, { 0.772727, 0.333333, 0.227273, 0.333333 }, { 0.12987, 0, 0.142857, 0.333333 }, { 0.727273, 0, 0.142857, 0.333333 }, { 0.409091, 0.333333, 0.181818, 0.111111 }, { 0.409091, 0.904762, 0.181818, 0.095238 }, { 0.318182, 0.555556, 0.090909, 0.111111 }, { 0.590909, 0.555556, 0.090909, 0.111111 }, { 0.227273, 0.333333, 0.045455, 0.111111 }, { 0.727273, 0.333333, 0.045455, 0.111111 } },
+			Back = { { 0.318182, 0, 0.363636, 0.333333 }, { 0.318182, 0.666667, 0.363636, 0.238095 }, { 0, 0.333333, 0.227273, 0.333333 }, { 0.772727, 0.333333, 0.227273, 0.333333 }, { 0.12987, 0, 0.142857, 0.333333 }, { 0.727273, 0, 0.142857, 0.333333 }, { 0.409091, 0.333333, 0.181818, 0.111111 }, { 0.409091, 0.904762, 0.181818, 0.095238 }, { 0.318182, 0.555556, 0.090909, 0.111111 }, { 0.590909, 0.555556, 0.090909, 0.111111 }, { 0.227273, 0.333333, 0.045455, 0.111111 }, { 0.727273, 0.333333, 0.045455, 0.111111 } },
+			Right = { { 0.318182, 0, 0.363636, 0.333333 }, { 0.318182, 0.666667, 0.363636, 0.238095 }, { 0, 0.333333, 0.227273, 0.333333 }, { 0.772727, 0.333333, 0.227273, 0.333333 }, { 0.12987, 0, 0.142857, 0.333333 }, { 0.727273, 0, 0.142857, 0.333333 }, { 0.409091, 0.333333, 0.181818, 0.111111 }, { 0.409091, 0.904762, 0.181818, 0.095238 }, { 0.318182, 0.555556, 0.090909, 0.111111 }, { 0.590909, 0.555556, 0.090909, 0.111111 }, { 0.227273, 0.333333, 0.045455, 0.111111 }, { 0.727273, 0.333333, 0.045455, 0.111111 } },
+			Left = { { 0.318182, 0, 0.363636, 0.333333 }, { 0.318182, 0.666667, 0.363636, 0.238095 }, { 0, 0.333333, 0.227273, 0.333333 }, { 0.772727, 0.333333, 0.227273, 0.333333 }, { 0.12987, 0, 0.142857, 0.333333 }, { 0.727273, 0, 0.142857, 0.333333 }, { 0.409091, 0.333333, 0.181818, 0.111111 }, { 0.409091, 0.904762, 0.181818, 0.095238 }, { 0.318182, 0.555556, 0.090909, 0.111111 }, { 0.590909, 0.555556, 0.090909, 0.111111 }, { 0.227273, 0.333333, 0.045455, 0.111111 }, { 0.727273, 0.333333, 0.045455, 0.111111 } },
+			Top = { { 0.363636, 0.318182, 0.272727, 0.363636 }, { 0.318182, 0, 0.363636, 0.181818 }, { 0, 0.318182, 0.181818, 0.363636 }, { 0.818182, 0.318182, 0.181818, 0.363636 }, { 0.318182, 0.818182, 0.363636, 0.181818 }, { 0.12987, 0, 0.097403, 0.227273 }, { 0.772727, 0, 0.097403, 0.227273 }, { 0, 0.772727, 0.227273, 0.097403 }, { 0.772727, 0.772727, 0.227273, 0.097403 }, { 0, 0.12987, 0.12987, 0.142857 }, { 0.87013, 0.12987, 0.12987, 0.142857 }, { 0.12987, 0.87013, 0.142857, 0.12987 }, { 0.727273, 0.87013, 0.142857, 0.12987 }, { 0.272727, 0.409091, 0.090909, 0.181818 }, { 0.636364, 0.409091, 0.090909, 0.181818 }, { 0.363636, 0.181818, 0.272727, 0.045455 }, { 0.181818, 0.363636, 0.045455, 0.272727 }, { 0.772727, 0.363636, 0.045455, 0.272727 }, { 0.363636, 0.772727, 0.272727, 0.045455 }, { 0.409091, 0.272727, 0.181818, 0.045455 }, { 0.409091, 0.681818, 0.181818, 0.045455 }, { 0.227273, 0, 0.045455, 0.12987 }, { 0.727273, 0, 0.045455, 0.12987 }, { 0, 0.727273, 0.12987, 0.045455 }, { 0.87013, 0.727273, 0.12987, 0.045455 }, { 0.084416, 0.084416, 0.045455, 0.045455 }, { 0.87013, 0.084416, 0.045455, 0.045455 }, { 0.318182, 0.363636, 0.045455, 0.045455 }, { 0.636364, 0.363636, 0.045455, 0.045455 }, { 0.318182, 0.590909, 0.045455, 0.045455 }, { 0.636364, 0.590909, 0.045455, 0.045455 }, { 0.084416, 0.87013, 0.045455, 0.045455 }, { 0.87013, 0.87013, 0.045455, 0.045455 } },
+		},
+		[31] = {
+			Right = { { 0.375, 0.166667, 0.375, 0.5 } },
+			Both = true,
+		},
+		[32] = {
+			Right = { { 0, 0.166667, 0.375, 0.5 }, { 0, 0, 0.25, 0.166667 } },
+			Both = true,
+		},
+		[39] = {
+			Right = { { 0.375, 0.166667, 0.375, 0.5 } },
+			Both = true,
+		},
+		[40] = {
+			Right = { { 0, 0.166667, 0.375, 0.5 }, { 0, 0, 0.25, 0.166667 } },
+			Both = true,
+		},
+		[42] = {
+			Right = { { 0.548387, 0.266667, 0.16129, 0.466667 }, { 0.709677, 0.433333, 0.290323, 0.133333 }, { 0.516129, 0.4, 0.032258, 0.2 }, { 0.709677, 0.333333, 0.032258, 0.1 }, { 0.709677, 0.566667, 0.032258, 0.1 }, { 0.516129, 0.266667, 0.032258, 0.066667 }, { 0.516129, 0.666667, 0.032258, 0.066667 } },
+			Both = true,
+		},
+	},
+	TaTaTaSahur = {
+		[14] = {
+			Front = { { 0.166667, 0.166667, 0.666667, 0.5 }, { 0.333333, 0, 0.333333, 0.166667 }, { 0.333333, 0.666667, 0.333333, 0.166667 }, { 0.166667, 0.833333, 0.333333, 0.166667 }, { 0, 0.333333, 0.166667, 0.166667 }, { 0.833333, 0.333333, 0.166667, 0.166667 }, { 0.833333, 0.666667, 0.166667, 0.166667 } },
+			Both = true,
+		},
+	},
+	TralaleroTralala = {
+		[2] = {
+			Front = { { 0.111111, 0, 0.222222, 1 }, { 0.666667, 0, 0.222222, 1 } },
+			Right = { { 0.153846, 0, 0.153846, 0.5 }, { 0.461538, 0, 0.153846, 0.5 }, { 0.769231, 0, 0.153846, 0.5 } },
+			Left = { { 0.076923, 0, 0.153846, 0.5 }, { 0.384615, 0, 0.153846, 0.5 }, { 0.692308, 0, 0.153846, 0.5 } },
+		},
+		[8] = {
+			Front = { { 0, 0.5, 0.222222, 0.5 }, { 0.777778, 0.5, 0.222222, 0.5 } },
+			Right = { { 0.1, 0.5, 0.2, 0.5 }, { 0.6, 0.5, 0.2, 0.5 } },
+			Left = { { 0.2, 0.5, 0.2, 0.5 }, { 0.7, 0.5, 0.2, 0.5 } },
+		},
+		[12] = {
+			Front = { { 0, 0, 1, 1 } },
+			Back = { { 0, 0, 0.285714, 1 }, { 0.714286, 0, 0.285714, 1 } },
+			Right = { { 0, 0, 1, 1 } },
+			Left = { { 0, 0, 1, 1 } },
+			Top = { { 0, 0, 1, 1 } },
+			Bottom = { { 0, 0, 1, 1 } },
+		},
+		[15] = {
+			Right = { { 0.461538, 0.047619, 0.461538, 0.857143 }, { 0, 0, 0.461538, 0.285714 }, { 0.923077, 0.142857, 0.076923, 0.571429 }, { 0.153846, 0.809524, 0.307692, 0.142857 }, { 0.461538, 0, 0.384615, 0.047619 }, { 0.076923, 0.285714, 0.384615, 0.047619 }, { 0.461538, 0.904762, 0.384615, 0.047619 }, { 0.384615, 0.333333, 0.076923, 0.047619 }, { 0.384615, 0.761905, 0.076923, 0.047619 } },
+			Both = true,
+		},
+		[17] = {
+			Right = { { 0, 0.666667, 0.714286, 0.222222 }, { 0.142857, 0, 0.428571, 0.222222 }, { 0, 0.888889, 0.571429, 0.055556 }, { 0.571429, 0.055556, 0.142857, 0.166667 }, { 0.285714, 0.222222, 0.285714, 0.055556 }, { 0, 0.944444, 0.285714, 0.055556 } },
+			Left = { { 0.285714, 0.055556, 0.571429, 0.833333 }, { 0, 0.333333, 0.285714, 0.333333 }, { 0.857143, 0.333333, 0.142857, 0.666667 }, { 0.428571, 0, 0.428571, 0.055556 }, { 0.428571, 0.888889, 0.428571, 0.055556 }, { 0.714286, 0.944444, 0.142857, 0.055556 } },
+		},
+		[19] = {
+			Right = { { 0.3, 0.272727, 0.4, 0.727273 }, { 0.1, 0.181818, 0.2, 0.272727 }, { 0.3, 0.181818, 0.35, 0.090909 }, { 0.7, 0.454545, 0.05, 0.545455 }, { 0.2, 0.454545, 0.1, 0.181818 }, { 0.15, 0.454545, 0.05, 0.090909 } },
+			Both = true,
+		},
+		[22] = {
+			Front = { { 0, 0.5, 1, 0.5 } },
+			Back = { { 0, 0.5, 1, 0.5 } },
+			Right = { { 0, 0.5, 1, 0.5 } },
+			Left = { { 0, 0.5, 1, 0.5 } },
+			Bottom = { { 0, 0, 1, 1 } },
+		},
+		[23] = {
+			Right = { { 0, 0.4, 0.666667, 0.2 }, { 0.5, 0.2, 0.166667, 0.2 } },
+			Both = true,
+		},
+		[27] = {
+			Front = { { 0, 0.5, 1, 0.5 } },
+			Back = { { 0, 0.5, 1, 0.5 } },
+			Right = { { 0, 0.5, 1, 0.5 } },
+			Left = { { 0, 0.5, 1, 0.5 } },
+			Bottom = { { 0, 0, 1, 1 } },
+		},
+		[28] = {
+			Right = { { 0, 0.4, 0.666667, 0.2 }, { 0.5, 0.2, 0.166667, 0.2 } },
+			Both = true,
+		},
+		[32] = {
+			Front = { { 0, 0.5, 1, 0.5 } },
+			Back = { { 0, 0.5, 1, 0.5 } },
+			Right = { { 0, 0.5, 1, 0.5 } },
+			Left = { { 0, 0.5, 1, 0.5 } },
+			Bottom = { { 0, 0, 1, 1 } },
+		},
+		[33] = {
+			Right = { { 0, 0.4, 0.666667, 0.2 }, { 0.5, 0.2, 0.166667, 0.2 } },
+			Both = true,
+		},
+	},
+	TrippiTroppi = {
+		[8] = {
+			Front = { { 0.2, 0.333333, 0.6, 0.666667 }, { 0.8, 0.5, 0.2, 0.5 }, { 0.4, 0, 0.2, 0.333333 }, { 0, 0.666667, 0.2, 0.333333 }, { 0.6, 0.166667, 0.2, 0.166667 } },
+			Both = true,
+		},
+		[9] = {
+			Front = { { 0.2, 0.333333, 0.6, 0.666667 }, { 0.8, 0.5, 0.2, 0.5 }, { 0.4, 0, 0.2, 0.333333 }, { 0, 0.666667, 0.2, 0.333333 }, { 0.6, 0.166667, 0.2, 0.166667 } },
+			Both = true,
+		},
+		[10] = {
+			Front = { { 0, 0, 0.214286, 0.25 }, { 0.785714, 0, 0.214286, 0.25 }, { 0, 0.75, 0.214286, 0.25 }, { 0.785714, 0.75, 0.214286, 0.25 } },
+			Both = true,
+		},
+		[18] = {
+			Top = { { 0.1, 0, 0.8, 0.8 }, { 0.3, 0.8, 0.4, 0.2 }, { 0, 0.2, 0.1, 0.4 }, { 0.9, 0.2, 0.1, 0.4 } },
+			Both = true,
+		},
+	},
+	TrulimeroTrulichina = {
+		[6] = {
+			Front = { { 0, 0.333333, 0.714286, 0.666667 }, { 0.142857, 0, 0.285714, 0.333333 }, { 0.714286, 0.666667, 0.285714, 0.333333 }, { 0.428571, 0.166667, 0.142857, 0.166667 }, { 0.714286, 0.5, 0.142857, 0.166667 } },
+			Both = true,
+		},
+		[7] = {
+			Front = { { 0.333333, 0.2, 0.666667, 0.2 }, { 0.333333, 0.6, 0.666667, 0.2 }, { 0, 0, 0.333333, 0.2 }, { 0, 0.8, 0.333333, 0.2 } },
+			Both = true,
+		},
+		[8] = {
+			Front = { { 0.285714, 0.333333, 0.714286, 0.666667 }, { 0.571429, 0, 0.285714, 0.333333 }, { 0, 0.666667, 0.285714, 0.333333 }, { 0.428571, 0.166667, 0.142857, 0.166667 }, { 0.142857, 0.5, 0.142857, 0.166667 } },
+			Both = true,
+		},
+		[9] = {
+			Front = { { 0, 0.2, 0.666667, 0.2 }, { 0, 0.6, 0.666667, 0.2 }, { 0.666667, 0, 0.333333, 0.2 }, { 0.666667, 0.8, 0.333333, 0.2 } },
+			Both = true,
+		},
+		[12] = {
+			Right = { { 0.166667, 0.214286, 0.583333, 0.571429 }, { 0.75, 0.285714, 0.166667, 0.428571 }, { 0.083333, 0.071429, 0.416667, 0.142857 }, { 0.083333, 0.785714, 0.416667, 0.142857 }, { 0, 0, 0.333333, 0.071429 }, { 0.916667, 0.357143, 0.083333, 0.285714 }, { 0, 0.928571, 0.333333, 0.071429 }, { 0.083333, 0.214286, 0.083333, 0.214286 }, { 0.083333, 0.571429, 0.083333, 0.214286 }, { 0, 0.071429, 0.083333, 0.071429 }, { 0.5, 0.142857, 0.083333, 0.071429 }, { 0.5, 0.785714, 0.083333, 0.071429 }, { 0, 0.857143, 0.083333, 0.071429 } },
+			Both = true,
+		},
+		[13] = {
+			Right = { { 0.076923, 0.428571, 0.769231, 0.571429 }, { 0.307692, 0.142857, 0.384615, 0.285714 }, { 0.846154, 0.714286, 0.153846, 0.285714 }, { 0, 0.571429, 0.076923, 0.428571 }, { 0.384615, 0, 0.153846, 0.142857 }, { 0.076923, 0.285714, 0.153846, 0.142857 }, { 0.692308, 0.285714, 0.076923, 0.142857 }, { 0.846154, 0.571429, 0.076923, 0.142857 } },
+			Both = true,
+		},
+		[14] = {
+			Right = { { 0.111111, 0.333333, 0.666667, 0.5 }, { 0.666667, 0, 0.333333, 0.333333 }, { 0, 0.833333, 0.555556, 0.166667 }, { 0.333333, 0.166667, 0.333333, 0.166667 }, { 0.777778, 0.333333, 0.111111, 0.333333 }, { 0, 0.5, 0.111111, 0.333333 } },
+			Both = true,
+		},
+		[15] = {
+			Right = { { 0.111111, 0.333333, 0.666667, 0.5 }, { 0.666667, 0, 0.333333, 0.333333 }, { 0, 0.833333, 0.555556, 0.166667 }, { 0.333333, 0.166667, 0.333333, 0.166667 }, { 0.777778, 0.333333, 0.111111, 0.333333 }, { 0, 0.5, 0.111111, 0.333333 } },
+			Both = true,
+		},
+	},
+	TungTungTungSahur = {
+		[10] = {
+			Front = { { 0, 0, 1, 1 } },
+			Back = { { 0.75, 0, 0.25, 1 } },
+			Right = { { 0, 0, 1, 1 } },
+			Left = { { 0, 0, 1, 1 } },
+			Top = { { 0, 0, 1, 1 } },
+			Bottom = { { 0, 0, 1, 1 } },
+		},
+		[11] = {
+			Front = { { 0, 0, 1, 1 } },
+			Back = { { 0, 0, 0.25, 1 } },
+			Right = { { 0, 0, 1, 1 } },
+			Left = { { 0, 0, 1, 1 } },
+			Top = { { 0, 0, 1, 1 } },
+			Bottom = { { 0, 0, 1, 1 } },
+		},
+	},
+}
+-- stylua: ignore end
 ]=]
 SOURCES["src/shared/Config/DungeonConfig.luau"] = [=[
 --[[
@@ -12894,9 +13871,14 @@ local EventConfig = {
 			ForceTurnEvery = 0.75,
 			ForceTurnMin = 40, -- ...em pelo menos tantos graus, sempre para um lado livre até a próxima troca...
 			TurnClearExtra = 0.3, -- ...com esta folga a mais (30% do trecho; sem lugar livre aceita a metade)
-			TouchBackExtra = 7, -- a hitbox vai isto a mais para trás, para compensar o atraso da rede (10/11/2026: 3 → 7)
-			TouchRadius = 3, -- studs no chão para contar como encostar
-			TouchHeight = 12,
+			-- Pegar (22/12/2026, pedido do usuário): quem vê o toque é a tela do jogador (Client/GoldenFrigoController), no
+			-- Frigo desenhado nela. O servidor só confere: nos últimos TouchRewind s ele esteve a até TouchServerRadius
+			-- studs do Frigo de verdade, e ninguém pegou antes (vale a ordem em que os avisos chegam no servidor)
+			TouchRadius = 3, -- studs no chão para contar como encostar, na tela do jogador
+			TouchHeight = 12, -- diferença de altura que ainda conta (tela e servidor)
+			TouchServerRadius = 6,
+			TouchRewind = 0.3,
+			TouchRetry = 0.3, -- s: o servidor recusou; a tela só tenta de novo depois disto
 			AfterHitBoost = 0.5, -- ao voltar a andar depois de bater, corre tanto a mais (2x do jogador vira 3x)...
 			AfterHitBoostSeconds = 0.3, -- ...por este tempo, contado de quando ele volta a andar
 			HitStopSeconds = 0.05, -- bateu: fica parado este tempo antes de seguir
@@ -12909,6 +13891,9 @@ local EventConfig = {
 			-- 21/11/2026 (canal mais largo e ilha maior): + 41 (era 85, 126 e 330)
 			CanalApothem = 126, -- volta de fora do canal (fecha as 4 pontes)
 			PlotMargin = 1.5, -- folga em volta do piso de cada terreno
+			-- 22/12/2026 (terrenos maiores): vão entre dois terrenos vizinhos menor que isto fica fechado na frente, senão ele
+			-- entrava num corredor estreito sem saída
+			PlotGapClose = 36,
 			RingFrom = 167, -- anel: procura a partir daqui (depois da rua de fora)...
 			RingTo = 371,
 			RingStep = 4,
@@ -13713,9 +14698,9 @@ local EventConfig = {
 			SpinSpeed = 120, -- graus por segundo
 			PickRadius = 8.625, -- encostar (no chão; 15/11/2026: +15% a pedido do usuário, era 7,5)
 			PickHeight = 13.8, -- 15/11/2026: +15% junto (era 12)
-			-- Cada moeda vive Lifetime s depois de cair, mesmo depois do fim do evento, e pisca nos últimos BlinkSeconds
-			-- (15/11/2026, pedido do usuário: era 25 e todas sumiam juntas no fim do evento)
-			Lifetime = 20,
+			-- Todas as moedas somem na mesma hora: CoinsAfterEnd s depois do fim do evento, e piscam nos últimos
+			-- BlinkSeconds (21/12/2026, pedido do usuário: cada uma vivia 20 s depois de cair)
+			CoinsAfterEnd = 10,
 			BlinkSeconds = 3,
 			Coins = {
 				-- 16/11/2026 (pedido do usuário): 💰 + 💎 = 70% das moedas (eram 65%), ⚔️ + ⭐ = 30%
@@ -15118,6 +16103,10 @@ export type Effect = {
 	-- ataque é o Step (um passo do AttackPattern) e gasta todas. Evento "Charges" = bolinhas em cima do nome na luta
 	Need: number?,
 	Step: PatternStep?,
+	-- TwinStrike (Morbura, 23/12/2026, pedido do usuário): todo ataque básico vira 2 golpes no mesmo alvo, com
+	-- CombatConfig.TwinStrike.Gap s entre eles, cada um com HitShare × o Ataque (cresce com as estrelas). Os dois contam como
+	-- ataque básico: crítico, veneno, Jakalopita, Julgamento de Eyros inteiro... em cada um
+	HitShare: number?,
 }
 
 export type Species = {
@@ -15747,7 +16736,7 @@ local LIST: { Species } = {
 		Name = "Trulimero Trulichina",
 		Rarity = "Epic",
 		Role = "Speedy",
-		Description = "Peixe prateado com cabeça de gato e quatro pernas humanas que passeia pela praia como se fosse normal.",
+		Description = "Peixe azul com cabeça de gato e quatro pernas humanas de tênis que passeia pela praia como se fosse normal.",
 		Base = { Hp = 600, Atk = 85, Spd = 85 },
 		Growth = { Hp = 7.6, Atk = 8.1, Spd = 4.3 },
 		-- 14/11/2026 (pedido do usuário): cura 30% da Vida a cada 3 ataques dele (era esquiva de 20% + 25% no golpe seguinte)
@@ -15886,6 +16875,29 @@ local LIST: { Species } = {
 			},
 		},
 		Shout = "Morangofanto... THUMP!",
+	},
+	-- Personagem do usuário (23/12/2026; modelo nosso, tools/modelgen/morbura.py e morbura_anims.py): rainha meio troll e
+	-- meio aranha. Stats a partir do Tung (pedido do usuário): mesma Vida, 20% a menos de Ataque (280 → 224) e a Velocidade
+	-- que devolve o MESMO Poder: 150 ÷ 0,8 = 187,5 → 188. Tung mudou = refazer a conta. Sai em todo ovo com Prismático, menos no da Natureza
+	{
+		Id = "Morbura",
+		Name = "Morbura",
+		Rarity = "Secret",
+		Role = "Attacker",
+		Description = "Rainha meio troll e meio aranha que manda em todo mundo e só desce do salto para dar garrada.",
+		Base = { Hp = 2200, Atk = 224, Spd = 188 },
+		Growth = { Hp = 18.9, Atk = 23.4, Spd = 9.8 },
+		Passive = {
+			Name = "Garras de Rainha",
+			Description = "Todos os seus ataques são duplos: dois golpes no mesmo alvo, cada um com {1.HitShare} do seu ataque.\n\nOs dois golpes envenenam.\n\nEm Super chefes, o veneno causa metade do dano.\n\n<i>Veneno: o alvo sofre {2.Percent} da Vida máxima dele a cada turno global em dano verdadeiro até o fim da luta. Acumula até {2.MaxStacks} vezes.</i>",
+			ArenaDescription = "Todos os seus ataques são duplos: dois golpes no mesmo alvo, cada um com {1.HitShare} do seu ataque.\n\nOs dois golpes envenenam.\n\n<i>Veneno: o alvo sofre {2.Percent} da Vida máxima dele a cada {turn} em dano verdadeiro até o fim da luta. Acumula até {2.MaxStacks} vezes.</i>",
+			Effects = {
+				{ Type = "TwinStrike", HitShare = 0.5 },
+				-- Os números do veneno do Pa Pa Pim Pa Pa Pum
+				{ Type = "Poison", Percent = 0.015, MaxStacks = 5, OnHit = true, SuperBossShare = 1 / 2 },
+			},
+		},
+		Shout = "Ajoelha pra Morbura!",
 	},
 	{
 		Id = "LiriliLarila",
@@ -18707,6 +19719,9 @@ export type PlayerData = {
 	Cosmetics: { [string]: boolean }, -- Loja de Cosméticos (16/12/2026): trilhas e auras compradas
 	CosmeticTrail: string, -- trilha equipada ("" = nenhuma)
 	CosmeticAura: string, -- aura equipada ("" = nenhuma)
+	CosmeticBorder: string, -- borda da foto do terreno ("" = aro amarelo)
+	HouseCosmetics: { [string]: number }, -- decorações da casa (22/12/2026, escondido): id → quantas tem
+	HouseStyle: { [string]: string }, -- parte da casa/terreno → decoração em uso
 	CratePurchases: { Rotation: number, Bought: { [string]: number } }, -- Loja de Caixas: compras da rodada atual
 	Brainrots: { [string]: BrainrotData },
 	NextBrainrotId: number, -- contador para os ids únicos
@@ -18749,6 +19764,8 @@ export type PlayerData = {
 	BattleSpeed: { [string]: boolean }?, -- 2x salvo por modo de luta (17/12/2026)
 	PatchSeen: number, -- último patch das notas de atualização já aberto (05/12/2026; bolinha até abrir o mais novo)
 	PlotName: string, -- nome do terreno escolhido pelo dono ("" = "Terreno de <nick>"; HouseService)
+	PlotLikes: number, -- likes que o terreno recebeu (PlotLikeService)
+	LikedPlots: { [string]: boolean }, -- UserId (texto) dos donos que este jogador já apreciou
 	SlotLevels: { [string]: number }, -- nível de cada lugar da vitrine ("3" → 2); sem entrada = nível 1
 	ShowcaseLevel: number, -- nível da antiga Vitrine de Aura (sem uso desde 05/11/2026)
 	LastOnlineAt: number, -- os.time() da última vez online (saída, ou a marca de minuto do OfflineService)
@@ -18767,6 +19784,7 @@ export type PlayerData = {
 	-- Missões depois do tutorial (21/11/2026; Shared/Missions/MissionRules): prêmios pegos, ponto de partida do contador
 	-- da missão BaseId e a missão que já ficou feita (Ready)
 	Missions: { Claimed: { [string]: boolean }, BaseId: string, Base: number, Ready: string },
+	MissionsClosed: boolean, -- painel de missões fechado pelo jogador (22/12/2026)
 	Statistics: {
 		JoinCount: number,
 		FirstJoinAt: number,

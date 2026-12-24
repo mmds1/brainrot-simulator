@@ -920,7 +920,7 @@
         "Hp": 600,
         "Spd": 85
       },
-      "Description": "Peixe prateado com cabeça de gato e quatro pernas humanas que passeia pela praia como se fosse normal.",
+      "Description": "Peixe azul com cabeça de gato e quatro pernas humanas de tênis que passeia pela praia como se fosse normal.",
       "Growth": {
         "Atk": 8.1,
         "Hp": 7.6,
@@ -1089,6 +1089,42 @@
       "Rarity": "Secret",
       "Role": "Tank",
       "Shout": "Morangofanto... THUMP!"
+    },
+    {
+      "Base": {
+        "Atk": 224,
+        "Hp": 2200,
+        "Spd": 188
+      },
+      "Description": "Rainha meio troll e meio aranha que manda em todo mundo e só desce do salto para dar garrada.",
+      "Growth": {
+        "Atk": 23.4,
+        "Hp": 18.9,
+        "Spd": 9.8
+      },
+      "Id": "Morbura",
+      "Name": "Morbura",
+      "Passive": {
+        "ArenaDescription": "Todos os seus ataques são duplos: dois golpes no mesmo alvo, cada um com {1.HitShare} do seu ataque.\n\nOs dois golpes envenenam.\n\n<i>Veneno: o alvo sofre {2.Percent} da Vida máxima dele a cada {turn} em dano verdadeiro até o fim da luta. Acumula até {2.MaxStacks} vezes.</i>",
+        "Description": "Todos os seus ataques são duplos: dois golpes no mesmo alvo, cada um com {1.HitShare} do seu ataque.\n\nOs dois golpes envenenam.\n\nEm Super chefes, o veneno causa metade do dano.\n\n<i>Veneno: o alvo sofre {2.Percent} da Vida máxima dele a cada turno global em dano verdadeiro até o fim da luta. Acumula até {2.MaxStacks} vezes.</i>",
+        "Effects": [
+          {
+            "HitShare": 0.5,
+            "Type": "TwinStrike"
+          },
+          {
+            "MaxStacks": 5,
+            "OnHit": true,
+            "Percent": 0.015,
+            "SuperBossShare": 0.5,
+            "Type": "Poison"
+          }
+        ],
+        "Name": "Garras de Rainha"
+      },
+      "Rarity": "Secret",
+      "Role": "Attacker",
+      "Shout": "Ajoelha pra Morbura!"
     },
     {
       "Base": {

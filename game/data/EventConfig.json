@@ -58,6 +58,7 @@
           "Weight": 16
         }
       },
+      "CoinsAfterEnd": 10,
       "DoubleJump": {
         "SmokeSeconds": 0.75
       },
@@ -99,7 +100,6 @@
       "JumpBonus": 0.2,
       "LandRadius": 266,
       "LastBurstBefore": 1,
-      "Lifetime": 20,
       "Light": {
         "Angle": 70,
         "Brightness": 4,
@@ -299,6 +299,7 @@
         "Y": 3
       },
       "Outside": true,
+      "PlotGapClose": 36,
       "PlotMargin": 1.5,
       "ProbeHeight": 3.5,
       "ProbeRadius": 2.5,
@@ -328,9 +329,11 @@
       ],
       "TeamsZeroSize": true,
       "Title": "FRIGO DOURADO",
-      "TouchBackExtra": 7,
       "TouchHeight": 12,
       "TouchRadius": 3,
+      "TouchRetry": 0.3,
+      "TouchRewind": 0.3,
+      "TouchServerRadius": 6,
       "TurnClearExtra": 0.3,
       "TurnLookAhead": 0.15,
       "VaultShare": 5

@@ -150,6 +150,10 @@
     "Morangofanto2": [
       "Tank"
     ],
+    "Morbura": [
+      "SingleTarget",
+      "MultiHit"
+    ],
     "OdinDinDinDun": [
       "SingleTarget"
     ],
@@ -209,6 +213,9 @@
     "LiriliLarila": {
       "Judgment": 2,
       "Torch": 2
+    },
+    "Morbura": {
+      "Judgment": 3
     },
     "OrangutiniAnanassini": {
       "Cactus": 3

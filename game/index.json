@@ -1,14 +1,14 @@
 {
   "About": "Tudo do jogo Brainrot Fighter (Roblox): regras, sistemas, eventos, lojas, números. Arquivos estáticos, sem chave, sem servidor.",
   "AllData": "https://mmds1.github.io/brainrot-simulator/game/all-data.json",
-  "BuiltAt": "2026-12-19T02:11:42.857771900+00:00",
+  "BuiltAt": "2026-12-24T00:27:34.559285400+00:00",
   "Currencies": [
     "Moedas (💰): pedestais → Cofre, tralhas, eventos, peixes",
     "Diamantes (💎): pedestais (gastando os diamantes de cada brainrot exposto), eventos, missões, conquistas",
     "Estilhaços e chaves da Masmorra, fragmentos de mapa da Mina, troféus do PvP"
   ],
   "Everything": "https://mmds1.github.io/brainrot-simulator/game/everything.md",
-  "GameVersion": "644cb98 2026-12-16",
+  "GameVersion": "43119b7 2026-12-23",
   "HowToRead": [
     "1. Leia o 'fluxo' primeiro: visão geral e onde cada sistema entra.",
     "2. Cada tópico tem um guia (.md) com o texto + as notas detalhadas do sistema, e os JSON com os números atuais.",
@@ -31,12 +31,13 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/SettingsConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/fluxo.md",
-      "GuideKB": 47,
+      "GuideKB": 67,
       "Id": "fluxo",
       "Notes": [
         "Telas do jogo",
         "Configurações",
-        "Portal"
+        "Portal",
+        "Dia e noite"
       ],
       "Summary": "O que é o jogo, o caminho do jogador do 1º minuto ao fim, moedas, agenda global e onde fica cada coisa no mapa.",
       "Title": "Fluxo do jogo (visão geral)"
@@ -51,7 +52,7 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/BattleTagConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/brainrots.md",
-      "GuideKB": 55,
+      "GuideKB": 56,
       "Id": "brainrots",
       "Notes": [
         "Talentos e stats",
@@ -72,7 +73,7 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/GiftConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/ovos.md",
-      "GuideKB": 72,
+      "GuideKB": 74,
       "Id": "ovos",
       "Notes": [
         "Brainrots e ovos",
@@ -95,11 +96,12 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/RebirthConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/terreno.md",
-      "GuideKB": 67,
+      "GuideKB": 75,
       "Id": "terreno",
       "Notes": [
         "Cofre e vitrine",
         "Academia",
+        "Placa do terreno",
         "Árvore de skills",
         "Depósito",
         "Rebirth"
@@ -114,12 +116,13 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/ArtifactConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/combate.md",
-      "GuideKB": 45,
+      "GuideKB": 50,
       "Id": "combate",
       "Notes": [
         "Buffs e debuffs",
         "Artefatos",
         "Habilidade Bolha",
+        "Habilidade Garras de Rainha",
         "Habilidade Pedrada",
         "Habilidade Thump"
       ],
@@ -135,7 +138,7 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/TrainingConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/pve.md",
-      "GuideKB": 207,
+      "GuideKB": 208,
       "Id": "pve",
       "Notes": [
         "Luta e Torre",
@@ -172,7 +175,7 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/PinataBestConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/eventos.md",
-      "GuideKB": 149,
+      "GuideKB": 150,
       "Id": "eventos",
       "Notes": [
         "Eventos e prêmios",
@@ -195,7 +198,7 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/MarketConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/lojas.md",
-      "GuideKB": 69,
+      "GuideKB": 74,
       "Id": "lojas",
       "Notes": [
         "Máquina de Vendas",

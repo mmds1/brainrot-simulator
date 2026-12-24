@@ -1,4 +1,13 @@
 {
+  "Announce": {
+    "MaxWait": 60,
+    "Mutations": {
+      "Rainbow": true
+    },
+    "Rarities": {
+      "Secret": true
+    }
+  },
   "DiamondMesh": {
     "Size": {
       "X": 97.2858,
@@ -73,13 +82,13 @@
         "BananitaDolphinita": 1500,
         "BobriniCococosini": 526.778,
         "BobritoBandito": 8,
-        "BombardiroCrocodilo": 1,
+        "BombardiroCrocodilo": 0.8,
         "BombombiniGusini": 2.14286,
         "BonecaAmbalabu": 2.14286,
         "BrrEsTehPatipum": 526.778,
         "BrriBrriBicusDicusBombicus": 700,
         "BurbaloniLuliloli": 2.14286,
-        "CappuccinoAssassino": 1,
+        "CappuccinoAssassino": 0.8,
         "ChimpanziniBananini": 8,
         "EspressonaSignora": 700,
         "FrigoCamelo": 2.14286,
@@ -88,6 +97,7 @@
         "IndoAli": 2.14286,
         "LaVacaSaturnoSaturnita": 200,
         "LiriliLarila": 2.14286,
+        "Morbura": 0.8,
         "OdinDinDinDun": 8,
         "OrangutiniAnanassini": 700,
         "OrcaleroOrcala": 700,
@@ -96,9 +106,9 @@
         "PotHotspot": 526.778,
         "TaTaTaSahur": 526.778,
         "TracotucotuluDelapeladustuz": 526.778,
-        "TralaleroTralala": 1,
+        "TralaleroTralala": 0.8,
         "TrippiTroppi": 8,
-        "TungTungTungSahur": 1,
+        "TungTungTungSahur": 0.8,
         "ZibraZubraZibralini": 526.778
       }
     },
@@ -116,13 +126,13 @@
         "BananitaDolphinita": 1000,
         "BobriniCococosini": 222.222,
         "BobritoBandito": 8,
-        "BombardiroCrocodilo": 1,
+        "BombardiroCrocodilo": 0.8,
         "BombombiniGusini": 2.14286,
         "BonecaAmbalabu": 2.14286,
         "BrrEsTehPatipum": 222.222,
         "BrriBrriBicusDicusBombicus": 690.167,
         "BurbaloniLuliloli": 2.14286,
-        "CappuccinoAssassino": 1,
+        "CappuccinoAssassino": 0.8,
         "ChimpanziniBananini": 8,
         "CocofantoElefanto": 1000,
         "FrigoCamelo": 2.14286,
@@ -135,6 +145,7 @@
         "IndoAli": 2.14286,
         "LaVacaSaturnoSaturnita": 400,
         "LiriliLarila": 2.14286,
+        "Morbura": 0.8,
         "OdinDinDinDun": 8,
         "OrcaleroOrcala": 690.167,
         "Pakrahmatmamat": 222.222,
@@ -143,9 +154,9 @@
         "SpioniroGolubiro": 690.167,
         "TaTaTaSahur": 222.222,
         "TracotucotuluDelapeladustuz": 222.222,
-        "TralaleroTralala": 1,
+        "TralaleroTralala": 0.8,
         "TrippiTroppi": 8,
-        "TungTungTungSahur": 1,
+        "TungTungTungSahur": 0.8,
         "ZibraZubraZibralini": 222.222
       }
     },
@@ -167,11 +178,11 @@
       "Weights": {
         "BallerinaCappuccina": 5.71429,
         "BobritoBandito": 250,
-        "BombardiroCrocodilo": 3.75,
+        "BombardiroCrocodilo": 3,
         "BombombiniGusini": 5.71429,
         "BonecaAmbalabu": 5.71429,
         "BurbaloniLuliloli": 5.71429,
-        "CappuccinoAssassino": 3.75,
+        "CappuccinoAssassino": 3,
         "ChimpanziniBananini": 250,
         "CocofantoElefanto": 1314.67,
         "FrigoCamelo": 5.71429,
@@ -183,12 +194,13 @@
         "IndoAli": 5.71429,
         "LaVacaSaturnoSaturnita": 934,
         "LiriliLarila": 5.71429,
+        "Morbura": 3,
         "OdinDinDinDun": 250,
         "RhinoToasterino": 1314.67,
         "SpioniroGolubiro": 734,
-        "TralaleroTralala": 3.75,
+        "TralaleroTralala": 3,
         "TrulimeroTrulichina": 933,
-        "TungTungTungSahur": 3.75
+        "TungTungTungSahur": 3
       }
     },
     {
@@ -204,11 +216,11 @@
       "Weights": {
         "BallerinaCappuccina": 196,
         "BobritoBandito": 800,
-        "BombardiroCrocodilo": 50,
+        "BombardiroCrocodilo": 40,
         "BombombiniGusini": 196,
         "BonecaAmbalabu": 197,
         "BurbaloniLuliloli": 196,
-        "CappuccinoAssassino": 50,
+        "CappuccinoAssassino": 40,
         "ChimpanziniBananini": 800,
         "CocofantoElefanto": 600,
         "GiraffaCeleste": 1140,
@@ -216,12 +228,13 @@
         "IndoAli": 196,
         "LaVacaSaturnoSaturnita": 1140,
         "LiriliLarila": 197,
+        "Morbura": 40,
         "OdinDinDinDun": 800,
         "RhinoToasterino": 600,
-        "TralaleroTralala": 50,
+        "TralaleroTralala": 40,
         "TrippiTroppi": 800,
         "TrulimeroTrulichina": 1140,
-        "TungTungTungSahur": 50
+        "TungTungTungSahur": 40
       }
     },
     {
@@ -237,22 +250,23 @@
       "Weights": {
         "BallerinaCappuccina": 460,
         "BobritoBandito": 565,
-        "BombardiroCrocodilo": 175,
+        "BombardiroCrocodilo": 140,
         "BombombiniGusini": 460,
         "BonecaAmbalabu": 460,
         "BurbaloniLuliloli": 460,
-        "CappuccinoAssassino": 175,
+        "CappuccinoAssassino": 140,
         "ChimpanziniBananini": 566,
         "FrigoCamelo": 460,
         "GiraffaCeleste": 1627,
         "GlorboFruttodrillo": 565,
         "IndoAli": 460,
         "LiriliLarila": 460,
+        "Morbura": 140,
         "OdinDinDinDun": 565,
-        "TralaleroTralala": 175,
+        "TralaleroTralala": 140,
         "TrippiTroppi": 565,
         "TrulimeroTrulichina": 1627,
-        "TungTungTungSahur": 175
+        "TungTungTungSahur": 140
       }
     },
     {
@@ -267,20 +281,21 @@
       "Weights": {
         "BallerinaCappuccina": 571.429,
         "BobritoBandito": 840,
-        "BombardiroCrocodilo": 450,
+        "BombardiroCrocodilo": 360,
         "BombombiniGusini": 571.429,
         "BonecaAmbalabu": 571.429,
         "BurbaloniLuliloli": 571.429,
-        "CappuccinoAssassino": 450,
+        "CappuccinoAssassino": 360,
         "ChimpanziniBananini": 840,
         "FrigoCamelo": 571.429,
         "GlorboFruttodrillo": 840,
         "IndoAli": 571.429,
         "LiriliLarila": 571.429,
+        "Morbura": 360,
         "OdinDinDinDun": 840,
-        "TralaleroTralala": 450,
+        "TralaleroTralala": 360,
         "TrippiTroppi": 840,
-        "TungTungTungSahur": 450
+        "TungTungTungSahur": 360
       }
     },
     {
@@ -295,16 +310,17 @@
       "SpotColor": "#ffc8f0",
       "Weights": {
         "BallerinaCappuccina": 857.143,
-        "BombardiroCrocodilo": 1000,
+        "BombardiroCrocodilo": 800,
         "BombombiniGusini": 857.143,
         "BonecaAmbalabu": 857.143,
         "BurbaloniLuliloli": 857.143,
-        "CappuccinoAssassino": 1000,
+        "CappuccinoAssassino": 800,
         "FrigoCamelo": 857.143,
         "IndoAli": 857.143,
         "LiriliLarila": 857.143,
-        "TralaleroTralala": 1000,
-        "TungTungTungSahur": 1000
+        "Morbura": 800,
+        "TralaleroTralala": 800,
+        "TungTungTungSahur": 800
       }
     }
   ],
@@ -339,11 +355,11 @@
       "Weights": {
         "BallerinaCappuccina": 5.71429,
         "BobritoBandito": 250,
-        "BombardiroCrocodilo": 3.75,
+        "BombardiroCrocodilo": 3,
         "BombombiniGusini": 5.71429,
         "BonecaAmbalabu": 5.71429,
         "BurbaloniLuliloli": 5.71429,
-        "CappuccinoAssassino": 3.75,
+        "CappuccinoAssassino": 3,
         "ChimpanziniBananini": 250,
         "CocofantoElefanto": 1314.67,
         "FrigoCamelo": 5.71429,
@@ -355,12 +371,13 @@
         "IndoAli": 5.71429,
         "LaVacaSaturnoSaturnita": 934,
         "LiriliLarila": 5.71429,
+        "Morbura": 3,
         "OdinDinDinDun": 250,
         "RhinoToasterino": 1314.67,
         "SpioniroGolubiro": 734,
-        "TralaleroTralala": 3.75,
+        "TralaleroTralala": 3,
         "TrulimeroTrulichina": 933,
-        "TungTungTungSahur": 3.75
+        "TungTungTungSahur": 3
       }
     },
     "CrystalEgg_Rainbow": {
@@ -383,11 +400,11 @@
       "Weights": {
         "BallerinaCappuccina": 5.71429,
         "BobritoBandito": 250,
-        "BombardiroCrocodilo": 3.75,
+        "BombardiroCrocodilo": 3,
         "BombombiniGusini": 5.71429,
         "BonecaAmbalabu": 5.71429,
         "BurbaloniLuliloli": 5.71429,
-        "CappuccinoAssassino": 3.75,
+        "CappuccinoAssassino": 3,
         "ChimpanziniBananini": 250,
         "CocofantoElefanto": 1314.67,
         "FrigoCamelo": 5.71429,
@@ -399,12 +416,13 @@
         "IndoAli": 5.71429,
         "LaVacaSaturnoSaturnita": 934,
         "LiriliLarila": 5.71429,
+        "Morbura": 3,
         "OdinDinDinDun": 250,
         "RhinoToasterino": 1314.67,
         "SpioniroGolubiro": 734,
-        "TralaleroTralala": 3.75,
+        "TralaleroTralala": 3,
         "TrulimeroTrulichina": 933,
-        "TungTungTungSahur": 3.75
+        "TungTungTungSahur": 3
       }
     },
     "DiamondEgg_Golden": {
@@ -421,16 +439,17 @@
       "SpotColor": "#ffc8f0",
       "Weights": {
         "BallerinaCappuccina": 857.143,
-        "BombardiroCrocodilo": 1000,
+        "BombardiroCrocodilo": 800,
         "BombombiniGusini": 857.143,
         "BonecaAmbalabu": 857.143,
         "BurbaloniLuliloli": 857.143,
-        "CappuccinoAssassino": 1000,
+        "CappuccinoAssassino": 800,
         "FrigoCamelo": 857.143,
         "IndoAli": 857.143,
         "LiriliLarila": 857.143,
-        "TralaleroTralala": 1000,
-        "TungTungTungSahur": 1000
+        "Morbura": 800,
+        "TralaleroTralala": 800,
+        "TungTungTungSahur": 800
       }
     },
     "DiamondEgg_Rainbow": {
@@ -447,16 +466,17 @@
       "SpotColor": "#ffc8f0",
       "Weights": {
         "BallerinaCappuccina": 857.143,
-        "BombardiroCrocodilo": 1000,
+        "BombardiroCrocodilo": 800,
         "BombombiniGusini": 857.143,
         "BonecaAmbalabu": 857.143,
         "BurbaloniLuliloli": 857.143,
-        "CappuccinoAssassino": 1000,
+        "CappuccinoAssassino": 800,
         "FrigoCamelo": 857.143,
         "IndoAli": 857.143,
         "LiriliLarila": 857.143,
-        "TralaleroTralala": 1000,
-        "TungTungTungSahur": 1000
+        "Morbura": 800,
+        "TralaleroTralala": 800,
+        "TungTungTungSahur": 800
       }
     },
     "FireEgg_Golden": {
@@ -474,22 +494,23 @@
       "Weights": {
         "BallerinaCappuccina": 460,
         "BobritoBandito": 565,
-        "BombardiroCrocodilo": 175,
+        "BombardiroCrocodilo": 140,
         "BombombiniGusini": 460,
         "BonecaAmbalabu": 460,
         "BurbaloniLuliloli": 460,
-        "CappuccinoAssassino": 175,
+        "CappuccinoAssassino": 140,
         "ChimpanziniBananini": 566,
         "FrigoCamelo": 460,
         "GiraffaCeleste": 1627,
         "GlorboFruttodrillo": 565,
         "IndoAli": 460,
         "LiriliLarila": 460,
+        "Morbura": 140,
         "OdinDinDinDun": 565,
-        "TralaleroTralala": 175,
+        "TralaleroTralala": 140,
         "TrippiTroppi": 565,
         "TrulimeroTrulichina": 1627,
-        "TungTungTungSahur": 175
+        "TungTungTungSahur": 140
       }
     },
     "FireEgg_Rainbow": {
@@ -507,22 +528,23 @@
       "Weights": {
         "BallerinaCappuccina": 460,
         "BobritoBandito": 565,
-        "BombardiroCrocodilo": 175,
+        "BombardiroCrocodilo": 140,
         "BombombiniGusini": 460,
         "BonecaAmbalabu": 460,
         "BurbaloniLuliloli": 460,
-        "CappuccinoAssassino": 175,
+        "CappuccinoAssassino": 140,
         "ChimpanziniBananini": 566,
         "FrigoCamelo": 460,
         "GiraffaCeleste": 1627,
         "GlorboFruttodrillo": 565,
         "IndoAli": 460,
         "LiriliLarila": 460,
+        "Morbura": 140,
         "OdinDinDinDun": 565,
-        "TralaleroTralala": 175,
+        "TralaleroTralala": 140,
         "TrippiTroppi": 565,
         "TrulimeroTrulichina": 1627,
-        "TungTungTungSahur": 175
+        "TungTungTungSahur": 140
       }
     },
     "NestEgg_Golden": {
@@ -629,13 +651,13 @@
         "BananitaDolphinita": 1000,
         "BobriniCococosini": 222.222,
         "BobritoBandito": 8,
-        "BombardiroCrocodilo": 1,
+        "BombardiroCrocodilo": 0.8,
         "BombombiniGusini": 2.14286,
         "BonecaAmbalabu": 2.14286,
         "BrrEsTehPatipum": 222.222,
         "BrriBrriBicusDicusBombicus": 690.167,
         "BurbaloniLuliloli": 2.14286,
-        "CappuccinoAssassino": 1,
+        "CappuccinoAssassino": 0.8,
         "ChimpanziniBananini": 8,
         "CocofantoElefanto": 1000,
         "FrigoCamelo": 2.14286,
@@ -648,6 +670,7 @@
         "IndoAli": 2.14286,
         "LaVacaSaturnoSaturnita": 400,
         "LiriliLarila": 2.14286,
+        "Morbura": 0.8,
         "OdinDinDinDun": 8,
         "OrcaleroOrcala": 690.167,
         "Pakrahmatmamat": 222.222,
@@ -656,9 +679,9 @@
         "SpioniroGolubiro": 690.167,
         "TaTaTaSahur": 222.222,
         "TracotucotuluDelapeladustuz": 222.222,
-        "TralaleroTralala": 1,
+        "TralaleroTralala": 0.8,
         "TrippiTroppi": 8,
-        "TungTungTungSahur": 1,
+        "TungTungTungSahur": 0.8,
         "ZibraZubraZibralini": 222.222
       }
     },
@@ -678,13 +701,13 @@
         "BananitaDolphinita": 1000,
         "BobriniCococosini": 222.222,
         "BobritoBandito": 8,
-        "BombardiroCrocodilo": 1,
+        "BombardiroCrocodilo": 0.8,
         "BombombiniGusini": 2.14286,
         "BonecaAmbalabu": 2.14286,
         "BrrEsTehPatipum": 222.222,
         "BrriBrriBicusDicusBombicus": 690.167,
         "BurbaloniLuliloli": 2.14286,
-        "CappuccinoAssassino": 1,
+        "CappuccinoAssassino": 0.8,
         "ChimpanziniBananini": 8,
         "CocofantoElefanto": 1000,
         "FrigoCamelo": 2.14286,
@@ -697,6 +720,7 @@
         "IndoAli": 2.14286,
         "LaVacaSaturnoSaturnita": 400,
         "LiriliLarila": 2.14286,
+        "Morbura": 0.8,
         "OdinDinDinDun": 8,
         "OrcaleroOrcala": 690.167,
         "Pakrahmatmamat": 222.222,
@@ -705,9 +729,9 @@
         "SpioniroGolubiro": 690.167,
         "TaTaTaSahur": 222.222,
         "TracotucotuluDelapeladustuz": 222.222,
-        "TralaleroTralala": 1,
+        "TralaleroTralala": 0.8,
         "TrippiTroppi": 8,
-        "TungTungTungSahur": 1,
+        "TungTungTungSahur": 0.8,
         "ZibraZubraZibralini": 222.222
       }
     },
@@ -725,20 +749,21 @@
       "Weights": {
         "BallerinaCappuccina": 571.429,
         "BobritoBandito": 840,
-        "BombardiroCrocodilo": 450,
+        "BombardiroCrocodilo": 360,
         "BombombiniGusini": 571.429,
         "BonecaAmbalabu": 571.429,
         "BurbaloniLuliloli": 571.429,
-        "CappuccinoAssassino": 450,
+        "CappuccinoAssassino": 360,
         "ChimpanziniBananini": 840,
         "FrigoCamelo": 571.429,
         "GlorboFruttodrillo": 840,
         "IndoAli": 571.429,
         "LiriliLarila": 571.429,
+        "Morbura": 360,
         "OdinDinDinDun": 840,
-        "TralaleroTralala": 450,
+        "TralaleroTralala": 360,
         "TrippiTroppi": 840,
-        "TungTungTungSahur": 450
+        "TungTungTungSahur": 360
       }
     },
     "StellarEgg_Rainbow": {
@@ -755,20 +780,21 @@
       "Weights": {
         "BallerinaCappuccina": 571.429,
         "BobritoBandito": 840,
-        "BombardiroCrocodilo": 450,
+        "BombardiroCrocodilo": 360,
         "BombombiniGusini": 571.429,
         "BonecaAmbalabu": 571.429,
         "BurbaloniLuliloli": 571.429,
-        "CappuccinoAssassino": 450,
+        "CappuccinoAssassino": 360,
         "ChimpanziniBananini": 840,
         "FrigoCamelo": 571.429,
         "GlorboFruttodrillo": 840,
         "IndoAli": 571.429,
         "LiriliLarila": 571.429,
+        "Morbura": 360,
         "OdinDinDinDun": 840,
-        "TralaleroTralala": 450,
+        "TralaleroTralala": 360,
         "TrippiTroppi": 840,
-        "TungTungTungSahur": 450
+        "TungTungTungSahur": 360
       }
     },
     "StripedEgg_Golden": {
@@ -787,13 +813,13 @@
         "BananitaDolphinita": 1500,
         "BobriniCococosini": 526.778,
         "BobritoBandito": 8,
-        "BombardiroCrocodilo": 1,
+        "BombardiroCrocodilo": 0.8,
         "BombombiniGusini": 2.14286,
         "BonecaAmbalabu": 2.14286,
         "BrrEsTehPatipum": 526.778,
         "BrriBrriBicusDicusBombicus": 700,
         "BurbaloniLuliloli": 2.14286,
-        "CappuccinoAssassino": 1,
+        "CappuccinoAssassino": 0.8,
         "ChimpanziniBananini": 8,
         "EspressonaSignora": 700,
         "FrigoCamelo": 2.14286,
@@ -802,6 +828,7 @@
         "IndoAli": 2.14286,
         "LaVacaSaturnoSaturnita": 200,
         "LiriliLarila": 2.14286,
+        "Morbura": 0.8,
         "OdinDinDinDun": 8,
         "OrangutiniAnanassini": 700,
         "OrcaleroOrcala": 700,
@@ -810,9 +837,9 @@
         "PotHotspot": 526.778,
         "TaTaTaSahur": 526.778,
         "TracotucotuluDelapeladustuz": 526.778,
-        "TralaleroTralala": 1,
+        "TralaleroTralala": 0.8,
         "TrippiTroppi": 8,
-        "TungTungTungSahur": 1,
+        "TungTungTungSahur": 0.8,
         "ZibraZubraZibralini": 526.778
       }
     },
@@ -832,13 +859,13 @@
         "BananitaDolphinita": 1500,
         "BobriniCococosini": 526.778,
         "BobritoBandito": 8,
-        "BombardiroCrocodilo": 1,
+        "BombardiroCrocodilo": 0.8,
         "BombombiniGusini": 2.14286,
         "BonecaAmbalabu": 2.14286,
         "BrrEsTehPatipum": 526.778,
         "BrriBrriBicusDicusBombicus": 700,
         "BurbaloniLuliloli": 2.14286,
-        "CappuccinoAssassino": 1,
+        "CappuccinoAssassino": 0.8,
         "ChimpanziniBananini": 8,
         "EspressonaSignora": 700,
         "FrigoCamelo": 2.14286,
@@ -847,6 +874,7 @@
         "IndoAli": 2.14286,
         "LaVacaSaturnoSaturnita": 200,
         "LiriliLarila": 2.14286,
+        "Morbura": 0.8,
         "OdinDinDinDun": 8,
         "OrangutiniAnanassini": 700,
         "OrcaleroOrcala": 700,
@@ -855,9 +883,9 @@
         "PotHotspot": 526.778,
         "TaTaTaSahur": 526.778,
         "TracotucotuluDelapeladustuz": 526.778,
-        "TralaleroTralala": 1,
+        "TralaleroTralala": 0.8,
         "TrippiTroppi": 8,
-        "TungTungTungSahur": 1,
+        "TungTungTungSahur": 0.8,
         "ZibraZubraZibralini": 526.778
       }
     },
@@ -876,11 +904,11 @@
       "Weights": {
         "BallerinaCappuccina": 196,
         "BobritoBandito": 800,
-        "BombardiroCrocodilo": 50,
+        "BombardiroCrocodilo": 40,
         "BombombiniGusini": 196,
         "BonecaAmbalabu": 197,
         "BurbaloniLuliloli": 196,
-        "CappuccinoAssassino": 50,
+        "CappuccinoAssassino": 40,
         "ChimpanziniBananini": 800,
         "CocofantoElefanto": 600,
         "GiraffaCeleste": 1140,
@@ -888,12 +916,13 @@
         "IndoAli": 196,
         "LaVacaSaturnoSaturnita": 1140,
         "LiriliLarila": 197,
+        "Morbura": 40,
         "OdinDinDinDun": 800,
         "RhinoToasterino": 600,
-        "TralaleroTralala": 50,
+        "TralaleroTralala": 40,
         "TrippiTroppi": 800,
         "TrulimeroTrulichina": 1140,
-        "TungTungTungSahur": 50
+        "TungTungTungSahur": 40
       }
     },
     "ThunderEgg_Rainbow": {
@@ -911,11 +940,11 @@
       "Weights": {
         "BallerinaCappuccina": 196,
         "BobritoBandito": 800,
-        "BombardiroCrocodilo": 50,
+        "BombardiroCrocodilo": 40,
         "BombombiniGusini": 196,
         "BonecaAmbalabu": 197,
         "BurbaloniLuliloli": 196,
-        "CappuccinoAssassino": 50,
+        "CappuccinoAssassino": 40,
         "ChimpanziniBananini": 800,
         "CocofantoElefanto": 600,
         "GiraffaCeleste": 1140,
@@ -923,20 +952,21 @@
         "IndoAli": 196,
         "LaVacaSaturnoSaturnita": 1140,
         "LiriliLarila": 197,
+        "Morbura": 40,
         "OdinDinDinDun": 800,
         "RhinoToasterino": 600,
-        "TralaleroTralala": 50,
+        "TralaleroTralala": 40,
         "TrippiTroppi": 800,
         "TrulimeroTrulichina": 1140,
-        "TungTungTungSahur": 50
+        "TungTungTungSahur": 40
       }
     }
   },
   "NatureMesh": {
     "Offset": {
-      "X": 1.28,
-      "Y": 30.02,
-      "Z": -1.25
+      "X": -0.34,
+      "Y": 28.21,
+      "Z": -0.23
     },
     "Size": {
       "X": 100,
@@ -967,20 +997,21 @@
       "Weights": {
         "BallerinaCappuccina": 171.429,
         "BobritoBandito": 1599.43,
-        "BombardiroCrocodilo": 200,
+        "BombardiroCrocodilo": 160,
         "BombombiniGusini": 171.429,
         "BonecaAmbalabu": 171.429,
         "BurbaloniLuliloli": 171.429,
-        "CappuccinoAssassino": 200,
+        "CappuccinoAssassino": 160,
         "ChimpanziniBananini": 1602.26,
         "FrigoCamelo": 171.429,
         "GlorboFruttodrillo": 1599.43,
         "IndoAli": 171.429,
         "LiriliLarila": 171.429,
+        "Morbura": 160,
         "OdinDinDinDun": 1599.43,
-        "TralaleroTralala": 200,
+        "TralaleroTralala": 160,
         "TrippiTroppi": 1599.43,
-        "TungTungTungSahur": 200
+        "TungTungTungSahur": 160
       }
     },
     "EpicEgg": {

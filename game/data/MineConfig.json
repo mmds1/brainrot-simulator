@@ -151,7 +151,7 @@
     }
   ],
   "ExitBottomGap": 78,
-  "ExitScale": 1.35,
+  "ExitScale": 1.6875,
   "Expedition": {
     "Duration": 10800,
     "ItemRarityChance": {

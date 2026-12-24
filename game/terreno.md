@@ -3,7 +3,7 @@
 > Pedestais, Cofre, casa e academia, tralhas, árvore de skills, moedas offline, Depósito e Rebirth.
 
 **Números atuais (JSON gerado do jogo):**
-- [ShowcaseConfig](data/ShowcaseConfig.json) (1 KB)
+- [ShowcaseConfig](data/ShowcaseConfig.json) (2 KB)
 - [HouseConfig](data/HouseConfig.json) (1 KB)
 - [GymConfig](data/GymConfig.json) (1 KB)
 - [SkillConfig](data/SkillConfig.json) (13 KB)
@@ -19,6 +19,7 @@ Cada jogador ganha um **terreno** ao entrar (8 por servidor), com o nome e a fot
 - **Pedestais** (`ShowcaseConfig`): começam em 0; o 1º é grátis e os outros custam moedas (`SlotPrices`). Brainrot exposto gera moedas/s para o Cofre
   e transforma os diamantes guardados nele em 💎 (💎/min pelo nível do pedestal, que evolui em 7 níveis = 7 raridades, mais +1 💎/min por nível da casa e por rebirth).
   Botões "expor melhores" (💎, 💰 ou equilibrado).
+- **Placa do terreno**: mostra o nome do dono e os likes; cada jogador pode apreciar o terreno de outro uma vez, para sempre.
 - **Cofre**: junta as moedas dos pedestais até um limite; coleta encostando. O limite sobe pela skill infinita "Cofre" da árvore e pelos Super chefes vencidos
   (base × (1 + % das skills)). Muitos prêmios de evento pagam "% do Cofre".
 - **Casa e academia** (`HouseConfig`, `GymConfig`): a casa tem níveis pagos em 💎; esteira (Velocidade), saco de pancada (Ataque) e colchonete (Vida) treinam o talento atual de um brainrot por minuto, mais pelo nível da casa.
@@ -48,7 +49,8 @@ Mudou bastante em 05/11/2026, a pedido do usuário: a vitrine dá **diamantes**,
 
 #### Vitrine (lugares do terreno)
 - Os brainrots expostos ficam nos `Slots/SlotN/Spot` do terreno. O jogador começa com 0 lugares (09/11/2026, pedido do usuário; eram 3): o 1º cadeado diz **"Grátis!"** e libera sem pagar; depois o 2º custa 100 e o 3º 400, e do 4º em diante os preços de antes (1.2K, ×8). Sempre o próximo da fila fica à venda com cadeado e prompt (`ShowcaseConfig.StartingSlots`/`SlotPrices`).
-- Preços dos lugares 4 a 12 (`ShowcaseConfig.SlotPrices`, **cada um 8x o anterior**): 1.2K, 9.6K, 76.8K, 614K, 4.9M, 39M, 315M, 2.5B, 20B.
+- Preços (`ShowcaseConfig.SlotPrices`): grátis, 100, 500, 2K, 10K, 100K, 1M, 5M, 50M, 500M. **10 lugares desde 22/12/2026** (eram 12; os de 3B e 20B saíram e quem tinha pago recebe tudo de volta, com os níveis: migração 19).
+- 22/12/2026 (pedido do usuário): uma coluna de 5 de cada lado, perto do muro, a cada 13 studs (eram 8). O brainrot olha para o caminho do meio (o "Spot" do mapa manda), assim os muito grandes não se atravessam. Ímpares à direita de quem entra, pares à esquerda.
 - **Evoluir o lugar** (menu do lugar, botão "⬆ Evoluir", remote `UpgradeSlot`; paga moedas `SlotUpgradeCosts`: 3K, 15K, 100K, 1M, 100M, 1B desde 21/11/2026 (antes 3K, 15K, 50K, 250K, 1,5M, 10M; 3K, 9K, 24K, 100K, 300K, 1M desde 13/11/2026; os 3 últimos eram 60K, 150K, 360K; em 12/11/2026 tudo +200%, eram 1K, 3K, 8K, 20K, 50K, 120K); nível máximo 7 desde 10/11/2026, eram 10: a migração 9 devolveu as moedas dos níveis 8–10): cada nível dá **+1 💎/min** (nível 1 = 2/min) e põe mais um tapete embaixo, um pouco mais escuro (degradê), deixando o brainrot mais alto (`applySlotLevel`, tapetes `PadLayer`).
 - **Raridade do lugar** (10/11/2026, pedido do usuário): cada nível é uma raridade (`ShowcaseConfig.SlotRarities`): 1 branco, 2 Incomum, 3 Raro, 4 Épico, 5 Lendário, 6 Mítico, 7 Prismático (arco-íris). O círculo do meio (`PadInner`) fica na cor e ganha o brilho de área do Cofre, com a parede de luz pela metade (`SlotGlowHeight` 1,2; `AreaRing` com `Height`, `KeepPad`, `Rainbow`; `ShowcaseService.paintInner`). Lugar trancado: cinza e sem brilho. O menu do lugar mostra a raridade colorida. O `AreaRingController` refaz o efeito quando a peça sobe ou um atributo muda.
 - **Cada exposto gera diamantes**: **4 💎/min** no nível 1 do lugar (era 2 até 13/11/2026), +1 por nível (`ShowcaseConfig.diamondsPerMinute`). Cada diamante gerado sai do stat **Diamantes** do brainrot.
@@ -89,23 +91,26 @@ O sorteio é feito ao chocar e está em `Shared/Brainrot/Diamonds`. O brainrot j
 - A melhoria **Mochila** saiu (07/11/2026): o jogador carrega `JunkConfig.CarryCapacity` = 4 tralhas (3 até 09/11/2026), mais o bônus da árvore de skills.
 - **As tralhas entregues no terreno viram moedas DENTRO do Cofre.** Cada uma vale um valor fixo: 10 moedas, ou 150 na rara (ver [Tralhas e Octógono](eventos.md)). O que não couber se perde, e aparece o aviso "Cofre cheio!".
 - **Estágios**: o atributo `Stage` vai de 0 a 5 e sobe a cada 20% do limite. O `Client/VaultController` mostra os ossos `estagio1` a `estagio5`.
+- **Coleta pela tela do jogador** (22/12/2026, pedido do usuário; vale por cima do que as linhas de baixo dizem de `Touched`, laço do servidor e caixa retangular): o `Client/VaultController` percebe a entrada no tapete (`onPad`: círculo do tapete + `VaultReachMargin`, até `VaultCollectAbove` 20 studs acima, qualquer peça do personagem), toca na hora a porrada, o som, as moedas e some com o dinheiro, e só então pede `CollectVault`. O servidor só confere (dono, a até `VaultCollectDistance` 30 studs, recarga com `CollectGrace` 0,3 s de folga) e muda os números; recusou = o dinheiro volta a aparecer. O botão "Coletar" das Melhorias usa o mesmo `VaultController:Collect()`. O contador `Collects` serve só para os Cofres dos outros e o auto coletar. Conferir: `lune run tools/plots/vault_collect_check`.
 - **Coletar** = encostar no `CollectPad`. Aplica o multiplicador de moedas, sobe o contador `Collects`, toca `withdraw_money` ou `withdraw_money2`, e as pilhas zeram 0.15 s depois.
 - A placa mostra "moedas/limite" e "CHEIO!".
 - **Peças**: "Base" (o pivô), "Hitbox", "CollectPad" e "DisplayAnchor/Display". O prompt "Melhorias" (só o Cofre) fica no `Vault/Base`.
 - Montagem: `Plots.buildVault`, pelo botão "Cofres" do plugin (ver Modelos do Blockbench).
+- **40% maior** (22/12/2026, pedido do usuário): modelo, caixa e tapete de coleta (`VAULT_SCALE` 1,4; tapete de 5 para 7). A animação e as pilhas usam a escala do Model.
 - A Piñata paga 50% do limite do Cofre a cada 20 mil de dano do PRÓPRIO jogador (13/11/2026; era 75% pelo dano do servidor, e 15% até 12/11/2026).
 - **Multiplicador de moedas nas tralhas** (06/11/2026): entra quando as tralhas são depositadas no Cofre (`JunkService`), então o Cofre já mostra o valor ganho (17 de base com +100% = 34); a coleta não multiplica de novo.
 - **Limite do Cofre a mais para sempre** (06/11/2026): `VaultBonus` (prêmios do [Chefão da Torre](pve.md)) somado na **base** do Cofre, e o % da árvore de skills vale em cima dele: limite = (melhoria + VaultBonus) × (1 + soma das %). Regra do usuário: tudo que aumenta a base também ganha as porcentagens.
 
 #### Cofre cheio e números (07/11/2026, pedido do usuário)
 - Entregar tralha no terreno: das mais baratas para as mais caras, entram todas que cabem INTEIRAS no Cofre (`ShowcaseService:VaultFree`); se nenhuma cabe mas o Cofre não está 100% cheio, entra UMA, a de valor mais perto do que falta (o Cofre enche, o resto se perde); as que não cabem ficam na mão esperando espaço (coletar o Cofre libera, e a entrega continua sozinha enquanto você está no terreno). Aviso "Cofre cheio" uma vez por vez que enche. Antes o que não cabia se perdia.
-- Todo valor que entra no Cofre aparece como "+N 💰" subindo em cima dele, para todos (`DepositVault` → remote `VaultGain` → `Client/VaultGainController`). As moedas dos brainrots entram somadas, uma vez por segundo.
+- Todo valor que entra no Cofre aparece como "+N 💰" subindo em cima dele, para todos (`DepositVault` → remote `VaultGain` → `Client/VaultGainController`). As moedas dos brainrots entram somadas, uma vez por segundo. Desde 23/12/2026 (pedido do usuário) o número tem tamanho em studs (metade do que era, e encolhe de longe) e, com a placa à vista, nasce à direita do valor ("5K/130K"), na mesma linha, e sobe ao lado do texto (medido pelo `TextBounds`); de longe, sem a placa, sobe no meio. O "+N" da coleta em você ficou 40% menor e à direita do personagem (`CurrencyHudController` `bigFloat`).
 - DEBUG: o chip da mochila no HUD mostra o valor das tralhas da mão (`🎒 3/3 · 💰90`; atributo `CarryValue`, com skills e multiplicador).
 
 #### 07/11/2026 (2)
 - **Tralhas não entram mais no Cofre**: entrar no próprio terreno paga todas na hora, no saldo (com skills e multiplicador; "CoinBurst" ♻️). Saiu a lógica de Cofre cheio/tralha esperando (`VaultFree`). O Cofre agora só junta as moedas/s dos brainrots expostos.
 - A placa do Cofre (`Display`) só aparece a até 15 studs (`ShowcaseConfig.VaultDisplayDistance`) e é vista através das paredes (`AlwaysOnTop`).
-- **Placa do valor** (07/11/2026): aparece com o PERSONAGEM a até 55 studs (`VaultDisplayDistance`; era 15, depois 45, depois 55 a pedido do usuário), medido no cliente (`Client/VaultController`). Antes era o `MaxDistance` do BillboardGui, que mede da câmera: com a câmera afastada a placa sumia.
+- **Placa do valor** (07/11/2026): aparece com o PERSONAGEM a até 69 studs (`VaultDisplayDistance`; era 15, depois 45, 55 e, em 23/12/2026, +25%, tudo a pedido do usuário), medido no cliente (`Client/VaultController`). Antes era o `MaxDistance` do BillboardGui, que mede da câmera: com a câmera afastada a placa sumia.
+- **Moeda em cima do Cofre** (23/12/2026, pedido do usuário): no lugar do emoji da placa, a moeda 3D da coleta gira em cima do "COFRE" e dá um pulo com uma volta a mais a cada 5,7 s, amassando ao cair (no mesmo dia: era a cada 1,9 s, mais baixa e sem o texto). Moeda e "COFRE" 30% maiores no mesmo dia (pedido do usuário; `VaultCoin.Diameter`, `VaultTitleHeight`; o valor e o "Encoste para coletar" ficaram iguais). Aparece e some junto com a placa (`Client/UI/VaultCoin`, `ShowcaseConfig.VaultCoin`); fica escondida no passo do Cofre do [Tutorial](metas.md), onde está a seta. Através de paredes só o texto e o valor aparecem, a moeda não.
 
 #### Janela do pedestal (11/11/2026, pedido do usuário)
 - Título "💎 Pedestal <raridade> · gera N 💎/min" (sem o número do lugar e sem o nível).
@@ -119,7 +124,7 @@ O sorteio é feito ao chocar e está em `Shared/Brainrot/Diamonds`. O brainrot j
 - Diamantes de cada brainrot (12/11/2026, pedido do usuário): sem sorteio, base da raridade × tamanho (até 3x com 400%): Comum 20, Incomum 40, Raro 80, Épico 160, Lendário 300, Mítico 400, Prismático 700 (o dobro do mínimo de antes). Os que já existem ficam com o valor deles. **13/11/2026** (pedido do usuário): Comum 30, Incomum 60, Raro 150, Épico 300, Lendário 500, Mítico 800, Prismático 1.600; a migração 11 sobe o máximo e o que ainda tem dos salvos na mesma proporção da raridade.
 
 #### Time que segue
-- Dentro do próprio terreno (em cima do `Floor` dele, a mesma conta da entrega das tralhas) o time que segue o dono some, para todo mundo que olha (13/11/2026, pedido do usuário; `FollowController` `insideOwnPlot`). Saiu do terreno, volta atrás do dono.
+- Dentro de qualquer terreno COM DONO, seu ou de outro jogador (em cima do `Floor`), o time que segue fica no tamanho 0%, para todos que olham (23/12/2026, pedido do usuário; `FollowController` `insideOwnedPlot`). Terreno vazio não muda nada. Antes: só no próprio (24/11/2026; de 13 a 24/11 o time sumia). Os expostos nos pedestais continuam no tamanho deles. Ver [Tamanho](brainrots.md).
 - 13/11/2026 (pedido do usuário): pedestal nível 1 gera 4 💎/min (era 2), +1 por nível: nível 7 = 10 (`ShowcaseConfig.SlotBaseDiamonds`).
 - 14/11/2026 (pedido do usuário): a área de coletar do Cofre vai 6 studs acima do tapete (`ShowcaseConfig.VaultCollectAbove`): o `ShowcaseService` cria a peça invisível `CollectReach` (tamanho do `CollectPad` + 6 de altura) no Start, sem mexer no mapa.
 - 14/11/2026 (pedido do usuário: a skin de um amigo não coletava): mais 2 jeitos de coletar o Cofre, além do toque: (1) o servidor confere a cada 0,25 s se a raiz do personagem está em cima do `CollectPad` (folga `VaultReachMargin` 2 studs, até `VaultCollectAbove` + 5 acima), sem depender do `Touched`; (2) botão "Coletar · 💰 N" embaixo do menu de Melhorias (remote `CollectVault`, até `VaultCollectDistance` 30 studs do Cofre).
@@ -160,7 +165,7 @@ Do lado direito da mochila, em TODAS as abas (e na janela de Artefatos), dá par
 - No fim, o próximo pedestal trancado com o preço e **Liberar** (remote `UnlockSlot` → `ShowcaseService:UnlockNext`, as mesmas regras do cadeado).
 - Embaixo, os três "Expor melhores", um embaixo do outro e finos (28/11/2026, pedido do usuário): "Por diamantes", "Por moedas", "Balanceado". Os botões do HUD do terreno saíram no mesmo dia e **voltaram em 04/12/2026** (pedido do usuário, pelo print dele): `Client/Controllers/PlotShowcaseButtonsController`, só dentro do SEU terreno (até `ShowcaseConfig.PlotButtonsAbove` acima do chão), embaixo do ícone PvP: título lilás "Expor melhores" + os mesmos três botões do painel (PixelUI, azul/laranja/verde-água); com o teleporte "Ovos" à vista, vão para a direita dele. Somem em luta e no tutorial.
 - Texto nunca vira "...": `fitText` diminui a letra até caber.
-- **Recolher**: abinha "<" vermelha na direita do painel; recolhido, a mochila volta para o meio da tela com a abinha "🏠 >" na direita dela, e só abre de novo por ela. Salvo como a opção "PedestalPanel" das Configurações (🏠 Pedestais na mochila: Fechado/Aberto).
+- **Recolher**: abinha "<" vermelha na direita do painel; recolhido, a mochila volta para o meio da tela com a abinha "🏠 >" na direita dela, e só abre de novo por ela. Salvo como a opção "PedestalPanel" das Configurações (🏠 Pedestais na mochila: Fechado/Aberto). Conta nova começa com ele **fechado** até o jogador abrir pela primeira vez (21/12/2026, pedido do usuário: muita informação para player novo); depois vale a última escolha salva.
 - Aberto, o grupo (botões Escuro/Tabela à esquerda, mochila, painel de 300 a 16 da mochila) fica no meio do espaço livre à esquerda da coluna de ícones da direita, que fica 100% livre (`Theme.Pixel.InventoryArea`, `Responsive.attachInFreeArea`/`setFreeAreaOpen`). A mochila fica do MESMO tamanho com o painel aberto ou fechado (pedido do usuário): o grupo cabe em 1280x720 e 1366x768 e encolhe menos de 1% em 1920x1080; só tela mais quadrada (tablet 4:3) encolhe. A abinha "<" fica fora da conta (meia altura, abaixo dos ícones da direita).
 - Só depois do tutorial (`TutorialHud` "All"). Cartões feitos uma vez por pedestal; o 3D só é refeito quando muda o brainrot.
 - **💰/s com o multiplicador de moedas** (02/12/2026, pedido do usuário): o painel (cartões e "Gerando") e a plaquinha em cima do brainrot no pedestal mostram Gold.perSecond × o multiplicador de moedas (atributo `CoinMultiplier`), o que o pedestal paga de verdade e igual à coluna Moedas/s do Tab. A plaquinha refaz o texto quando o multiplicador muda (`ShowcaseService` `plateMultiplier`, na volta do `diamondTick`).
@@ -169,12 +174,21 @@ Do lado direito da mochila, em TODAS as abas (e na janela de Artefatos), dá par
 
 - 16/12/2026 (pedido do usuário): o "Melhorar" do menu do Cofre não compra mais: sem preço, abre a árvore de skills na skill infinita **Cofre** (ver Árvore de skills), onde a melhoria é comprada de qualquer lugar.
 
+#### Um modelo por nível de pedestal (23/12/2026, pedido do usuário)
+- Evoluir troca o modelo inteiro; os tapetes não empilham mais e o brainrot pisa no topo do modelo (`Top` de cada nível). `Config/PedestalConfig` (medidas e ids) e `Shared/House/PedestalModel` (monta: `Solid` invisível para colisão e clique, `Body`, `Light`); o `ShowcaseService` (`applyPedestal`) troca e gira o enfeite para o caminho.
+- Trancado = painel de cima apagado (`LockedTint`). O círculo de luz do chão (`AreaRing`) sai: o painel é que mostra a cor.
+- Nível 7: dois `Beam` ("WingGlass") atrás das asas vazadas, deslizando da gema para as pontas (`WingSpeed` 0,875 volta por segundo, `WingTile`). O `MapDistanceController` esconde eles junto com o corpo (atributo `HideWithPart`).
+- Topo do 7 (pedido do usuário): só a borda arco-íris corre em volta do painel, quatro `Beam` "EdgeLight" (`EdgeSpeed` 0,5 volta por segundo, `EdgeTile`). O painel é furta-cor de cristal: peça "TopPrism" com `Texture` (a cor, andando na DIAGONAL na tela de cada um, `Client/Controllers/PedestalPrismController`, `PrismSpeed` 0,21, `PrismTile` 7,14) e `Beam` "TopFrame" por cima, parado (facetas, linha branca, estrelinhas). Até 23/12/2026 a cor era um `Beam`: só andava de lado e aparecia o corte da imagem (reclamação do usuário). Sem `PrismTexture`/`FrameTexture` fica o rosa parado.
+- Este é o conjunto **base**. Depois vêm os cosméticos de pedestal, cada um com os seus 7 modelos (ainda nenhum feito).
+- O nível 1 fica salvo no mapa, nos 80 lugares (pedido do usuário: aparecer no Studio sem Play): `lune run tools/plots/new_pedestals`. Os níveis 2 a 7 trocam no Play.
+- Ligado em 23/12/2026 (falta o teste do usuário no Play). Se faltar algum id ou `Texture` em `PedestalConfig.Meshes`, o jogo volta sozinho para os tapetes empilhados. Modelos: Modelos do Blockbench.
+
 ### Academia
 
 Criada em 07/11/2026, a pedido do usuário, com os modelos dele do Blockbench (esteira, saco de pancada e colchonete de academia). Começou só com a esteira e virou a academia no mesmo dia.
 
 #### Como funciona no jogo
-- No fundo de cada terreno, na frente da casa, ficam três máquinas. Cada uma treina um stat:
+- À direita da casa de cada terreno, lado a lado (22/12/2026; antes na frente dela), ficam três máquinas. Cada uma treina um stat:
 
 | Máquina | Lugar (de quem entra) | O brainrot | Treina |
 |---|---|---|---|
@@ -249,6 +263,33 @@ Lápis ✏️ no canto de cima à esquerda da janela da casa/academia (`GymContr
 - 14/11/2026 (print do usuário): título "SEUS BRAINROTS (N/limite)" à esquerda, sem passar por baixo dos botões. A janela só redesenha o que mudou (`drawn.Rows`/`drawn.Grid`, chaves em JSON com o que cada brainrot mostra): os diamantes mudam toda hora com os pedestais e antes refaziam tudo, os modelos piscavam e a grade voltava para o topo. A rolagem só volta ao topo ao trocar de máquina ou de ordem.
 - 14/11/2026: chaves do redesenho pelo `Client/UI/BrainrotLook` (campos em ordem, sem os 💎) e modelos dos cartões e das linhas reaproveitados pelo `Client/UI/ViewCache`: o talento de quem treina sobe a cada minuto e refazia os modelos (piscava). Testado no Play pelo MCP: a lista não se refaz com os 💎.
 - Aviso (14/11/2026, pedido do usuário): quando o treino chega no teto do talento, o dono recebe um Toast "atingiu o talento máximo de <stat> na academia!" (`GymService`, Notify).
+- 22/12/2026 (pedido do usuário): escolher um brainrot com muitos na mochila congelava o jogo, porque a grade montava todos os cartões no mesmo quadro. Agora só existem os que estão à vista e uma linha em volta (`Client/UI/LazyGrid`), nas duas grades: a desta janela e a flutuante da mochila (`PedestalPicker`, também dos pedestais). E a janela redesenha no máximo uma vez por quadro. Falta o teste do usuário.
+
+#### Letreiro com o halter (23/12/2026, pedido do usuário)
+- Em cima do meio das três máquinas, em todos os terrenos: um halter 3D girando inclinado e, a cada 5,7 s, dando um pulo com uma volta a mais, com "ACADEMIA" embaixo. É o mesmo esquema da moeda do Cofre (Cofre e vitrine). Halter e texto 30% maiores e o conjunto uns 2 studs mais baixo desde 23/12/2026 (pedido do usuário; meio do texto a 13,6 do piso, era 16). Aparece com o seu personagem a até 121 studs (`Sign.Distance`; era 55, +120% a pedido do usuário no mesmo dia), com a câmera em qualquer zoom.
+- Modelo: `tools/modelgen/halter.py` → `assets/models/Halter` e `Config/BlockModels/Halter`. Partiu do halter do usuário (dois halteres de 3 caixas): ficou um só, com pegada de aço riscada, **uma anilha vermelha de cada lado** (a 2ª, menor, saiu a pedido dele; a cor também é pedido dele, era ferro azulado) e a ponta de aço.
+- Código: `Client/Controllers/GymSignController` (só no cliente); números em `GymConfig.Sign`. O pulo é o `VaultCoin.hop`, o mesmo da moeda.
+- Textura subida em 23/12/2026 com o OK do usuário (id em `textures.json` "Halter"). Mudou a pintura = mostrar, subir `assets/models/Halter/atlas.png` de novo, trocar o id e rodar `python -I tools/modelgen/halter.py --luau`. Falta o teste no Play.
+
+### Placa do terreno
+
+O nome do terreno é escolhido na janela da casa (Academia).
+
+Pedido do usuário em 22/12/2026. **Nos 8 terrenos** desde 22/12/2026 (modelo 140604692458581). Falta o teste do usuário no Play, com dois jogadores.
+
+#### Como funciona
+- Cada terreno tem uma **placa de madeira** fincada na grama, à direita da pilastra direita da entrada. Em cima fica o nome do terreno; embaixo, o joinha com o número de likes.
+- Perto da placa de **outra pessoa** aparece o E "Apreciar terreno". Apertou = um like para o dono.
+- O dono recebe na hora o aviso "👍 Fulano deu like no seu terreno!" no alto da tela, com som (pedido do usuário, 22/12/2026). Sai do `PlotLikeService`; tempo em `HouseConfig.Like.NoticeSeconds`.
+- É **um like por pessoa em cada terreno, para sempre**: não dá para tirar, e quem já deu não vê mais o E ali, mesmo em outro dia ou outro servidor.
+- No próprio terreno e em terreno livre o E não aparece. O rebirth não mexe nos likes.
+
+#### Bastidor
+- Dados: `PlotLikes` (total do dono) e `LikedPlots` (donos que o jogador já apreciou).
+- `Client/Controllers/PlotLikeController` escreve o número e cria o prompt só na tela de quem ainda pode dar. O número sobe na hora do aperto; se o servidor recusar, volta.
+- Números em `HouseConfig.Like` (o E aparece a 9 studs: quem passa pelo meio do portão não vê).
+- Modelo `NameSign` do terreno: peças `OwnerSign` (nome) e `LikeSign` (número, etiqueta `PlotLikeSign`). Malha em Modelos do Blockbench; troca por `tools/plots/new_fence`.
+- Conferir: `lune run tools/plots/like_check` e `lune run tools/plots/check`.
 
 ### Árvore de skills
 
@@ -414,3 +455,5 @@ Aba da mochila (20/11/2026, pedido do usuário). **Desde 04/12/2026 é o lugar d
 - A trava `LockedBy` dos rebirths antigos não tem mais efeito (Correio e abrir ovo); apagada dos saves em 14/12/2026 (migração 16, [Correio](lojas.md)).
 - 14/12/2026 (desenhos novos do usuário): ícones I a X refeitos (`PixelIcon` "Rebirth"…"Rebirth10"): I–IV dourados entre louros (`REBIRTH_GOLD`), V–IX azuis (`REBIRTH_BLUE`), X rosa entre asas escuras (`REBIRTH_PINK`, sem o arco-íris na borda); XI a XIII rosa entre as mesmas asas (`Rebirth11`…`Rebirth13`). Vale por cima das linhas de 20/11 a 30/11 sobre o desenho.
 - 14/12/2026 (pedido do usuário): com rebirth E título do Abismo, o ícone do rebirth sobe um pouco e o título fica colado embaixo dele (acima do nome do Roblox): os dois presos no mesmo ponto `PAIR_LIFT` 3,9 (base do ícone com `SizeOffset` 0,5; topo do título com −0,5), nunca encavalam de perto ou de longe (`RebirthBadgeController`, `AbyssTitleController`).
+
+- 23/12/2026 (pedido do usuário): nos rebirths 5, 10 e 15 ganha uma moldura nova para a foto do terreno ([Loja de Cosméticos](lojas.md)).

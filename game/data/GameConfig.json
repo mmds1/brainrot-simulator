@@ -3,6 +3,7 @@
     "RejoinAfter": 1080,
     "WarnAfter": 1020
   },
+  "CameraMaxZoom": 112,
   "CombatTag": {
     "ClearDelay": 3,
     "Color": "#ff5046",

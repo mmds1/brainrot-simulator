@@ -7,7 +7,7 @@
   "obj": "Shape shared by every egg except the Diamond egg; UV u runs from -1 to 0, so use repeat wrapping."
  },
  "Viewer": "https://mmds1.github.io/brainrot-simulator/models/",
- "Updated": "2026-12-19",
+ "Updated": "2026-12-24",
  "Eggs": [
   {
    "Id": "NestEgg",
@@ -144,7 +144,11 @@
    "Files": {
     "glb": "eggs/DiamondEgg.glb",
     "texture": "eggs/holo.png"
-   }
+   },
+   "Mutations": [
+    "Rainbow",
+    "Golden"
+   ]
   },
   {
    "Id": "RareEgg",
@@ -339,6 +343,20 @@
     "Id": "StellarEgg_Golden",
     "Mutation": "Golden",
     "Name": "Ovo Buraco Negro Dourado"
+   },
+   {
+    "BaseId": "DiamondEgg",
+    "Glb": "eggs/DiamondEgg.glb",
+    "Id": "DiamondEgg_Rainbow",
+    "Mutation": "Rainbow",
+    "Name": "Ovo de Diamante Arco-íris"
+   },
+   {
+    "BaseId": "DiamondEgg",
+    "Glb": "eggs/DiamondEgg.glb",
+    "Id": "DiamondEgg_Golden",
+    "Mutation": "Golden",
+    "Name": "Ovo de Diamante Dourado"
    }
   ]
  },
@@ -1280,6 +1298,7 @@
     "Model",
     "body",
     "head",
+    "leaf",
     "rightEye",
     "leftEye",
     "rightArm",
@@ -1353,6 +1372,7 @@
    "Animations": [
     "attack",
     "idle",
+    "idle_stretch",
     "run",
     "walk"
    ],
@@ -1362,8 +1382,14 @@
     "head",
     "rightEye",
     "leftEye",
+    "rightEar",
+    "rightWhisker",
+    "leftEar",
+    "leftWhisker",
     "tail1",
     "tail2",
+    "tailFin",
+    "dorsal",
     "rightFin",
     "leftFin",
     "frontRightLeg",
@@ -1559,6 +1585,60 @@
     "bbmodel": "brainrots/Morangofanto/Morangofanto.bbmodel",
     "texture": "brainrots/Morangofanto/Morangofanto.png",
     "animation": "brainrots/Morangofanto/Morangofanto.animation.json"
+   }
+  },
+  {
+   "Id": "Morbura",
+   "Name": "Morbura",
+   "Rarity": "Secret",
+   "RarityName": "Prismático",
+   "Animations": [
+    "attack",
+    "idle",
+    "idle_hair",
+    "idle_order",
+    "idle_threat",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "torso",
+    "head",
+    "face",
+    "faceNormal",
+    "faceAngry",
+    "faceBored",
+    "faceLids",
+    "faceFocus",
+    "hairMiddle",
+    "hairRight",
+    "hairLeft",
+    "rightLock",
+    "rightEar",
+    "rightHelm",
+    "leftLock",
+    "leftEar",
+    "leftHelm",
+    "rightArm",
+    "rightElbow",
+    "leftArm",
+    "leftElbow",
+    "rightFlap",
+    "leftFlap",
+    "rightLeg",
+    "rightKnee",
+    "rightFoot",
+    "leftLeg",
+    "leftKnee",
+    "leftFoot"
+   ],
+   "Files": {
+    "glb": "brainrots/Morbura/Morbura.glb",
+    "bbmodel": "brainrots/Morbura/Morbura.bbmodel",
+    "texture": "brainrots/Morbura/Morbura.png",
+    "animation": "brainrots/Morbura/Morbura.animation.json"
    }
   },
   {

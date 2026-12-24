@@ -21,6 +21,12 @@
     "X": 14,
     "Y": 6
   },
+  "Like": {
+    "Distance": 9,
+    "NoticeSeconds": 5,
+    "ServerDistance": 25,
+    "Tag": "PlotLikeSign"
+  },
   "MaxDistance": 80,
   "MaxLevel": 10,
   "PedestalDiamondsPerLevel": 1,
@@ -29,8 +35,9 @@
   "PromptSpot": {
     "X": 0,
     "Y": 3,
-    "Z": -3
+    "Z": -19.5
   },
+  "RateIconGap": 0.8,
   "RateStuds": {
     "X": 20,
     "Y": 3.6

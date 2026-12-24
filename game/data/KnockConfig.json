@@ -1,4 +1,10 @@
 {
+  "Death": {
+    "FadeSeconds": 0.8,
+    "MaxSpeed": 60,
+    "Scatter": 5,
+    "Spin": 5
+  },
   "HiddenGroup": "KnockHidden",
   "HitSound": {
     "MaxDistance": 204,

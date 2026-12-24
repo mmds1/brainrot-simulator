@@ -114,5 +114,8 @@
     "Gap": 0.2
   },
   "TrueDamageColor": "#e61e8c",
+  "TwinStrike": {
+    "Gap": 0.12
+  },
   "ViewTimeoutSlack": 15
 }

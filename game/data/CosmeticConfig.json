@@ -1,5 +1,30 @@
 {
   "Area": "CosmeticShop",
+  "AuraLight": {
+    "CycleSaturation": 0.65,
+    "CycleSpeed": 0.25,
+    "NightBrightness": 1.7,
+    "NightRange": 1.6,
+    "Pulses": {
+      "Breathe": {
+        "Brightness": 0.35,
+        "Period": 2.6,
+        "Range": 0.12
+      },
+      "Fire": {
+        "Brightness": 0.5,
+        "Range": 0.16,
+        "Speed": 3
+      },
+      "Storm": {
+        "Brightness": 0.7,
+        "Every": 1.1,
+        "Fade": 8,
+        "Range": 0.2
+      }
+    },
+    "StepSeconds": 0.0333333
+  },
   "Auras": [
     {
       "Description": "Faíscas saltam de você para todo lado.",
@@ -128,6 +153,39 @@
       "Rarity": "Secret"
     }
   ],
+  "BorderScale": 1.94175,
+  "Borders": [
+    {
+      "Description": "Moldura da sua foto no terreno",
+      "Icon": "🖼️",
+      "Id": "BorderRebirth5",
+      "Kind": "Border",
+      "Name": "Moldura do Rebirth 5",
+      "Price": 0,
+      "Rarity": "Legendary",
+      "Rebirths": 5
+    },
+    {
+      "Description": "Moldura da sua foto no terreno",
+      "Icon": "🖼️",
+      "Id": "BorderRebirth10",
+      "Kind": "Border",
+      "Name": "Moldura do Rebirth 10",
+      "Price": 0,
+      "Rarity": "Mythic",
+      "Rebirths": 10
+    },
+    {
+      "Description": "Moldura da sua foto no terreno",
+      "Icon": "🖼️",
+      "Id": "BorderRebirth15",
+      "Kind": "Border",
+      "Name": "Moldura do Rebirth 15",
+      "Price": 0,
+      "Rarity": "Secret",
+      "Rebirths": 15
+    }
+  ],
   "Facade": {
     "Default": "en",
     "Path": [
@@ -170,6 +228,12 @@
       "Icon": "🔥",
       "Id": "Aura",
       "Name": "Auras"
+    },
+    {
+      "Field": "CosmeticBorder",
+      "Icon": "🖼️",
+      "Id": "Border",
+      "Name": "Molduras"
     }
   ],
   "LowGraphicsRate": 0.5,
@@ -183,7 +247,7 @@
   "PreviewSeconds": 10,
   "RingColor": "#c878ff",
   "Sign": {
-    "Subtitle": "Trilhas e auras",
+    "Subtitle": "Trilhas, auras e molduras",
     "Title": "✨ Cosméticos"
   },
   "Title": "Loja de Cosméticos",

@@ -6,7 +6,7 @@
 > guide notes are a dated changelog — newer lines win. Text is in Portuguese. One-file versions: `everything.md`
 > (all guides) and `all-data.json` (all configs). Battle outcomes: use the simulator API (`../API.md`).
 
-Versão do jogo: 644cb98 2026-12-16 · montado em 2026-12-19T02:11:42.857771900+00:00
+Versão do jogo: 43119b7 2026-12-23 · montado em 2026-12-24T00:27:34.559285400+00:00
 
 ## Tópicos
 
@@ -40,12 +40,12 @@ Versão do jogo: 644cb98 2026-12-16 · montado em 2026-12-19T02:11:42.857771900+
   - [BrainrotConfig](data/BrainrotConfig.json) (1 KB)
   - [BrawlConfig](data/BrawlConfig.json) (1 KB)
   - [CombatConfig](data/CombatConfig.json) (2 KB)
-  - [CosmeticConfig](data/CosmeticConfig.json) (7 KB)
+  - [CosmeticConfig](data/CosmeticConfig.json) (8 KB)
   - [DepotConfig](data/DepotConfig.json) (1 KB)
   - [DuelConfig](data/DuelConfig.json) (1 KB)
   - [DungeonConfig](data/DungeonConfig.json) (25 KB)
   - [EconomyConfig](data/EconomyConfig.json) (1 KB)
-  - [EggConfig](data/EggConfig.json) (31 KB)
+  - [EggConfig](data/EggConfig.json) (32 KB)
   - [EggFieldConfig](data/EggFieldConfig.json) (4 KB)
   - [EventConfig](data/EventConfig.json) (28 KB)
   - [FishConfig](data/FishConfig.json) (8 KB)
@@ -64,17 +64,17 @@ Versão do jogo: 644cb98 2026-12-16 · montado em 2026-12-19T02:11:42.857771900+
   - [MineConfig](data/MineConfig.json) (5 KB)
   - [MissionConfig](data/MissionConfig.json) (5 KB)
   - [MutationConfig](data/MutationConfig.json) (1 KB)
-  - [PatchNotesConfig](data/PatchNotesConfig.json) (88 KB)
+  - [PatchNotesConfig](data/PatchNotesConfig.json) (94 KB)
   - [PinataBestConfig](data/PinataBestConfig.json) (7 KB)
   - [RarityConfig](data/RarityConfig.json) (1 KB)
   - [RebirthConfig](data/RebirthConfig.json) (1 KB)
   - [SeaMonsterConfig](data/SeaMonsterConfig.json) (1 KB)
-  - [SettingsConfig](data/SettingsConfig.json) (1 KB)
+  - [SettingsConfig](data/SettingsConfig.json) (3 KB)
   - [ShopConfig](data/ShopConfig.json) (23 KB)
-  - [ShowcaseConfig](data/ShowcaseConfig.json) (1 KB)
+  - [ShowcaseConfig](data/ShowcaseConfig.json) (2 KB)
   - [SizeConfig](data/SizeConfig.json) (2 KB)
   - [SkillConfig](data/SkillConfig.json) (13 KB)
-  - [SpeciesConfig](data/SpeciesConfig.json) (45 KB)
+  - [SpeciesConfig](data/SpeciesConfig.json) (46 KB)
   - [StatusConfig](data/StatusConfig.json) (2 KB)
   - [TeleportConfig](data/TeleportConfig.json) (1 KB)
   - [TowerBossConfig](data/TowerBossConfig.json) (2 KB)

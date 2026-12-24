@@ -1,6 +1,125 @@
 {
   "List": [
     {
+      "Date": "23/12/2026",
+      "Sections": [
+        {
+          "Lines": [
+            "Habilidades de animação longa (onda, bombas, Esmagão, pneu...) ficaram mais rápidas na Arena e na Piñata",
+            "  O brainrot só bate de novo quando a animação dela acaba",
+            "Brr Brr Patapim: redução de dano 10% >> 12% (BUFF)",
+            "  1★ 15% >> 18%, 2★ 20% >> 24%, 3★ 25% >> 30%",
+            "Morangofanto: Vida 3.540 >> 3.390 (NERF)",
+            "Morangofanto: Esmagão a cada 2 >> 3 cargas (NERF)",
+            "Tralalero Tralala: a onda perde força a cada inimigo que acerta, 40% >> 50% (NERF)",
+            "Brainrot novo Morbura (Prismático)",
+            "  Habilidade Garras de Rainha: todo ataque são 2 golpes no mesmo alvo, cada um com 50% do Ataque",
+            "  Os dois golpes envenenam",
+            "  Sai em todo ovo que tem Prismático, menos no Ovo da Natureza",
+            "  A chance de Prismático dos ovos continua a mesma",
+            "Odin Din Din Dun de visual novo",
+            "Trulimero Trulichina de visual e animações novos",
+            "Brainrot Dourado: brilho dourado andando pelo corpo",
+            "Folhas e bocas dos brainrots Dourados e Arco-íris com o mesmo efeito do corpo",
+            "Quem fica atrás do Tralalero Tralala na luta chega mais perto dele"
+          ],
+          "Title": "Mudanças em brainrots"
+        },
+        {
+          "Lines": [
+            "Terrenos (REWORK)",
+            "  Bem maiores, com a casa dentro do muro",
+            "  12 >> 10 pedestais",
+            "  Quem tinha o 11 ou o 12 recebe as moedas de volta",
+            "Ovo de Diamante também pode nascer Dourado ou Arco-íris (BUFF)",
+            "Roleta da Peixaria guarda 3 >> 5 giros (BUFF)",
+            "Balão da Fortuna: moedas ficam no chão por 20 s >> até 10 s depois do evento acabar (BUFF)",
+            "Masmorra, bênção Mártir explosivo dos inimigos: 5/10/18% >> 4/8/16% (BUFF)",
+            "Equipar melhores, Melhor da piñata e expor melhores também usam quem está parado num carrinho da Mina (BUFF)",
+            "Caixas da Mina na profundidade 4 (NERF)",
+            "  Lendária 6% >> 1,8%, Épica 9,2% >> 2%",
+            "  Dourada 22,6% >> 6,6%, Ferro 24,2% >> 10,5%",
+            "  Madeira 38% >> 79%",
+            "Masmorra, carta Assassino das sombras: esquiva por 3 turnos dele >> 5 turnos globais (NERF)",
+            "Sandálias do Vento não valem na ilha do Vulcão (NERF)",
+            "Masmorra: mudar o time lá também muda o seu time equipado",
+            "Seu time fica pequeno dentro de qualquer terreno com dono",
+            "Câmera não afasta mais tão longe",
+            "Ícone Ovos saiu da tela: os ovos ficam no Inventário"
+          ],
+          "Title": "Mudanças gerais"
+        },
+        {
+          "Lines": [
+            "Dia e noite: escurece antes de cada troca dos ovos do centro",
+            "  Tardinha faltando 1 min 30 s, noite faltando 1 min",
+            "  Amanhece quando os ovos trocam",
+            "Placa com likes em cada terreno: aperte E para apreciar o dos outros",
+            "6 auras novas, em diamantes",
+            "  Sakura: 60K",
+            "  Aura de Fogo: 250K",
+            "  Nevasca: 750K",
+            "  Guerreiro Lendário: 2M",
+            "  Tempestade: 3M",
+            "  Constelação: 9M",
+            "5 trilhas novas, em diamantes",
+            "  Rastro do Amor: 15K",
+            "  Rastro de Sakura: 60K",
+            "  Rastro Sombrio: 250K",
+            "  Rastro de Gelo: 750K",
+            "  Quebra Temporal: 12M",
+            "Opções novas nas Configurações",
+            "  Modo cinetose, para quem fica tonto",
+            "  Vinheta (bordas pretas na tela)",
+            "  Mexer a câmera ao pular",
+            "  Saturação das cores",
+            "Prismático ou Arco-íris saído de ovo aparece para todo mundo, no canto de baixo",
+            "O 2x das lutas fica salvo em cada modo",
+            "Continuar a masmorra salva leva você até o portal",
+            "Hexágono: quem assiste pode girar a câmera",
+            "Conquista Olho do furacão: vença o Caos (500 diamantes)"
+          ],
+          "Title": "Novidades"
+        },
+        {
+          "Lines": [
+            "Casa, portão, muros, Cofre e chão dos terrenos novos",
+            "Um pedestal diferente para cada nível",
+            "Porta do Cofre leva uma pancada quando você coleta",
+            "Letreiros girando em cima do Cofre e da academia",
+            "Ovo da Natureza coberto de folhas",
+            "Canto do dinheiro e ícones da tela redesenhados",
+            "Moeda e diamante novos em todos os textos",
+            "Auras iluminam em volta, mais forte de noite",
+            "Super Guerreiro, Turbilhão, Fogo Negro, Senhor do Tempo, Purpurina, Galáxia e Aura Máxima refeitas",
+            "Desenho das trilhas agora se mexe",
+            "Ovo que cai no chão balança"
+          ],
+          "Title": "Visuais"
+        },
+        {
+          "Lines": [
+            "Salvar e sair no meio da luta da masmorra pulava uma sala",
+            "Masmorra curava o time duas vezes entre as salas",
+            "Pele de metal não aparecia no brainrot",
+            "Frigo Dourado: encostou nele na sua tela, pegou",
+            "Cofre demorava para coletar com internet lenta",
+            "Tela cinza e sons da Arena apareciam longe do Coliseu",
+            "Janelas tapavam o dinheiro em algumas telas",
+            "Jogo travava ao escolher brainrot na academia, no pedestal e na Fusão",
+            "Inimigos derrotados ficavam de pé no Auto",
+            "Ovos do centro sumiam de longe nos gráficos Médio e Baixo",
+            "Câmera dava um tranco ao sair da água",
+            "Barra de vida saía da ponta com pouca Vida"
+          ],
+          "Title": "Correções"
+        }
+      ],
+      "Time": "21:25",
+      "Title": "Morbura, terrenos novos e dia e noite",
+      "Version": 30
+    },
+    {
       "Date": "16/12/2026",
       "Sections": [
         {

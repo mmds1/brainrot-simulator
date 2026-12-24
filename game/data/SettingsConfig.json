@@ -49,6 +49,90 @@
       "Section": "GRÁFICOS"
     },
     {
+      "Default": 1,
+      "From": 0.7,
+      "Id": "Saturation",
+      "Kind": "Slider",
+      "Label": "🎨 Saturação",
+      "Section": "GRÁFICOS",
+      "TrackWidth": 190
+    },
+    {
+      "Choices": [
+        0,
+        1
+      ],
+      "Default": 1,
+      "Id": "JumpCamera",
+      "Kind": "Toggle",
+      "Label": "🎥 Mexer a câmera ao pular",
+      "Section": "CÂMERA"
+    },
+    {
+      "Choices": [
+        0,
+        1
+      ],
+      "Default": 0,
+      "Id": "MotionComfort",
+      "Kind": "Toggle",
+      "Label": "🎯 Modo cinetose",
+      "Section": "CÂMERA"
+    },
+    {
+      "Choices": [
+        0,
+        1
+      ],
+      "Default": 0,
+      "Id": "VignetteOnMove",
+      "Kind": "Toggle",
+      "Label": "🌀 Vinheta ao mover a câmera",
+      "Section": "CÂMERA"
+    },
+    {
+      "Default": 0,
+      "Ends": [
+        "Fraco",
+        "Forte"
+      ],
+      "Id": "VignetteMoveStrength",
+      "Kind": "Slider",
+      "Label": "Força",
+      "Section": "CÂMERA",
+      "ShowWith": "VignetteOnMove"
+    },
+    {
+      "Choices": [
+        0,
+        1
+      ],
+      "Default": 0,
+      "Id": "VignetteOnWalk",
+      "Kind": "Toggle",
+      "Label": "🏃 Vinheta ao se mover",
+      "Section": "CÂMERA"
+    },
+    {
+      "Default": 0,
+      "Ends": [
+        "Fraco",
+        "Forte"
+      ],
+      "Id": "VignetteWalkStrength",
+      "Kind": "Slider",
+      "Label": "Força",
+      "Section": "CÂMERA",
+      "ShowWith": "VignetteOnWalk"
+    },
+    {
+      "Default": 0,
+      "Id": "Vignette",
+      "Kind": "Slider",
+      "Label": "⚫ Vinheta",
+      "Section": "CÂMERA"
+    },
+    {
       "ChoiceLabels": [
         "Claro",
         "Escuro"
@@ -72,7 +156,7 @@
         0,
         1
       ],
-      "Default": 1,
+      "Default": 0,
       "Id": "PedestalPanel",
       "Kind": "Choice",
       "Label": "🏠 Pedestais na mochila",

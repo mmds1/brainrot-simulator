@@ -459,6 +459,20 @@
    "Id": "StellarEgg_Golden",
    "Mutation": "Golden",
    "Name": "Ovo Buraco Negro Dourado"
+  },
+  {
+   "BaseId": "DiamondEgg",
+   "Glb": "eggs/DiamondEgg.glb",
+   "Id": "DiamondEgg_Rainbow",
+   "Mutation": "Rainbow",
+   "Name": "Ovo de Diamante Arco-íris"
+  },
+  {
+   "BaseId": "DiamondEgg",
+   "Glb": "eggs/DiamondEgg.glb",
+   "Id": "DiamondEgg_Golden",
+   "Mutation": "Golden",
+   "Name": "Ovo de Diamante Dourado"
   }
  ],
  "MutatedEggMinSize": [

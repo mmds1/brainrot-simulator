@@ -3,7 +3,7 @@
 > Espécies, raridades, stats, nível, talento, tamanho, estrelas e fusão, mutações, moedas/s e diamantes de cada um.
 
 **Números atuais (JSON gerado do jogo):**
-- [SpeciesConfig](data/SpeciesConfig.json) (45 KB)
+- [SpeciesConfig](data/SpeciesConfig.json) (46 KB)
 - [BrainrotConfig](data/BrainrotConfig.json) (1 KB)
 - [SizeConfig](data/SizeConfig.json) (2 KB)
 - [MutationConfig](data/MutationConfig.json) (1 KB)
@@ -190,6 +190,7 @@ Stats de todos os brainrots (13/11/2026; Odin Lendário em 14/11/2026, stats × 
 | Brainrot | Vida mín | Vida máx | Ataque mín | Ataque máx | Velocidade mín | Velocidade máx |
 |---|---:|---:|---:|---:|---:|---:|
 | Tung Tung Tung Sahur | 2.200 | 35.112 | 280 | 4.469 | 150 | 2.394 |
+| Morbura | 2.200 | 35.112 | 224 | 3.575 | 188 | 3.000 |
 | Brr Brr Patapim | 2.840 | 45.326 | 160 | 2.554 | 120 | 1.915 |
 | Morangofanto | 3.390 | 54.104 | 160 | 2.554 | 100 | 1.596 |
 | Tralalero Tralala | 1.750 | 27.930 | 210 | 3.352 | 210 | 3.352 |
@@ -409,8 +410,14 @@ Ovo na cabeça (12/11/2026, pedido do usuário): o MESMO tamanho do ovo no chão
 - Ovos com mutação no campo (1% / 0,5% por troca): sempre dão brainrot com a mutação do ovo (`MutationConfig.rollMutatedEgg`; o Dourado ainda com 0,3% × rebirths de Arco-íris). Visual do ovo em `EggLook` de cada mutação (`EggModel.applyMutation`, película por cima da casca; `MutationFxController` com o atributo `MutationEgg`). Detalhes em [Campo de ovos](ovos.md).
 
 - **Enfeites do ovo mutado** (22/11/2026, pedido do usuário: o Ovo de Cristal Dourado/Arco-íris só tinha o ovo do meio mudado): `EggFx.attach` lê o atributo `Mutation` do ovo e passa os enfeites por `BrainrotModel.applyMutation` (metal dourado / degradê do arco-íris; Neon continua Neon, miolo de malha tingido). A pasta `EggFx` ganha a etiqueta `Mutated` com `PrimaryPart` = `Anchor`, então o `MutationFxController` dá a passada de brilho, brilhinhos e o arco-íris andando nela.
+- **Ovo de Diamante mutado** (22/12/2026, pedido do usuário): a película dourada/arco-íris não gira sozinha; ela segue o miolo da gema, que só anda com a câmera e com o movimento do ovo (atributo `LayerTurn` do Model, posto pelo `EggFx` Diamond e lido pelo `MutationFxController`). Nos outros ovos ela continua girando.
 - 22/11/2026 (pedido do usuário): parte vazada/transparente continua com a mesma transparência na mutação (antes o `applyMutation` enchia todo cubo recortado grosso, e o capacete da Giraffa Celeste virava um cubo de ouro). Cubo com menos de 80% das faces desenhado (ou vidro) leva `Glass = true` no `Config/BlockModels/<Id>` (`tools/bbmodel_to_luau.py` `HOLLOW_COVERAGE`; `glass=True` do modelgen também), vira o atributo `Glass` na peça e a mutação só tinge. Marcados: capacete da Giraffa, 4 cubos do Bombardiro, 1 do Patapim, 2 do Glorbo. Bochechas do Tung (90%) continuam metal.
 - 25/11/2026 (bug do usuário: bloco rosa no Bombardiro Arco-íris): cubo recortado grosso só vira metal/opaco se tiver textura nas 6 faces (`closedBox` no `BrainrotModel.applyMutation`). Caixa aberta (cubos 17 e 29 do Bombardiro, 25 e 36 do Lirilì, só 3 faces) fica só tingida; antes as faces sem textura apareciam na cor da peça.
+- **Folhas 2D com o efeito inteiro: plaquinhas** (23/12/2026, pedido do usuário: folhas da Morbura e boca do Bombardiro; vale por cima das linhas de máscara e de "só a tinta" acima): imagem por cima de imagem nunca respeita os buracos do desenho. Agora, só no brainrot com mutação, cada peça recortada vira peças finas no formato exato dos pixels (`BlockModel.solidify`, `Config/CutoutPlates` gerado por `python -I tools/cut_plates.py`), que recebem o mesmo metal, degradê e brilho do corpo. 27 espécies.
+  - Rosto (olhos, sobrancelhas) fica como imagem: `KEEP_BONES`/`KEEP_CUBES`. Fundo escuro da boca do Bombardiro continua escuro: `DARK_CUBES` (atributo `PlateDark`); dourado, ele virava um remendo no formato da folha.
+  - Folha encostada no corpo acende na passada de brilho junto com o cubo de trás (atributo `PlateHost`), senão a silhueta dela aparecia.
+  - O modelo pintado fica guardado por espécie + mutação (`BrainrotModel.build`). Quem anda com as plaquinhas é o `BlockAnimController`.
+  - **Modelo ou atlas mudou = rodar o `cut_plates.py` de novo.** E refazer as fotos (Fotos dos brainrots).
 
 #### Sprays de mutação (24/11/2026, pedido do usuário)
 - Dois itens, saem dos baús desde 25/11/2026 (os dois Prismáticos desde 28/11/2026, pedido do usuário; o Dourado era Mítico): **Spray Dourado** (Prismático, 🟡) e **Spray Arco-íris** (Prismático, 🌈). Usar = escolher um brainrot na mochila (modo de escolha, aviso "Escolha o brainrot para o ..."), confirmar com a chance e o servidor sorteia: 90% sem estrela, 70% com 1★, 50% com 2★, 30% com 3★. Deu certo = `brainrot.Mutation` vira a do spray (diamantes atuais ficam, o máximo cresce); falhou = nada muda. O spray é gasto nos dois casos.

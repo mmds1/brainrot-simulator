@@ -7,7 +7,7 @@
 - [MissionConfig](data/MissionConfig.json) (5 KB)
 - [AchievementConfig](data/AchievementConfig.json) (7 KB)
 - [IndexConfig](data/IndexConfig.json) (1 KB)
-- [PatchNotesConfig](data/PatchNotesConfig.json) (88 KB)
+- [PatchNotesConfig](data/PatchNotesConfig.json) (94 KB)
 
 ## Resumo
 
@@ -37,7 +37,7 @@ Pedido do usuário em 10–11/11/2026; segunda parte (Coliseu, tralhas, skills) 
 |---|---|---|---|
 | `FindEgg` | sem ovo nenhum | "Siga as setas e pegue seu primeiro ovo!" | setas até o Ovo de Ninho mais perto no chão, com a borda amarela |
 | (com o ovo) | ovo na cabeça | "Leve o ovo para fora do canal" + em vermelho "Cuidado com outros jogadores! Eles podem roubar seu ovo" | setas só até a saída da ponte (nunca até o terreno; fora do canal, nenhuma) |
-| `OpenEgg` | ovo na mochila, nunca abriu | "Clique em Ovos e abra seu ovo" | ícone Ovos (o único da direita nesse passo) chacoalha a cada 2 s, com a bolinha do ovo novo |
+| `OpenEgg` | ovo na mochila, nunca abriu | "Abra seu ovo no Inventário" | ícone Inventário (o único da direita nesse passo; era o Ovos até 22/12/2026) chacoalha a cada 2 s, com a bolinha do ovo novo; com a mochila aberta a seta mostra a aba Ovos e depois o "Abrir" |
 | `PlotButton` | abriu o 1º ovo | "Vá para o seu terreno" | o ícone Terreno aparece, com a bolinha vermelha no canto de cima à esquerda, e chacoalha a cada 2 s até o 1º clique |
 | `Pedestal` | clicou no Terreno ou entrou no próprio terreno andando (`data.Tutorial.PlotButton`, salvo pelo `Server/Services/TutorialService`) | "Libere seu primeiro pedestal" | setas e borda amarela no 1º lugar da vitrine (libera com o E) |
 | `ClickPedestal` | liberou o lugar, nenhum brainrot exposto ainda | "Clique no pedestal" | setas, borda amarela e o cursor clicando (2 quadros de 0,5 s) no 1º lugar; acaba quando um brainrot é exposto |
@@ -88,7 +88,7 @@ Pedido do usuário em 10–11/11/2026; segunda parte (Coliseu, tralhas, skills) 
 - **Avisos do servidor inteiro escondidos no tutorial** (14/11/2026, pedido do usuário): tralha rara/lendária caindo no Coliseu, rank do PvP, Torre/Chefão completos e ovo raro de outro jogador saem por `Net.announce` (servidor; "Notify" com o 4º argumento true) e o `Client/NotifyController` pula esses enquanto `TutorialHud.inTutorial()`. Os avisos que são só seus continuam. Aviso novo para todos = `Net.announce`, nunca `Net.fireAll("Notify", ...)`.
 
 - 16/11/2026: passo Talents ganhou duas explicações depois do talento máximo: seta nos diamantes do brainrot (`DiamondRow` no detalhe da mochila) e o aviso de que eles acabam para sempre (fases 2 e 3 do `talentsPhase`; o ✖ agora é a fase 4).
-- 21/11/2026: acabou o tutorial (Skills da aula fechadas), aparecem as Missões no canto de cima à esquerda.
+- 21/11/2026: acabou o tutorial (Skills da aula fechadas), aparecem as Missões, com o painel aberto (desde 22/12/2026 à direita do ícone Missões, em cima do Index).
 - 08/12/2026 (pedido do usuário): no tutorial nenhum cartão de evento (tela `EventCards` inteira desligada pelo `TutorialHud.allows("All")`, sem o som), nem a área verde da praça (`PlazaZoneController`, contorno do `EventZoneController`); o servidor não leva para o Vulcão/Hexágono/Caos quem tem o atributo `InTutorial`. Até comprar o 1º ovo, imune a tacada (`NoFirstEgg` → `Bat.isImmune`). Os dois atributos vêm do `TutorialService` (a cada 0,5 s).
 
 ### Missões
@@ -101,14 +101,15 @@ Criado em 21/11/2026 (pedido do usuário): missões que aparecem quando o Tutori
 - Regra de HUD: mostrar pouco, só chamar atenção quando tem algo para fazer, e deixar o jogador esconder.
 
 #### Como fica na tela (`Client/Controllers/MissionController`)
-- Painel escuro como os chips do HUD, 300x120 (tela de referência; era 104 até o texto ganhar duas linhas), encostado na esquerda logo abaixo dos chips de 💎/Poder; desce junto quando aparece o chip de tralhas 🎒.
-- Pergaminho do usuário saindo do canto de cima (`Theme.HudIcons.Missions` = rbxassetid://87557353659402, `assets/ui/hud/Missoes.png`; id vazio = aparece 📜), "MISSÕES" em dourado e "3/22" = posição na lista.
+- **Ícone "Missões"** (22/12/2026, pedido do usuário): na coluna da esquerda, em cima do Index, igual aos outros (`HudIcon`). Some na [Mina](mina.md).
+- Painel escuro como os chips do HUD, 300x120 (tela de referência; era 104 até o texto ganhar duas linhas), à direita do ícone, com o meio na altura do meio dele (com tralha na mão desce para não cobrir a fileira do olho); abre e fecha deslizando de trás do ícone (`Clip`).
+- Pergaminho do usuário no ícone (`Theme.HudIcons.Missions` = rbxassetid://87557353659402, `assets/ui/hud/Missoes.png`; id vazio = aparece 📜), "MISSÕES" em dourado e "3/22" = posição na lista.
 - Linha da missão: emoji + texto em até duas linhas, com a maior letra que cabe (20 a 14, `setTask` mede pelo `TextService`; 21/11/2026, print do usuário: com `TextScaled` a letra ficava minúscula numa linha só), barra verde "2/3" e o prêmio do lado ("💎 250"; mouse em cima = balão com o prêmio inteiro, com o nome do ovo).
 - Tamanhos das letras (21/11/2026, print do usuário): "MISSÕES" fixo em 24 (`TITLE_SIZE`), nunca menor que o texto da missão (máximo 20); prêmio na maior de 22 a 16 que cabe em 106 px (`REWARD_SIZES`, mesma medida do `fitSize`; "💎 1.500 + 🥚" fica em 20). Antes os dois usavam `TextScaled` e ficavam pequenos.
 - **📍** (botão cinza; azul ligado): lugar do mapa = setas amarelas no chão até lá (as mesmas do tutorial, `JunkGuideController:SetMissionGoal`), desliga sozinho a 14 studs do destino; ícone do HUD = a seta vermelha do tutorial apontando para ele por 3,5 s e uma chacoalhada. Tutorial, tralha e ovo na mão têm preferência nas setas.
 - **Feita**: texto riscado e apagado, ✅ no lugar do 📍, título "MISSÃO FEITA!" em verde, contorno pulsando dourado e o botão verde "Receber 💎 250" com um brilho passando. Recolhido: o pergaminho chacoalha, ganha a bolinha e sai um aviso.
 - **Pegou o prêmio**: "+💎 250" sobe, a missão sai deslizando para a esquerda e a próxima entra pela direita com "NOVA MISSÃO!" no título por 2 s. Ovo de prêmio = aviso "foi para a mochila".
-- **Aba "<"** na direita do painel (ou clique no pergaminho): recolhe, fica só o pergaminho com a aba ">". Começa recolhido quando não cabe entre os chips e o ícone do Index (tela baixa, celular).
+- **Aberto ou fechado** (22/12/2026, pedido do usuário): clique no ícone ou na aba "<" do painel. A primeira missão, depois do tutorial, aparece sempre com o painel aberto; depois fica como o jogador deixou, também ao entrar de novo (`data.MissionsClosed`, remote `SetMissionsClosed`). O que recolhe sozinho (pesca, Vulcão, Caos) não muda a escolha salva.
 - **Vulcão e Caos** (06/12/2026, pedido do usuário): dentro do evento (vivo ou assistindo: `VolcanoAlive`/`VolcanoSpectate`/`LavaAlive`/`LavaSpectate` no jogador, `EVENT_ATTRIBUTES`) o painel recolhe sozinho; no fim abre de novo, se foi o evento que recolheu e ninguém mexeu na aba no meio (`Ui.eventFolded`).
 - Todas feitas: "🎉 Todas as missões feitas!" por 5 s e o painel some para sempre.
 - Some na luta e abrindo ovo (essas telas desligam todas as ScreenGui); aparece só com `TutorialHud.allows("All")` (depois de fechar as Skills da aula).
@@ -193,7 +194,7 @@ A Invasão OVNI não tem vencedor, então não tem conquista. Ver [Eventos e pr�
 - Dados: `data.Achievements` = id → 1 (feita, prêmio esperando) ou 2 (recebido). Campo novo no `ProfileTemplate` (o `Reconcile` cria nos saves antigos).
 - Servidor `AchievementService`: `:Unlock(player, id)` e `:WinEvent(player, evento)`. Estrelas pelo sinal `EntryChanged` de Brainrots, time pelo `Changed` de Team, e os dois de novo ao entrar (quem já tinha estrelas ou time cheio ganha na hora). Eventos: o `EventService` marca `Winner`, `Winners` e `Achievers` do resultado (`Achievers` = marco da Piñata e Ovo da Natureza do Patapim); a caixa do Bombardiro marca no `AirdropService`.
 - Prêmio: remote `ClaimAchievement(id)` (marca antes de pagar).
-- Cliente `AchievementController`: ícone "Conquistas" (pergaminho do usuário, `Theme.HudIcons.Achievements`, `assets/ui/hud/Achievements.png`) logo ACIMA do Inventário (14/11/2026, pedido do usuário: embaixo do Ovos passava por cima dos cartões de evento; moldura `AchievementsHud` com a mesma base e escala da coluna do Inventário); aparece no fim do tutorial (`TutorialHud.gate` "All"). Janela com uma linha por conquista: "Receber 💎 N" verde, "✅ Recebido", "🔒 💎 N". Feitas sem receber vêm primeiro.
+- Cliente `AchievementController`: ícone "Conquistas" (troféu do usuário desde 23/12/2026, antes pergaminho, `Theme.HudIcons.Achievements`, `assets/ui/hud/Achievements.png`) logo ACIMA do Inventário (14/11/2026, pedido do usuário: embaixo do Ovos passava por cima dos cartões de evento; moldura `AchievementsHud` com a mesma base e escala da coluna do Inventário); aparece no fim do tutorial (`TutorialHud.gate` "All"). Janela com uma linha por conquista: "Receber 💎 N" verde, "✅ Recebido", "🔒 💎 N". Feitas sem receber vêm primeiro.
 - Aviso: entrada nova em Achievements depois de os dados chegarem → Toast "📜 Conquista: X!" e o ícone balança. Bolinha `NotifyHud` no ícone enquanto tiver prêmio esperando.
 - Conquista nova = uma linha no `AchievementConfig` + quem marca (`AchievementService:Unlock`).
 
@@ -212,7 +213,7 @@ A Invasão OVNI não tem vencedor, então não tem conquista. Ver [Eventos e pr�
 Pedido do usuário em 24/11/2026. Ligada a Brainrot Fighter, [Telas do jogo](fluxo.md) e Log.
 
 #### No jogo
-- Folha pequena no alto da direita, à esquerda do contador 🏠 do pedestal (uns metade do tamanho dos ícones do HUD). Mouse em cima: "Notas de atualização". Só aparece depois do tutorial.
+- Jornal pequeno (desenho do usuário, 22/12/2026; antes era uma folha) na ponta do alto da direita, depois do contador do pedestal e do [Treino](pve.md) (uns metade do tamanho dos ícones do HUD). Mouse em cima: "Notas de atualização". Só aparece depois do tutorial.
 - Clicar abre a janela: à esquerda os patches ("Patch N" + dia, o mais novo em cima), à direita o escolhido com dia, horário e as mudanças por seção.
 - Sem nenhuma nota: "Nenhuma nota de atualização ainda".
 

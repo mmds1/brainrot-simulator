@@ -28,7 +28,7 @@ _Escritas a cada mudança, em ordem de data: quando uma linha nova contradiz uma
 Criada em 18/11/2026, a pedido do usuário, pelas referências dele (carrinhos de mina num trilho, túnel escuro com lanternas, ícones da picareta e da porta). Brainrots vão em **expedição** nos carrinhos e trazem prêmios; desde 14/12/2026 o prêmio é o da **profundidade** escolhida (abaixo).
 
 #### Como funciona no jogo
-- Ícone **⛏️ Mina** (picareta do usuário) embaixo do "Ovos", na coluna da direita. Aparece depois do tutorial.
+- Ícone **⛏️ Mina** (picareta do usuário) embaixo do Inventário, na coluna da direita. Aparece depois do tutorial.
 - Clicou: só a **câmera** vai para a mina, na hora (sem tela de carregar). O personagem fica parado onde estava, com **"MINA"** laranja no peito para os outros verem ([Telas do jogo](fluxo.md), texto do menu aberto).
 - Na mina a coluna da esquerda (Index, Skills, PvP, teleportes, botões de expor) e os teleportes de baixo (Terreno/Praça/Torre) somem; o ícone **🚪 Sair** (porta do usuário) fica no centro de baixo, 35% maior (`MineConfig.ExitScale`), e devolve a câmera.
 - Só sai sozinho se começar uma luta, um duelo ou a Arena (25/11/2026, bug do usuário: antes o fim do [Hexágono](eventos.md)/[Evento Vulcão](eventos.md), morrer, renascer, teleporte e tacada tiravam da mina e a câmera ficava presa). A câmera da mina é refeita a cada quadro antes da câmera padrão (`BindToRenderStep` "MineCamera") e vale por cima das outras; os espectadores do Hexágono e do Vulcão e o tremor do Vulcão param enquanto `MineView.active()`. Personagem novo também fica ancorado. Ao sair, a câmera volta sempre à normal (Custom); espectador ainda ligado pega de novo no quadro seguinte.
@@ -61,6 +61,7 @@ Criada em 18/11/2026, a pedido do usuário, pelas referências dele (carrinhos d
 - Subidos em 18/11/2026: `Theme.HudIcons.Mine` = rbxassetid://138580757481176, `Exit` = rbxassetid://112005118644724. Com o id vazio o `HudIcon` mostra ⛏️ e 🚪 no lugar (opção `Emoji`).
 
 #### Ícones do HUD 20% menores (18/11/2026)
+- 22/12/2026 (pedido do usuário): mais 20% menores, `HudIcon.Size` 83 → 67 (SCALE 0,64), encostados nas mesmas bordas; o topo da coluna da direita ficou no lugar. O "Sair" da mina continua do mesmo tamanho (`ExitScale` 1,6875).
 - Pedido junto com a mina: `HudIcon.Size` 104 → 83, texto e contorno × 0,8 (`HudIcon.Scale`, `HudIcon.scaled(px)`). As colunas (Index/Skills/PvP/teleportes, Conquistas/Inventário/Ovos/Mina, Terreno/Praça/Torre) e as bolinhas de notificação encolhem juntas; `Theme.Hud.InventoryBottom`/`EggsTop` × 0,8.
 - No PC, os cartões de evento (embaixo à direita) param antes da picareta (`EventCard`).
 

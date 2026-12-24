@@ -7,7 +7,7 @@
 - [EconomyConfig](data/EconomyConfig.json) (1 KB)
 - [RarityConfig](data/RarityConfig.json) (1 KB)
 - [TeleportConfig](data/TeleportConfig.json) (1 KB)
-- [SettingsConfig](data/SettingsConfig.json) (1 KB)
+- [SettingsConfig](data/SettingsConfig.json) (3 KB)
 
 ## O que é o jogo
 
@@ -54,6 +54,7 @@ Toda 10ª troca do campo é a **Hora do Rush** (ovos grandes) e cada troca tem c
    expor o brainrot, explicações (pedestal, evoluir, Cofre, talentos) e a 1ª skill. Prêmio: 15 💎 + 250 moedas.
    O HUD aparece aos poucos durante o tutorial.
 3. **Começo**: pedestais + Cofre, campo de ovos, tralhas no Coliseu (até 4 na mão, levar ao terreno), missões em ordem, eventos.
+   O céu acompanha a troca dos ovos do centro: tardinha, noite e amanhecer antes de cada troca (`Dia e noite`).
 4. **Time**: com 3 brainrots libera a **Torre**; o time de 3 segue o jogador e luta em tudo.
 5. **Meio**: academia (talento), fusão (estrelas), caixas de artefatos, Super chefe (aumenta o limite do Cofre para sempre), PvP, Masmorra,
    pesca, Correio (comprar libera depois do Difícil da Torre).
@@ -127,16 +128,21 @@ Todas as telas usam `Client/UI/Theme` (cores e fonte) e `Client/UI/Responsive`: 
 
 #### HUD (canto de cima à esquerda)
 - Moedas, e embaixo os chips: **💎 diamantes** (a cada ganho sobe um "+N" que some em 0.75 s), ⚔️ Poder, 💰 multiplicador, 🍀 Sorte, 🎒 tralhas.
+- **Canto de cima à esquerda** (22/12/2026, desenho do usuário; `CurrencyHudController`, medidas em `Theme.Hud.Money`): só ícone + número branco com contorno, sem fundo nem borda, em 3 colunas: moedas/diamantes/chaves, Poder/multiplicador/Sorte; embaixo o olho e, com tralha na mão, a fileira das tralhas à direita dele (desde 23/12/2026, pedido do usuário, com imagens no lugar dos emojis: sacos de lixo `Theme.HudIcons.Junk`, `assets/ui/hud/Tralhas.png`, e a mesma moeda e o mesmo diamante das colunas; 30% maior no mesmo dia e depois 20% menor, ícones e números juntos, pedidos do usuário; no celular os ícones do HUD são uns 20% menores e mais juntos, `HudIcon` SCALE 0,52 e `Gap` 10, `LeftShift` 5, para a coluna caber entre o olho e a borda de baixo). Ícones do usuário em `assets/ui/hud` (Moeda, Diamante, Chave, Poder, Multiplicador, Sorte, Olho), ids em `Theme.HudIcons` (vazio = emoji).
+- **Borda dos ícones das colunas** (23/12/2026, pedido do usuário): Skills, Index, Conquistas e Mina com a grossura da do PvP (uns 26 px na imagem de 512; o Index leva 21 porque aparece 25% maior). Imagens de 544, caixa × `Theme.Hud.ThickIconScale`. Ícone novo da coluna segue essa grossura.
+- **Balão de dica dos ícones** (23/12/2026, pedido do usuário): caixa cinza-escura de canto redondo igual à do olho, sem borda e sem setinha (`Theme.Tip`). Vale em todo balão do `HoverTip` (o jogo inteiro) e nos do multiplicador, da Sorte e dos buffs; a cor passada pinta só a letra.
+- **Olho** (22/12/2026): abre um balão escuro só com dois ícones do usuário, lado a lado e sem texto: crocodilo (o time some para todos) e casinha (pedestais e academia, só na sua tela, não é salvo). Clicar troca o ícone pelo riscado (escondido) e vice-versa. Balão de 100 x 54, ícones de 42 (eram 60, balão 142 x 76; 30% menores a pedido do usuário; antes 354 x 109, com chavinhas e texto). Imagens `assets/ui/hud/Ocultar*.png`, ids em `Theme.HudIcons` (vazio = emoji); clicar fora fecha. Antes (16/11/2026) eram dois botões redondos.
 - **Olho** do lado direito das moedas (16/11/2026, pedido do usuário; emoji 👁️/🙈 por enquanto): esconde o seu time que segue para todos os jogadores, você também. Remote `SetTeamHidden` (TeamService) → dado `TeamHidden` (fica salvo) + atributo `TeamHidden` no Player, que o `FollowController` respeita. O "+N" das moedas saiu um pouco mais para a direita, depois do olho. De 18 a 20/11/2026 escondia só na tela do dono; desde 20/11/2026 (pedido do usuário) volta a esconder para todos, inclusive para quem entra no servidor depois.
 
 #### Canto de cima à direita
-- **🏠 3/5**: quantos brainrots estão expostos na vitrine, gerando moedas, de quantos lugares liberados (`ShowcaseCountController`, 05/11/2026). Antes ficava dentro da mochila, junto com o contador do time, que saiu de vez.
+- **Alto da direita** (22/12/2026, desenho do usuário), da esquerda para a direita: contador do pedestal, [Treino](pve.md) (boneco) e [Notas de atualização](metas.md) (jornal); medidas em `Client/UI/DevToggle`.
+- **Contador do pedestal, "3/5"** (ícone do Tralalero e da Ballerina nos pedestais, `Theme.HudIcons.Pedestals`, `assets/ui/hud/Pedestais.png`; número branco com contorno, sem fundo, **vermelho enquanto sobra pedestal liberado vazio**): quantos brainrots estão expostos na vitrine, gerando moedas, de quantos lugares liberados (`ShowcaseCountController`, 05/11/2026). Antes ficava dentro da mochila, junto com o contador do time, que saiu de vez.
 
 #### Mochila (cartões)
 - Os brainrots **do time ficam na seção "Equipados"**, no topo da lista, com título e cartões centralizados, e separada do resto por uma linha, na ordem do time (09/11/2026). A seção só aparece com alguém equipado; quando ela surge, a lista volta ao topo. O filtro vale para o resto. Eles levam o **selo do time**: um quadradinho laranja com borda branca e a ⚔️, no canto de cima à esquerda (`TeamBadge`). O 🏠 e o 🔒 ficam ao lado dele.
 - Selo de estrela sem "mixel" (`Client/UI/StarBadge`): cada desenho tem o seu tamanho (`BrainrotConfig.StarIconSizes`), com o mesmo tamanho de pixel nos três e um número inteiro de pixels da tela por pixel do desenho.
 - No alto ficam os dois botões **Expor melhores 💎 / 💰** (07/11/2026) e o **filtro**: "Filtrar por" escrito do lado e um botão que cicla Poder (padrão) → Nível → Estrela → A-Z (10/11/2026). Empates seguem o Poder.
-- **Bolinha vermelha** (10/11/2026, `Client/UI/NotifyDot`): chegou brainrot, ovo, item ou artefato e a aba não estava aberta → bolinha na aba e o ícone Inventário troca pelo desenho com a bolinha (`InventoryNotify`); some ao abrir a aba. Só na sessão. **Exceção dos ovos** (12/11/2026, pedido do usuário): ovo novo acende a bolinha só no ícone **Ovos** (não no Inventário), e o ícone Ovos só acende por ovo novo (`eggsDot` no `refreshDots`). **Duas bolinhas** (12/11/2026, pedido do usuário): a de borda marrom (`Notify`) dentro dos menus e no Inventário; a de borda preta (`NotifyHud`, `assets/ui/hud/NotificacaoHud.png`) nos ícones do HUD de contorno preto (Ovos, Terreno). A do Ovos fica encostando no contorno do ovo.
+- **Bolinha vermelha** (10/11/2026, `Client/UI/NotifyDot`): chegou brainrot, ovo, item ou artefato e a aba não estava aberta → bolinha na aba e o ícone Inventário troca pelo desenho com a bolinha (`InventoryNotify`); some ao abrir a aba. Só na sessão. **Ovos** (22/12/2026, pedido do usuário): o ícone "Ovos" do HUD saiu (a Mina subiu para o lugar dele); ovo novo acende o Inventário e a aba Ovos até ela ser aberta, e a aba Ovos dá uma tremida leve, única, toda vez que a mochila abre com ovo não visto (`Notify.nudgeEggs`). **Duas bolinhas** (12/11/2026, pedido do usuário): a de borda marrom (`Notify`) dentro dos menus e no Inventário; a de borda preta (`NotifyHud`, `assets/ui/hud/NotificacaoHud.png`) nos ícones do HUD de contorno preto (Index, Terreno).
 - **Abas na direita** (10/11/2026, pedido do usuário): marcadores saindo da borda da janela (tela própria `InventoryTabs`): Brainrots, Ovos, Itens e Artefatos. A de Artefatos fecha a mochila e abre a janela dos artefatos no modo de ver (mesmo lugar e tamanho), com as abas do lado. As abas têm 196x44 (maior passa por cima do ícone Inventário) e só o nome, letra 22 com contorno; só UMA fica creme (escolhida, letra branca). A contagem fica no começo do cabeçalho da janela ("Brainrots 3/150", "Ovos 2", "Itens 0"; vermelho com a mochila cheia) e "Artefatos N" no título da janela dos artefatos. O ícone da direita da tela agora se chama **Inventário**; o ícone de Artefatos saiu.
 - Os brainrots do time mostram o botão **"tirar"** o tempo todo, sem precisar clicar neles (07/11/2026); o "equipar" só aparece no escolhido. O "i" mostra também **💨 Esquiva** e **🌵 Espinhos**.
 - O botão "Melhor time" saiu da mochila (05/11/2026). O remote `EquipBest` continua, porque a Torre usa.
@@ -173,9 +179,17 @@ Todas as telas usam `Client/UI/Theme` (cores e fonte) e `Client/UI/Responsive`: 
 - Somem durante a luta (tela "Battle"). No celular ficam 150 px acima da borda (botão de pular).
 - **Evento valendo = "AGORA"** (14/11/2026, desenho do usuário): `Live = true` no `Set` deixa o cartão verde-água (`LIVE_BG`; cores do print do usuário em 14/11/2026), a linha pequena verde clara, a barrinha e a linha do tempo verde forte (`LIVE_ACCENT`) e o texto branco com contorno; "AGORA" em arco sai do canto de cima à esquerda (letras de 38 px numa volta de círculo, `ARC_*`; pulam uma a uma e depois ondulam) e o contorno pulsa verde. Ao virar valendo com o cartão à vista: clarão branco e balanço; o tamanho não anima. Coluna (`FitEggs`) sem animação e, com os mesmos cartões na tela, só encolhe; cresce de volta só quando um cartão sai (a linha "🔥 VALENDO!" de 3 s fazia o cartão crescer sozinho depois; pedido do usuário). O espaço do arco (`LiveRoom`) do cartão de cima não entra na conta (o arco fica à esquerda, o "Ovos" à direita). O encolher por causa do ícone Ovos (`FitEggs`) agora vai devagar (`FIT_SPEED`, todo quadro) e ignora diferenças pequenas (`FIT_DEADBAND`): antes pulava a cada 0,2 s e o cartão parecia crescer e encolher ao entrar/sair. O cartão ganha 46 px de espaço em cima (`LIVE_ROOM`) para o arco não cobrir o de cima. Valendo: Coliseu e eventos da ilha no "VALENDO" (`EventController`); Bombardiro do "CHEGOU" até a caixa no chão (`AirdropController`).
 
+#### Tamanho das janelas (23/12/2026)
+- Pedido do usuário, com dois prints: em 1080p as janelas (Fusão, lojas, Correio...) ocupavam a tela inteira, cortavam as abas e tapavam o dinheiro do canto de cima; no monitor grande dele (1440p) estavam no tamanho certo. Causa: a escala para em 1,6, então só em tela grande a janela ficava com folga.
+- `Responsive.attachWindow(janela, { Left, Right, Top, Bottom }?)`: a janela ocupa a mesma parte da tela do print dele em qualquer monitor (`WindowFit.Share` 0,845), cabe inteira com as abas e nunca fica por cima do dinheiro: desce até ficar embaixo dele ou vai um pouco para a direita, o que deixar a janela maior. Contas em `Client/UI/WindowFit`. **Janela nova usa sempre este**, nunca o `attach`.
+- Usam: Fusão, Máquina de Vendas, Loja de Caixas, Cosméticos, Peixaria, Correio, Torre, PvP, Duelo, Skills, Masmorra, Casa/academia, pedestal, Conquistas, Configurações, notas de atualização, Mina, Tabela de brainrots e o ganho offline.
+- Mochila e Artefatos: com o painel dos pedestais recolhido também não tapam o dinheiro; com ele aberto o grupo ocupa a largura toda (pedido de 28/11/2026) e continua passando por cima.
+- Largura do dinheiro: `Theme.Hud.Money.Width`. Conferir: `lune run tools/ui/window_check` (13 telas, do celular ao 4K).
+
 #### HUD no celular (17/11/2026)
 - Print do usuário no celular: ícones espalhados e "Conquistas" passando por cima do contador de pedestais. Causa: o `Responsive.attach` encolhia os ícones, mas a distância até a borda e até o meio da tela continuava em pixels do PC. Agora a posição usa `Responsive.attachAt` (os pixels da posição também encolhem).
-- `Theme.Hud`: `LeftEdge` (Index, Skills, PvP, teleportes, dinheiro), `RightEdge` (Conquistas, Inventário, Ovos), `InventoryBottom`/`EggsTop` (coluna da direita mais perto do meio da tela, Ovos mais perto do Inventário).
+- `Theme.Hud`: `LeftEdge` (Index, Skills, PvP, teleportes, dinheiro), `RightEdge` (Conquistas, Inventário, Mina), `InventoryBottom`/`MineTop` (coluna da direita).
+- **Coluna da direita no meio da tela** (22/12/2026, pedido do usuário): `RightAnchorY` 0,5, 4 ícones com `HudIcon.Gap` (16) de folga, na mesma linha de Missões/Index/Skills/PvP. Celular: 50 acima do meio (botão de pular). Cartão de evento do PC à esquerda dela (`EventCard` `PC_MARGIN`), sem encolher por causa dos ícones.
 - Botões de expor do terreno (`PlotShowcaseButtonsController`) à direita do ícone Skills, centrados na altura dele (antes acima do Index, atrás do HUD de moedas no celular).
 - Chão branco no celular (17/11/2026; voltou ao reentrar): só o Terrain, as peças com as mesmas texturas estavam normais. `Client/Controllers/TerrainTextureController` baixa as texturas das variantes com `Override` (tenta de novo se falhar), confere se cada material do Terrain aponta para a variante e tem a cor do `TerrainColor`, troca a variante por nada e de volta depois de baixar (redesenha) e confere de novo a cada 20 s.
 - Teleportes de baixo (Terreno, Praça, Torre) a 8 px da borda (era 28). Engrenagem no cantinho de baixo à direita também no celular (cabe embaixo do botão de pular).
@@ -215,8 +229,17 @@ Todas as telas usam `Client/UI/Theme` (cores e fonte) e `Client/UI/Responsive`: 
 - Botões de fundo branco usam a letra padrão: branca com contorno escuro (09/11/2026, pedido do usuário; antes a letra era escura).
 
 #### Avisos rápidos
+- Visual dos avisos (22/12/2026, pedido do usuário): sem borda (nem cor por tipo), fundo 70% opaco com as pontas dos lados sumindo.
 - `Client/UI/Toast`, ou `Net.fire("Notify", ...)` no servidor. Exemplos: "Mochila cheia!" e "As raízes te prenderam!".
 - Ficam **abaixo** da coluna dos eventos (`TOP_OFFSET` 165, que escala junto) e **por cima de tudo** (`DisplayOrder` 200).
+
+#### Avisos dos jogadores (23/12/2026)
+- Pedido do usuário: o que os outros ganham saiu do alto da tela e foi para o canto de **baixo à esquerda**, em cima dos buffs, com o popup do "Andar derrotado" da masmorra (entra da esquerda para a direita). `Client/UI/PlayerFeed`; no servidor, `Net.announcePlayer(texto, exceto?)`.
+- Até **3** ao mesmo tempo, um em cima do outro: o novo entra embaixo e empurra os outros; no 4º o mais antigo sai na hora, se já ficou 1,8 s (senão o novo espera: abrir vários ovos juntos não perde aviso). Cada um fica **5,4 s** (3x o da masmorra, 1,8 s).
+- O que vai para lá: Prismático e Baú Premium pescados, Torre (Pesadelo e Inferno), Super chefe, rank do PvP, Rebirth, **todo Prismático ou Arco-íris que sai de um ovo** (`EggConfig.Announce`, 23/12/2026, pedido do usuário; o Cósmico avisa também o Mítico; o jogado fora pelo filtro não avisa; ovo e Lixeira: todos veem juntos, só quando a animação de quem abriu acaba, `EggService:AnnounceAfterHatch` + remote `HatchShown`), brainrot achado na Lixeira e caixa aberta do Bombardiro. Avisos do jogo (ovo mutado, Hora do Rush, blitz, tralha rara no Coliseu) continuam no alto.
+- Aparece também na luta, na Arena e abrindo ovo (`KEEP_GUIS`); na luta sobe para cima da linha do tempo dos turnos. Quem está no tutorial não vê. Não segura clique.
+- **Balão pequeno** (23/12/2026, print do usuário: "tá muito grande"): letra 14 (era 24), no máximo **2 linhas** (texto comprido alarga a caixa), fundo dos avisos do alto (`Toast`) esfumaçado **só na direita**. Fundo dos dois **preto** (`Theme.Colors.Panel`).
+- **Fundo escuro = preto, nunca azulado** (23/12/2026, pedido do usuário: "todo lugar que usar esse azul mude"): `Theme.Colors.Panel` é preto (era 42, 36, 74) e vale para toda janela, cartão de evento, aviso, foto do dono do terreno, linha do tempo da luta e modo escuro da mochila; `Background` é cinza neutro (trilhos e caixinhas em cima do preto). Fundo com `UIGradient` colorido usa `PanelTint`, porque o degradê multiplica e no preto a cor some. Cartões e botões lilás (`PanelLight`) ficaram. Os 3 cabem entre os buffs e o ícone PvP, sem passar por cima dele: em tela baixa a pilha encolhe (`measure`; letra nunca menor que 10 px) e no celular aparece um de cada vez, os outros esperam.
 
 #### Contorno de foco
 - O cartão escolhido (na mochila, no Índice, nos Ovos e na Máquina de Fusão) e o quadro que a lista da fusão está preenchendo ganham o contorno **azul** `Theme.Colors.Select`, no lugar da cor da raridade.
@@ -237,6 +260,11 @@ Todas as telas usam `Client/UI/Theme` (cores e fonte) e `Client/UI/Responsive`: 
 - `Components.button` já sai assim; botão feito à mão passa por `Components.styleButton(botão, cor?)`; o degradê sozinho é `Components.shade(objeto, escuro?)` (um UIGradient "Shade" por objeto).
 - Paleta em `Theme.Buttons`: Red, Green, Blue, Gold, Orange, Purple, Teal, Gray. HUD: 📖 Índice azul, 🥚 Ovos dourado, 🎒 Inventário laranja, 🏆 Arena roxo, 🌟 Skills verde-azulado. Fechar = "✖" vermelho em todas as janelas.
 - **Fonte:** tudo em Fredoka One (`Theme.Font`, já vem no Roblox). `Components.new` põe sozinho em todo texto, e o `Client/HudStyleController` troca qualquer texto das telas e do mundo (placas do mapa, SurfaceGui) que chegue com outra fonte. As telas do próprio Roblox (chat, lista de jogadores) não mudam.
+- **Buraco das letras** (23/12/2026): contorno de 2,5 ou mais leva 4 cópias escuras da letra por trás da colorida (`Client/UI/StrokeFill`; botão e texto com marcação: 4 contornos mais finos), porque o Roblox deixa o miolo do A, R, 6, 8 transparente quando o contorno é mais grosso que o buraco.
+- **Ganho de dinheiro com a imagem do HUD** (23/12/2026, pedido do usuário): todo texto do jogo com 💰/💎 mostra a moeda e o diamante do HUD (`Client/UI/InlineMoney`, ligado pelo `HudStyleController`); o emoji vira espaços e a imagem fica por cima. Imagens soltas: `Client/UI/MoneyIcon`.
+- **Folga entre a imagem e a letra** (23/12/2026, print do usuário: "+6💎/min" atravessando): uns 0,2 da altura da letra de cada lado (`InlineMoney` `GLUED_GAP`); não cabendo na caixa, a imagem encolhe em vez de encostar. As larguras são medidas no tamanho real da letra (medir em 100 e encolher errava 3% e jogava a imagem em cima do texto comprido). Medir texto com 💰/💎 por fora = `InlineMoney.widen(texto)` antes do `GetTextSize`.
+- **Diamante sem borda** (23/12/2026, pedido e desenho do usuário, `assets/ui/hud/DiamanteSemBorda.png`): `Theme.HudIcons.DiamondsPlain`, em todo lugar fora do canto de cima do HUD (textos, mochila, Chuva de Diamantes, piñata, Mina, baú da Masmorra, Balão, 💎/s em cima da casa pelo `HouseConfig.RateImages`). Só o canto de cima à esquerda usa o com borda (`Diamonds`). Diamante novo numa tela = `MoneyIcon.image("💎")`.
+- **Moeda sem borda** (23/12/2026, desenho do usuário, `assets/ui/hud/MoedaSemBorda.png`): `Theme.HudIcons.CoinsPlain`. **Regra do usuário: borda só nas HUDs em si** (janelas, mochila, canto de cima); tudo que voa, sobe ou fica no mundo é sem borda: baú da Masmorra inteiro, "+N" do Cofre e dos ganhos, moeda ao abrir caixa, Balão, 💰/s da casa e dos pedestais. No código: último argumento `loose` do `MoneyIcon` (`style.Loose` no `fill`); o `InlineMoney` põe sozinho em texto do mundo.
 - **Contorno e bordas** (07/11/2026, pedido do usuário): o `Client/HudStyleController` põe contorno de letra em todo texto das telas que não tem (menos texto escuro, como a letra marrom do botão dourado) e deixa **toda borda com grossura 4** (`Theme.StrokeThickness`, a da caixa de volume das Configurações).
 - **Escala da tela (Responsive) nunca direto num botão** (07/11/2026): o `Components.button` já tem um UIScale (afundar ao clicar) e o Roblox usa um só por objeto; o Arena e o Skills ficavam com borda fina e longe um do outro. O botão vai dentro de uma caixa ("ArenaHolder", "SkillsHolder") e a caixa leva o `Responsive.attach` (que agora avisa no Output se o objeto já tiver UIScale).
 
@@ -299,18 +327,45 @@ Sons padrão do personagem do Roblox (passos, nadar, pular, cair, aterrissar, mo
 #### Gráficos (16/11/2026, pedido do usuário)
 - **🖥️ Gráficos**: botões **Normal** e **Baixo** (`Id = "Graphics"`, 1/0; `ChoiceLabels` dá o texto dos botões). Só na sua tela, muda na hora.
 - No Baixo (`GraphicsConfig.Low`):
-  - sem sombras, sem Bloom e SunRays, névoa mais fraca (`Client/Controllers/GraphicsController`)
+  - sem sombras, sem Bloom e SunRays (`Client/Controllers/GraphicsController`)
   - luzes, partículas, Fire, Smoke e Sparkles do mundo desligados, também os que aparecem depois
   - brilho de área (pedestais, Cofre, lojas) só o disco parado, sem parede de luz nem brilhinhos (`AreaRingController`)
   - enfeites dos ovos parados (`EggFxController`)
   - brainrots animam só até 30 studs a cada quadro e até 90 a 15 por segundo (`BlockAnimController`)
+- **Sem névoa em nenhum gráfico** (22/12/2026, pedido do usuário; só o Alto ainda tinha): `Density` 0 no `World/LightingSetup`. Ver Dia e noite.
+- **Ovos do centro sempre aparecem** em todo gráfico (22/12/2026, pedido do usuário), menos no Baixo dentro do Coliseu. Ver [Campo de ovos](ovos.md).
 - Quem aplica escuta `Client/UI/GraphicsMode.changed`. Ver Desempenho.
+- **🎨 Saturação** (`Id = "Saturation"`, Kind "Slider", 22/12/2026, pedido do usuário): barra de 70% a 100% (padrão 100%, o jogo como sempre foi). Tira até 30% da cor de tudo que é 3D (mapa, chão, brainrots, ovos, efeitos), também nas lutas; menus, textos e brainrots desenhados nos menus não mudam.
+  - Como funciona: `WorldLight.setSaturation` multiplica a cor do `ColorCorrectionEffect` do jogo, por cima do dia e da noite (Dia e noite). O salvo é de 0 a 1; `From = 0.7` no `SettingsConfig` diz quanto vale a ponta esquerda (`SettingsConfig.amount`).
+  - Placas e nomes que flutuam no mundo sem `AlwaysOnTop` são desenhados junto com o 3D e podem perder um pouco de cor também (falta ver no teste).
+
+#### Câmera (21/12/2026, pedido do usuário)
+- **🎥 Mexer a câmera ao pular** (`Id = "JumpCamera"`, Kind "Toggle" = caixinha de marcar, ligada por padrão). Desligada: a altura da câmera fica parada no pulo e no pulo duplo; girar, zoom e andar continuam iguais.
+- Pisou mais alto = a câmera vai até a altura certa aos poucos, em 2 segundos (`LAND_SECONDS`); caiu abaixo de onde pulou = desce junto; subiu tanto que ia sair da tela = sobe só o bastante para você aparecer. Cair sem pular, tacada, nado e primeira pessoa = câmera de sempre.
+- `Client/Controllers/JumpCameraController`: `Humanoid.CameraOffset` antes da câmera padrão, a cada quadro.
+- **O tranco ao sair da água** (medido no Studio: zoom de 56 studs para 1 e de volta em 0,2 s): o ponto seguido, 10 studs abaixo do personagem, ficava dentro do chão e a câmera achava que estava tapada. `Client/UI/CameraRig` troca funções do PlayerModule do Roblox para procurar as paredes a partir do personagem.
+
+- **🎯 Modo cinetose** (`Id = "MotionComfort"`, caixinha, desligada por padrão; pedido do usuário, para quem fica tonto com a câmera). `Client/UI/MotionComfort` (`isOn`, `changed`); **todo tremor novo confere `isOn()`**:
+  - sem tremor de câmera (luta, Arena, Vulcão, abrir ovo; o zoom do momento épico do ovo CONTINUA, 23/12/2026, pedido do usuário), de tela (barra de vida, texto do resultado, Chupa-cabra, barra de pesca, ícones e textos que chacoalham) e dos brainrots apanhando (`BlockAnimController:Hurt`);
+  - câmera sempre reta: nunca entorta para o lado (`MotionComfortController` `level`, depois de todos os efeitos) nem vira sozinha (modo "Follow" do Roblox, padrão no celular, vale como o clássico, no `CameraRig`; o Roblox não deixa script mudar `DevTouchCameraMode`); só o jogador gira;
+  - o ponto seguido não anda com a inclinação do corpo (nadar deitado, cair no chão; `JumpCameraController` `uprightFix`);
+  - dentro da água a câmera fica na altura de quando você entrou, até pisar em terra (`JumpCameraController`, `inWater`);
+  - câmera parada em TODO pulo, mesmo com "Mexer a câmera ao pular" marcada; a altura anda por uma mola sem tranco (`comfortStep`/`smooth`): cair na água freia de leve, pisou = 2 s;
+  - perto da borda da tela (22/12/2026, pedido do usuário): cabeça ou pé a 10% da borda de cima/baixo = a câmera começa a ir até você devagar, como ao pisar (`reachOf`, `NEAR_PART`, `LAND_TIME`; chegou em você, para de novo, `chasing`). Sair um pouco da tela pode: segurar o corpo nela à força ficou brusco (reclamação no mesmo dia). Só bem longe, numa queda alta, ela vai mais depressa (`FAR_FROM`/`FAR_TO`);
+  - câmera atravessa peças e modelos, só o chão (Terrain) e a água param ela (`CameraRig` `throughParts`);
+  - objeto a até 6 studs (era 3) da câmera some e fica só com uma borda branca até ela se afastar (`Client/Controllers/NearCameraController`; coisa grande, como casa e terreno, some só a peça de perto; não vale em câmera por script);
+  - mira "+" fixa no meio da tela, a 42,4% da altura (`Client/Controllers/MotionComfortController`), atrás das janelas.
+- **🌀 Vinheta ao mover a câmera** (`Id = "VignetteOnMove"`, caixinha logo acima da Vinheta, desligada por padrão; 22/12/2026, pedido do usuário): enquanto a câmera GIRA (botão direito, dedo, controle), a borda cresce 30% em cima da barra (0 → 30%, 50 → 80%, 100 → 130%) em 0,1 s; parou, volta em 0,2 s (`Vignette` `MOVE_EXTRA`/`GROW_SECONDS`/`SHRINK_SECONDS`). Girou com o botão direito apertado ou com o dedo na tela = a borda só volta ao soltar, mesmo com a câmera parada (`held`; no celular o dedo do analógico e os que estão em botões não contam, `fingers`/`walkFinger`). Zoom, andar e câmeras por script (luta, mina, espectador) não contam. As fileiras do desenho só mudam de lugar a cada quadro; o degradê é refeito só quando a barra ou a tela muda.
+- **🏃 Vinheta ao se mover** (`Id = "VignetteOnWalk"`, desligada por padrão; 22/12/2026, pedido do usuário): igual à de mover a câmera, enquanto o personagem anda, nada, pula ou cai (velocidade da raiz, `WALK_SPEED`/`FALL_SPEED`/`WALK_HOLD`). As duas juntas = vale a maior, não somam.
+- **Força** das duas (`VignetteMoveStrength`/`VignetteWalkStrength`, 0 = Fraco por padrão): barra Fraco → Forte que só aparece embaixo da caixinha marcada (`ShowWith` e `Ends` no `SettingsConfig`). Fraco = 30%; Forte = 60% a mais que isso, 48% (`Vignette` `STRONG`).
+- **⚫ Vinheta** (`Id = "Vignette"`, Kind "Slider", 0% por padrão, até 100%; pedido do usuário, como nos jogos de VR): borda SEMPRE preta em volta da tela; a barra muda o TAMANHO (o buraco oval do meio fecha, as laterais somem primeiro), nunca a opacidade; beirada suave. Só por cima do 3D: `Client/UI/Vignette` é uma tela com o DisplayOrder mais baixo (−50), então toda a HUD fica por cima (`KEEP_GUIS` das lutas e do abrir ovo; BillboardGui na frente da câmera não apareceu); nomes e placas que flutuam no mundo podem ficar embaixo dela (o usuário confirmou), só a HUD não. Vale na luta e no abrir ovo, com ou sem o Modo cinetose.
+- **Zoom máximo** da câmera: 112 studs (`GameConfig.CameraMaxZoom`; era 400), a distância em que o usuário estava no Studio.
 
 #### Créditos
 No fim da lista, "📜 Créditos" (`SettingsConfig.Credits`). Falta o autor e a licença do modelo do Ovo de Ninho.
 
 #### Opção nova
-Uma entrada em `SettingsConfig.Options` (Kind "Volume" ou "Choice" com `Section`), o efeito no `SettingsController` (`applyChoice`) e, se for valor de botões, `Choices`.
+Uma entrada em `SettingsConfig.Options` (Kind "Volume", "Slider" (efeito no `applySlider`), "Choice" ou "Toggle", os dois últimos com `Section` e `Choices`), o efeito no `SettingsController` (`applyChoice`) e, se for valor de botões, `Choices`.
 
 #### Filtro de brainrots (07/12/2026, pedido do usuário)
 - Botão "🗑️ Filtro de brainrots" na seção FILTRO → página "Filtro" na mesma janela (`SettingsController` `buildFilterPage`/`rebuildFilter`): uma carta por espécie do Index (raridade mais alta primeiro); clicar marca/desmarca na hora (vermelha com 🗑️) e manda `SetBrainrotFilter(espécie, ligado)`.
@@ -337,3 +392,33 @@ Imagens subidas (09/12/2026, ids em `assets/models/textures.json`): `swirl.png` 
 #### Malha
 - Import 3D (09/12/2026) veio 100x maior e girado 180° em Y: MeshId rbxassetid://94637614643613, TextureId rbxassetid://94253938538077, MeshSize 1364,94 x 1470 x 561,48 (o modelo publicado pelo usuário é o asset 80726894040430). No mapa: `Part` "Mesh" + `SpecialMesh` com Scale 0,01, CFrame = pé × (−0,1044; 7,35; 0,0074) × 180° em Y, sem colisão (a colisão são as caixas).
 - Malha nova (mudou o `make_portal.py`): exportar, Import 3D, trocar os dois ids e o MeshSize no `SpecialMesh`, apagar o importado (dois Models de mesmo nome no Workspace quebram o syncback).
+
+### Dia e noite
+
+A troca dos ovos está em [Campo de ovos](ovos.md).
+
+Pedido do usuário em 22/12/2026: o dia vira noite antes de cada troca dos ovos do centro.
+
+#### Como funciona
+- Os ovos trocam a cada 6 minutos. Faltando **1 min 30 s** (23/12/2026, pedido do usuário; eram 3 min), vira **tardinha** em 10 s (22/12/2026, pedido do usuário: "logo antes de anoitecer fica muito bonita"): sol baixo, luz laranja, brilho do sol espalhado no céu. Fica assim até a noite.
+- Faltando **1 min** (23/12/2026, pedido do usuário; era 1 min 30 s), começa a anoitecer: em 15 s o sol desce, o céu escurece aos poucos e aparecem a lua e as estrelas.
+- Faltando **10 s**, amanhece: é o anoitecer ao contrário (23/12/2026, pedido do usuário: o céu mudava de repente), o sol sobe por onde desceu e o céu clareia aos poucos, e fica dia na hora em que os ovos trocam. Dá uns 35 s de noite, com a lua quase parada.
+- A noite é **clara**, de luar bem azul (mais azul no mesmo dia, pedido do usuário, com a mesma claridade; 22/12/2026, o usuário achou a primeira "muito escura"): a claridade de uns 40% do anoitecer, com lua e estrelas. Nunca escurecer mais que isso sem ele pedir.
+- Todos veem a mesma hora do dia. O Modo blitz não muda nada: só conta a troca de verdade.
+- **Lamparinas das casas** (22/12/2026, pedido do usuário): as duas da frente acendem no meio do anoitecer e apagam no meio do amanhecer. De noite o vidro brilha laranja e clareia a parede e o chão; de dia ficam fracas.
+- **Sons**: grilos 2 s antes de ficar noite (6 s, sumindo a partir dos 3 s) e um de dois galos 1 s antes de ficar dia, o mesmo para todos. Quem está numa luta (Torre, masmorra, PvP, Arena) não ouve.
+- A mina e a masmorra têm a luz delas, igual a qualquer hora. As lutas da Torre são ao ar livre: lá também anoitece.
+
+#### Bastidor
+- **Espalhamento da luz no ar** (atmospheric scattering): já vem no Roblox, no objeto `Atmosphere` do `Lighting`, e pesa quase nada. `Haze` = quanto espalha, `Glare` = brilho em volta do sol, `Color` = cor perto do sol, `Decay` = cor longe dele. Funciona no céu mesmo com `Density` 0. A `Density` é a névoa em cima das coisas, tirada a pedido do usuário: não subir.
+- Caminho da luz (`WorldLight` `STAGES`): dia 0 → tardinha `GoldenAt` 0,33 (17h27) → pôr do sol 0,5 → noite 1. Na tardinha o sol fica parado e nada é escrito no `Lighting`.
+- **Brilho do sol mais fraco na tardinha** (22/12/2026, o usuário: "bonito, mas um pouco forte"): `Glare` 0,8 → 0,45, `Haze` 1,9 → 1,6 e raios do sol (`SunRays`) 0,1 → 0,03; o pôr do sol também desceu um pouco.
+- **Texto flutuante por cima do sol** (22/12/2026, pedido do usuário): os efeitos do `Lighting` passam por cima de todo `BillboardGui` normal. `Client/UI/FrontText.attach(gui)` liga o `AlwaysOnTop` (desenhado depois dos efeitos) só enquanto o texto está à vista da câmera; atrás de casa ou morro ele some como sempre. Texto grande com `attach` (sempre por cima à vista): "OVOS NOVOS EM", "SEU TERRENO", foto e nome do dono, placas "EVENTO" e das lojas. **Todos os outros** (casa, pedestais, ovos, selos, nomes...) entram sozinhos (`FrontTextController`, 22/12/2026, o usuário: "não é pra tampar nada") e ficam por cima com o sol a menos de 50 graus deles. Efeito feito com `BillboardGui` (brilho, estrela da aura) = atributo `KeepInWorld`.
+- Mudança quase reta do começo ao fim (`ease`), sem correr no meio. De noite o sol e o céu quase não iluminam: por isso a luz ambiente da noite é mais forte que a do pôr do sol. `DawnClock` (19,2) = hora em que a noite acaba. O céu do Roblox troca de cor só com o sol perto do horizonte: até 23/12/2026 o sol dava a volta por trás (12 horas em 10 s) e passava ali em cerca de 1 s. Agora volta pelo mesmo caminho (3 horas em 10 s) e ainda desacelera no meio (`DawnSlowMiddle`), no passo do anoitecer.
+- `Config/DayNightConfig` (tempos e cores da tardinha, do pôr do sol e da noite), `Client/Controllers/DayNightController` (hora e sons), `Client/UI/WorldLight` (dono da luz do mundo na tela). Nada no servidor: cada tela calcula pela hora do servidor.
+- A luz do dia continua no `Server/World/LightingSetup`; o `WorldLight` lê de lá.
+- A opção Saturação das Configurações entra por cima da saturação do dia e da noite (`WorldLight.setSaturation`).
+- Tela que precisa de outra luz usa `WorldLight.override(fonte, valores)` e `release(fonte)`. Guardar e devolver o `Lighting` à mão devolveria o dia no meio da noite.
+- Sem trocar de skybox: o céu padrão do Roblox já tem lua e estrelas, que aparecem com o `ClockTime`. Trocar o skybox seria de uma vez, sem fade.
+- Lâmpada que acende de noite: peça Neon ou luz do mapa com a etiqueta `NightLamp` + uma linha com o nome dela em `DayNightConfig.Lamps` (valor de dia e de noite). `Client/Controllers/NightLampController` lê o `WorldLight.dark()`. No gráfico Baixo a luz na parede some e o brilho do vidro fica. Casa: `LanternGlow`, `LanternCore`, `LanternLight`, postas por `tools/plots/new_house`. Luz forte (2,2) deixava a casa toda laranja: 0,8 é o certo.
+- Volumes em `SoundConfig`: `Rooster` 0,4 (era 0,5) e `Crickets` 0,5. O galo começa 1 s antes de ficar dia (`RoosterBefore`; 23/12/2026, pedido do usuário).

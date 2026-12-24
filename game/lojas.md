@@ -4,7 +4,7 @@
 
 **Números atuais (JSON gerado do jogo):**
 - [ShopConfig](data/ShopConfig.json) (23 KB)
-- [CosmeticConfig](data/CosmeticConfig.json) (7 KB)
+- [CosmeticConfig](data/CosmeticConfig.json) (8 KB)
 - [MarketConfig](data/MarketConfig.json) (2 KB)
 
 ## Resumo
@@ -13,7 +13,7 @@
 |---|---|---|---|
 | **Máquina de Vendas** | praça | itens de Sorte, do próximo ovo (talento, tamanho), sprays de mutação, iscas... estoque por raridade que troca a cada 6 min (igual em todos os servidores) | moedas/💎 (`ShopConfig`) |
 | **Loja de Caixas** | praça ("🛒 LOJA") | caixas de artefatos (roleta mostra o prêmio) e baús de itens; mesma regra de estoque | 💎 |
-| **Loja de Cosméticos** | praça | trilhas e auras que seguem o personagem | 💎 (`CosmeticConfig`) |
+| **Loja de Cosméticos** | praça | trilhas e auras que seguem o personagem (💎) e molduras da foto do terreno (uma a cada 5 rebirths) | `CosmeticConfig` |
 | **Correio** | caixa vermelha da praça | mercado de TODOS os servidores: brainrots, ovos, itens e artefatos entre jogadores; taxa de 10%; comprar libera depois do Difícil da Torre; mostra o preço médio | 💎 |
 | **Peixaria** | píer | compra peixes; roleta grátis; ver [Pesca](pesca.md) | moedas |
 | **Loja do Portal** | Portal da Masmorra | troca estilhaços; ver [PvE](pve.md) | estilhaços |
@@ -217,6 +217,22 @@ Refeito em 16/12/2026: o usuário achou a 1ª versão fraca, transparente e "uni
 - Luz somada (`LightEmission` 1) some no céu claro do jogo: o corpo do efeito usa de 0 a 0,5.
 - A trilha só aparece andando. Comprimento = velocidade × tempo de vida: quem corre mais tem a trilha maior. 35% mais curtas desde 16/12/2026 (pedido do usuário; `CosmeticConfig.TrailLife`, vale para todas).
 
+#### Fitas que rolam (21/12/2026)
+Pedido do usuário: quase toda trilha tinha uma "bandeira" 100% estática seguindo o player; a textura tem que rolar, em todas.
+- Toda fita larga (`ribbon`, `Roll = true`) é um `Trail` com `TextureMode` **Static**: marca no ar exatamente por onde o corpo passou e some. A textura fica solta do corpo: para quem corre, ela rola para trás na velocidade da corrida (uns 40 studs/s, o dobro da versão anterior; quem corre mais vê mais rápido). Mesma imagem, cor, largura e comprimento de sempre, sem upload.
+- **Já tentado e recusado pelo usuário no mesmo dia, não voltar**: (1) vários `Beam` emendados no caminho (dava para ver a separação dos pedaços); (2) um `Beam` só em curva ("virou um objeto colado", feio no pulo duplo). A trilha tem que ser a de verdade, a que fica no ar.
+- **Só a textura mexe**: a fita não sai do quadril, que sobe, desce e torce a cada passo. Sai de um ponto firme (`steadyFrame` no `CosmeticFx`: raiz do personagem + distância do tronco seguida devagar), posto a cada quadro pelo `rollTrails`.
+- **Rastro de Fogo**: a saída da fita anda para os lados e para cima por um ruído (`FIRE_WAVE`: `Side`, `Up`, `Speed`), então o rastro fica serpenteado no ar, e a largura mexe na fita inteira (`Width`). Os quadros trocam em ordem, no lugar do `Jitter`.
+- Teleporte (mais de 25 studs num quadro) recomeça a fita em vez de riscar o mapa.
+- Presos no corpo como antes: a fita dos raios do Elétrico (`Roll = false`, já muda sozinha e o usuário gosta) e os fios em espiral (`strand`, já giram).
+- **O desenho anda sozinho** (22/12/2026, pedido do usuário: a fita ficou do jeito que ele queria, mas solta no ar a textura parecia fixa; "só fazer a textura rolar"). `Scroll` = voltas do desenho por segundo, do corpo para a ponta; velocidade de todas em `SCROLL_SPEED` (`CosmeticConfig`, 3). Formato, cor, tamanho e jeito de seguir iguais.
+	- `Trail` não tem velocidade de textura, e nenhum ajuste rola uma fita que já existe (medido no Studio: no Static cada pedaço guarda para sempre o desenho com que nasceu, mudar o `TextureLength` depois não mexe nele, ao contrário do que diz a documentação; Wrap e Stretch contam a partir do corpo = "bandeira").
+	- Por isso cada fita tem 20 cópias (`SCROLL_LANES`) nos mesmos Attachments, cada uma nascida com o desenho 1/20 mais para trás, e só uma aparece por vez: trocar em ordem, uma por quadro, faz o desenho andar. O atraso vem da "arrancada" (`stepRunup`): 5 quadros com largura zero em que cada cópia tem outro `TextureLength`.
+	- Escondida = `WidthScale` 0 (continua marcando o caminho). Cor, largura, brilho e imagem passam de uma cópia para a outra na troca.
+	- Fita vazia zera a conta: janela minimizada = todas recomeçam ao voltar (`WindowFocused`).
+	- Desempenho: fita que começa a mais de 120 studs da câmera (60 no gráfico Baixo) liga uma cópia só e não rola.
+	- Conferido no Studio em modo de edição (corrida de 25 s, parada curta, as 12 trilhas sem erro). Falta o teste do usuário jogando.
+
 #### Rastro Elétrico (trilha)
 17/12/2026, pedido do usuário: a fita com a imagem de raio era parada e parecia "uma bandeira que anda te seguindo por trás"; raio tem que ficar mudando.
 - Por quê: a fita é um `Trail` com `TextureMode` Wrap, que prende a imagem atrás do corpo e anda junto. A imagem não muda nunca.
@@ -263,6 +279,7 @@ Conferido no Studio, modo de edição, com um boneco parado e andando (sem Play)
 - Texturas: `tools/paint_cosmetic_fx.py` → `assets/ui/cosmetics` (46, subidas com o OK do usuário; ids em `CosmeticConfig.Textures`; camada com id vazio não aparece).
 - `Client/UI/CosmeticFx` monta as camadas num tronco.
 - `CosmeticService`: remotes `BuyCosmetic`/`EquipCosmetic`, dados `Cosmetics`, `CosmeticTrail`, `CosmeticAura`; o equipado vira atributo do Player.
+- **Luz das auras** (23/12/2026, pedido do usuário: "igual ao Ovo de Fogo", na cor da aura): toda aura tem `Glow` com `Pulse`, o ritmo da luz: `Fire` (treme como chama: Fogo, Super Guerreiro, Lendário, Fogo Negro, Máxima), `Storm` (clarões: Faíscas, Tempestade), `Breathe` (sobe e desce devagar: as outras). Fica mais forte e mais longe conforme anoitece (`WorldLight.dark`, ver [Dia e noite](fluxo.md)); a Aura Máxima troca de cor pelo arco-íris (`Cycle`). Números em `CosmeticConfig.AuraLight`, conta no `CosmeticFx` `stepLight`. Aura nova = pôr `Glow` com `Pulse`. No gráfico Baixo não tem luz.
 - `CosmeticFxController` desenha em todos os jogadores, só na tela (`Trail` + `ParticleEmitter` 2D); longe ou escondido desliga, gráfico Baixo = metade das partículas e sem luz, mas **nunca some** (pedido do usuário: o `GraphicsController` desliga toda partícula do mundo no Baixo, menos as com o atributo `GraphicsConfig.KeepInLow`, que o `CosmeticFx` põe nas dele); refaz quando o personagem volta pelo streaming. Ver Servidor e cliente.
 - As caixas invisíveis das camadas ficam direto no personagem, sem colisão. O `Shared/Events/Ragdoll` só deixa sólidas as peças ligadas por junta: antes deixava elas também e a tacada tremia o corpo e a câmera (16/12/2026).
 - Janela larga desde 17/12/2026 (pedido do usuário): 5 colunas x 2 linhas, abas na linha do título.
@@ -283,6 +300,13 @@ Import 3D feito em 16/12/2026 (modelo 94668078806779): malhas 126854232941925 (c
 
 - 17/12/2026 (pedido do usuário): fitas do Turbilhão 25% transparentes; a camada aceita `Transparency` (0 = opaca; desde a versão de vento é a da cabeça da fita).
 - 17/12/2026 (pedido do usuário): no Turbilhão, fios brancos e rajadas do chão 25% mais transparentes (0,36 e 0,43) e véu de ar levemente mais opaco (0,58).
+
+#### Molduras da foto do terreno (23/12/2026, pedido do usuário)
+- A moldura amarela da foto do dono em cima do terreno virou cosmético. **Não se compra**: uma nova nos [Rebirth](terreno.md)s 5, 10 e 15, para sempre, e já vem equipada. Quem já tinha os rebirths ganha ao entrar.
+- Aba **Molduras** da loja: Equipar/Tirar (tirar = volta o aro amarelo) ou "Rebirth N" em cinza. A janela do rebirth avisa quando o próximo dá moldura.
+- **O usuário vai desenhar as 3** (no espírito das de perfil do LoL). Não fazer por conta própria. Até lá, aro amarelo e nomes provisórios ("Moldura do Rebirth 5").
+- Quando chegarem: imagem quadrada com o buraco no meio (512x512, buraco com metade da largura), subir com o OK dele, ids em `TEX.BorderRebirth5/10/15`, e nome, ícone, raridade e cores em `CosmeticConfig.Borders`; buraco de outro tamanho = `CosmeticConfig.BorderScale`.
+- Código: `CosmeticConfig.Borders`/`borderAt`, `CosmeticService` `grantBorders` (dado e atributo `CosmeticBorder`), `Client/UI/AvatarBorder` (foto + moldura), `PlotOwnerController`. Conferir: `lune run tools/battlesim/borders_check`.
 
 ### Correio
 

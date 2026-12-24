@@ -312,6 +312,59 @@ Regra: o mesmo ganho por raridade de Comum até Mítico, e do Mítico para o Pri
 #### Estouro sem a redução do alvo (11/12/2026)
 Pedido do usuário: o extra do estouro (por turnos) é PopBonus × o dano que o golpe daria se o alvo NÃO tivesse redução de dano (`unreduced`, o mesmo número dos espinhos), em dano verdadeiro. Com a bolha a 100% contra quem tem redução, o estouro tira mais que o golpe que estourou (50% de redução = 2x). Vale também para bolha em bolha (o dano da bolha nova sem a redução). Na Arena (mesmo dia, pedido do usuário) cada golpe que entra na bolha soma o dano dele SEM a redução de quem está preso (`hurt(unidade, dano, penetração, pure)`); no fim estoura com PopBonus × essa soma, como por turnos. Conferido no `bubble_check` (caso "estouro com redução").
 
+### Habilidade Garras de Rainha
+
+· Brainrot Fighter. Dona: **Morbura** (Prismático, personagem do usuário). Modelo, rostos e animações em Modelos do Blockbench.
+
+#### Stats
+- A partir do Tung: mesma Vida (2.200), 20% a menos de Ataque (280 >> 224) e a Velocidade que devolve o MESMO Poder: 150 ÷ 0,8 = 187,5 >> **188 (+25%)**. O usuário achava +20% muito, mas com menos que 25% o Poder ficaria abaixo do Tung.
+- Poder 9.625 (Tung 9.612). Na Arena a conta é outra: 14.421 (Tung 15.941).
+
+#### Regra
+- **Todo ataque dela são 2 golpes** no mesmo alvo, cada um com 50% do Ataque (75/100/125% com 1/2/3 estrelas).
+- O 2º sai **0,12 s** depois do 1º em toda luta (`CombatConfig.TwinStrike.Gap`).
+- Os dois contam como ataque básico inteiro: crítico e esquiva próprios, veneno, Jakalopita e o Julgamento de Eyros CHEIO em cada um (não é dano em área nem habilidade).
+- O alvo caiu no 1º golpe: o 2º se perde. Quem revida ataque básico (Patapim, veneno do Pa Pa Pim) responde uma vez por ataque, não duas (escolha minha).
+- Veneno com os números do Pa Pa Pim Pa Pa Pum: 1,5% da Vida máxima por turno, até 5 acúmulos; não cresce com estrelas; metade no Super chefe.
+- Vale nos turnos, na Arena, na Piñata e no treino ("Atacar" também dá os dois).
+
+#### Código
+- Efeito `TwinStrike` (`HitShare`) no `SpeciesConfig`; `BattleEngine` (`actInner` e `basicAttack`), `ArenaEngine` `stamp`, `BrawlSkills` (`attackTurn`, `bagAttack`). Eventos `Attack` + `Blow` com `Twin = true`.
+- Tela: `BattleController` (`Ui.twinNext`, `Ui.twinAt`: nada espera entre os dois) e `ArenaBattleController` (o 2º não começa outra animação).
+- Conferir: `lune run tools/battlesim/morbura_check`.
+
+#### Garrada em pixel art
+- Desenho nosso (o usuário mandou duas imagens só para explicar a ideia): `python -I tools/paint_morbura_claws.py` → `assets/fx/MorburaClaws.png` (9 quadros). Três cortes de cada mão nascem pequenos, se cruzam no 1º dano e somem para baixo.
+- **Ritmo** (23/12/2026, pedido do usuário): entra devagar (3 quadros quase parados), estoura inteira de um quadro para o outro no 1º dano, fica grande **um quadro só**, já afina no seguinte e o rastro fino some freando. A 1ª versão crescia por igual; a 2ª ficava grossa tempo demais.
+- **Saída** (23/12/2026, pedido do usuário: os quadros finais duravam muito e pareciam parados): 5 quadros, o último só risquinhos, com as duas pontas de cada corte andando e a curva girando para dentro, como no corte da Execução. Folha em duas fileiras (`Columns` 5, `SpriteBurst`). A versão de antes está em `assets/models/Morbura/guardadas/garrada_1` (rbxassetid://86737002874573).
+- `BattleFxConfig.Claws`: começa 0,1 s antes do 1º dano, no centro do alvo, uma por ataque. Se o 1º golpe for esquivado e o 2º acertar, aparece no 2º.
+- Subida em 23/12/2026 com o OK dele: rbxassetid://95572932176042. Textura do modelo (`atlas.png`): rbxassetid://134922241494789.
+
+#### Som
+- 23/12/2026 (pedido do usuário): os mesmos sons de corte da espada do Cappuccino. O de bater toca uma vez por ataque e o de acertar em cada um dos 2 golpes (`BattleFxConfig` `AttackSounds.Morbura` e `HitSounds.Morbura`, no lugar do soco).
+
+#### Força medida (23/12/2026, 1 contra 1, nível 100, 200 lutas)
+| Contra | 0★ | 1★ | 2★ | 3★ |
+|---|---|---|---|---|
+| Tung | 83% | 71% | 1% | 43% |
+| Patapim | 100% | 100% | 100% | 100% |
+| Tralalero | 100% | 94% | 64% | 37% |
+| Pa Pa Pim | 99% | 100% | 100% | 100% |
+| Morangofanto | 100% | 100% | 100% | 98% |
+| Cappuccino | 79% | 68% | 72% | 56% |
+
+O Poder é igual ao do Tung, mas o veneno não entra na conta do Poder. Falta medir em times de 3.
+
+#### Onde sai (23/12/2026, pedido do usuário)
+- Em todo ovo que dá Prismático, com a mesma chance do Tung, Tralalero, Cappuccino e Bombardiro, **menos no Ovo da Natureza** (exclusivo do Patapim e do Morangofanto). O Ovo de Ninho não dá Prismático.
+- A fatia de Prismático de cada ovo não mudou: agora é dividida por 5 em vez de 4 (Trovão 0,4%, Fogo 1,4%, Cósmico 1,6%, Buraco Negro 3,6%, Diamante 8% cada).
+- Também nos ovos de prêmio por raridade (Prismático, Mítico...) e nos brainrots pescados, como os outros quatro.
+- Inimigos da Torre, Abismo, Masmorra, Super chefe e robôs também podem sortear ela.
+
+#### Falta
+- Fotos dela para as telas (sem foto, aparece em 3D).
+- Teste do usuário nos ovos, na Torre e na Arena.
+
 ### Habilidade Pedrada
 
 · [Brainrots e ovos](ovos.md). Dono: **Indo Ali** (Mítico; gato azul de chapéu de cogumelo com estilingue, modelo nosso). Vida 1.100, Ataque 120, Velocidade 170 (do usuário); crescimento por nível 10 / 11,5 / 3 (nosso).

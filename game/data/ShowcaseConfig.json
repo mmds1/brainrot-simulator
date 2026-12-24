@@ -1,10 +1,15 @@
 {
   "AutoCollectSeconds": 15,
   "CollectCooldown": 1,
+  "CollectGrace": 0.3,
   "IncomeTick": 1,
   "LockDistance": 35,
   "NameplateDistance": 60,
   "PlotButtonsAbove": 40,
+  "RemovedSlotPrices": {
+    "11": 3000000000,
+    "12": 20000000000
+  },
   "SlotBaseDiamonds": 4,
   "SlotDiamondsPerLevel": 1,
   "SlotFirstColor": "#ffffff",
@@ -21,9 +26,7 @@
     1000000,
     5000000,
     50000000,
-    500000000,
-    3000000000,
-    20000000000
+    500000000
   ],
   "SlotRarities": [
     "Common",
@@ -43,6 +46,18 @@
     1000000000
   ],
   "StartingSlots": 0,
+  "VaultCoin": {
+    "Above": 3.9,
+    "Diameter": 3.12,
+    "Every": 5.7,
+    "GrowSeconds": 0.25,
+    "HopHeight": 1.3,
+    "HopSeconds": 0.6,
+    "HopTurns": 1,
+    "SpinSpeed": 2.4,
+    "Squash": 0.22,
+    "SquashSeconds": 0.22
+  },
   "VaultCoins": {
     "BurstGravity": 60,
     "BurstScale": 1.5,
@@ -82,13 +97,92 @@
     "withdraw_money2"
   ],
   "VaultCollectDistance": 30,
-  "VaultDisplayDistance": 55,
+  "VaultDisplayDistance": 69,
   "VaultMinCap": 1000,
   "VaultModel": "Cofre",
   "VaultReachMargin": 0.5,
   "VaultResetDelay": 0.15,
   "VaultRingColor": "#ffcd46",
   "VaultRingScale": 1.1,
+  "VaultSlam": {
+    "CoinsFrom": {
+      "X": 0,
+      "Y": 4.2,
+      "Z": -1
+    },
+    "Door": [
+      [
+        0,
+        1
+      ],
+      [
+        0.11,
+        0
+      ],
+      [
+        0.17,
+        0
+      ],
+      [
+        0.36,
+        1
+      ],
+      [
+        0.46,
+        0.84
+      ],
+      [
+        0.56,
+        1
+      ],
+      [
+        0.62,
+        0.95
+      ],
+      [
+        0.68,
+        1
+      ]
+    ],
+    "Hit": 0.11,
+    "Middle": 3.78,
+    "Seconds": 0.68,
+    "Squash": [
+      [
+        0,
+        1,
+        1
+      ],
+      [
+        0.11,
+        1,
+        1
+      ],
+      [
+        0.15,
+        1.09,
+        0.86
+      ],
+      [
+        0.24,
+        0.95,
+        1.07
+      ],
+      [
+        0.33,
+        1.02,
+        0.98
+      ],
+      [
+        0.42,
+        1,
+        1
+      ]
+    ],
+    "Tag": "VaultSafe"
+  },
   "VaultStageBone": "estagio",
-  "VaultStages": 5
+  "VaultStages": 5,
+  "VaultTitleBottom": 0.32,
+  "VaultTitleHeight": 0.416
 }
