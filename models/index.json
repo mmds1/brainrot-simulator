@@ -360,12 +360,42 @@
    }
   ]
  },
+ "NewBrainrots": {
+  "About": "Brainrots with a new model and texture since 2026-12-23: the same ones have New = true in Brainrots. InGame = false means the new look is not in the game yet.",
+  "Since": "2026-12-23",
+  "List": [
+   "GraipussiMedussi",
+   "ZibraZubraZibralini",
+   "PenguinoCocosino",
+   "BobriniCococosini",
+   "TracotucotuluDelapeladustuz",
+   "PotHotspot",
+   "BrrEsTehPatipum",
+   "Pakrahmatmamat",
+   "TaTaTaSahur",
+   "BananitaDolphinita",
+   "IlCactoHipopotamo",
+   "GiraffaCeleste",
+   "CocofantoElefanto",
+   "RhinoToasterino",
+   "BobritoBandito",
+   "LaVacaSaturnoSaturnita",
+   "BombombiniGusini",
+   "OdinDinDinDun",
+   "TrulimeroTrulichina",
+   "Morbura",
+   "IndoAli",
+   "TrippiTroppi"
+  ]
+ },
  "Brainrots": [
   {
    "Id": "BlueberriniOctopussini",
    "Name": "Blueberrini Octopussini",
    "Rarity": "Epic",
    "RarityName": "Épico",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "attack",
     "idle",
@@ -404,6 +434,8 @@
    "Name": "Graipussi Medussi",
    "Rarity": "Common",
    "RarityName": "Comum",
+   "New": true,
+   "InGame": false,
    "Animations": [
     "attack",
     "float",
@@ -415,6 +447,7 @@
     "Model",
     "body",
     "head",
+    "leaf",
     "rightEye",
     "leftEye",
     "t0",
@@ -440,9 +473,12 @@
    "Name": "Zibra Zubra Zibralini",
    "Rarity": "Common",
    "RarityName": "Comum",
+   "New": true,
+   "InGame": false,
    "Animations": [
     "attack",
     "idle",
+    "idle_shake",
     "run",
     "walk"
    ],
@@ -452,12 +488,22 @@
     "neck",
     "head",
     "rightEye",
+    "rightEar",
     "leftEye",
+    "leftEar",
     "tail",
     "frontRightLeg",
+    "frontRightKnee",
+    "frontRightFoot",
     "frontLeftLeg",
+    "frontLeftKnee",
+    "frontLeftFoot",
     "backRightLeg",
-    "backLeftLeg"
+    "backRightKnee",
+    "backRightFoot",
+    "backLeftLeg",
+    "backLeftKnee",
+    "backLeftFoot"
    ],
    "Files": {
     "glb": "brainrots/ZibraZubraZibralini/ZibraZubraZibralini.glb",
@@ -471,9 +517,12 @@
    "Name": "Penguino Cocosino",
    "Rarity": "Common",
    "RarityName": "Comum",
+   "New": true,
+   "InGame": false,
    "Animations": [
     "attack",
     "idle",
+    "idle_fan",
     "run",
     "walk",
     "wobble"
@@ -487,7 +536,9 @@
     "rightArm",
     "leftArm",
     "rightLeg",
-    "leftLeg"
+    "rightFoot",
+    "leftLeg",
+    "leftFoot"
    ],
    "Files": {
     "glb": "brainrots/PenguinoCocosino/PenguinoCocosino.glb",
@@ -501,9 +552,12 @@
    "Name": "Bobrini Cococosini",
    "Rarity": "Common",
    "RarityName": "Comum",
+   "New": true,
+   "InGame": false,
    "Animations": [
     "attack",
     "idle",
+    "idle_gnaw",
     "run",
     "walk"
    ],
@@ -512,12 +566,16 @@
     "body",
     "head",
     "rightEye",
+    "rightEar",
     "leftEye",
+    "leftEar",
     "rightArm",
     "leftArm",
     "tail",
     "rightLeg",
-    "leftLeg"
+    "rightFoot",
+    "leftLeg",
+    "leftFoot"
    ],
    "Files": {
     "glb": "brainrots/BobriniCococosini/BobriniCococosini.glb",
@@ -531,9 +589,12 @@
    "Name": "Tracotucotulu Delapeladustuz",
    "Rarity": "Common",
    "RarityName": "Comum",
+   "New": true,
+   "InGame": false,
    "Animations": [
     "attack",
     "idle",
+    "idle_honk",
     "run",
     "walk"
    ],
@@ -543,7 +604,9 @@
     "neck",
     "head",
     "rightEye",
+    "rightEar",
     "leftEye",
+    "leftEar",
     "wheelFR",
     "wheelFL",
     "wheelBR",
@@ -561,9 +624,12 @@
    "Name": "Pot Hotspot",
    "Rarity": "Common",
    "RarityName": "Comum",
+   "New": true,
+   "InGame": false,
    "Animations": [
     "attack",
     "idle",
+    "idle_signal",
     "run",
     "walk"
    ],
@@ -574,8 +640,11 @@
     "jaw",
     "rightArm",
     "rightElbow",
+    "rightHand",
+    "phone",
     "leftArm",
     "leftElbow",
+    "leftHand",
     "rightLeg",
     "rightKnee",
     "rightFoot",
@@ -595,9 +664,12 @@
    "Name": "Brr Es Teh Patipum",
    "Rarity": "Common",
    "RarityName": "Comum",
+   "New": true,
+   "InGame": false,
    "Animations": [
     "attack",
     "idle",
+    "idle_brr",
     "run",
     "walk"
    ],
@@ -605,9 +677,9 @@
     "Model",
     "body",
     "head",
+    "straw",
     "rightEye",
     "leftEye",
-    "straw",
     "rightLeg",
     "rightKnee",
     "rightFoot",
@@ -627,9 +699,12 @@
    "Name": "Pakrahmatmamat",
    "Rarity": "Common",
    "RarityName": "Comum",
+   "New": true,
+   "InGame": false,
    "Animations": [
     "attack",
     "idle",
+    "idle_no",
     "run",
     "walk"
    ],
@@ -658,6 +733,8 @@
    "Name": "Ta Ta Ta Sahur",
    "Rarity": "Common",
    "RarityName": "Comum",
+   "New": true,
+   "InGame": false,
    "Animations": [
     "attack",
     "idle",
@@ -692,6 +769,8 @@
    "Name": "Orangutini Ananassini",
    "Rarity": "Uncommon",
    "RarityName": "Incomum",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "attack",
     "chest",
@@ -728,6 +807,8 @@
    "Name": "Espressona Signora",
    "Rarity": "Uncommon",
    "RarityName": "Incomum",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "attack",
     "elegant",
@@ -764,6 +845,8 @@
    "Name": "Ballerino Lololo",
    "Rarity": "Uncommon",
    "RarityName": "Incomum",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "attack",
     "curl",
@@ -800,6 +883,8 @@
    "Name": "Brri Brri Bicus Dicus Bombicus",
    "Rarity": "Uncommon",
    "RarityName": "Incomum",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "attack",
     "idle",
@@ -832,6 +917,8 @@
    "Name": "Orcalero Orcala",
    "Rarity": "Uncommon",
    "RarityName": "Incomum",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "attack",
     "dance",
@@ -873,6 +960,8 @@
    "Name": "Spioniro Golubiro",
    "Rarity": "Uncommon",
    "RarityName": "Incomum",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "attack",
     "idle",
@@ -908,6 +997,8 @@
    "Name": "Gangster Footera",
    "Rarity": "Uncommon",
    "RarityName": "Incomum",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "attack",
     "idle",
@@ -942,6 +1033,8 @@
    "Name": "Garamararamararaman dan Madudungdung tak tuntung perkuntung",
    "Rarity": "Uncommon",
    "RarityName": "Incomum",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "attack",
     "idle",
@@ -983,6 +1076,8 @@
    "Name": "Bananita Dolphinita",
    "Rarity": "Rare",
    "RarityName": "Raro",
+   "New": true,
+   "InGame": false,
    "Animations": [
     "attack",
     "hop",
@@ -993,13 +1088,13 @@
    "Bones": [
     "Model",
     "body",
-    "head",
-    "rightEye",
-    "leftEye",
     "flapE",
     "flapW",
     "flapN",
     "flapS",
+    "head",
+    "rightEye",
+    "leftEye",
     "rightArm",
     "leftArm"
    ],
@@ -1015,6 +1110,8 @@
    "Name": "Burbaloni Luliloli",
    "Rarity": "Mythic",
    "RarityName": "Mítico",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "attack",
     "idle",
@@ -1056,9 +1153,12 @@
    "Name": "Il Cacto Hipopotamo",
    "Rarity": "Rare",
    "RarityName": "Raro",
+   "New": true,
+   "InGame": false,
    "Animations": [
     "attack",
     "idle",
+    "idle_sandal",
     "run",
     "walk"
    ],
@@ -1068,13 +1168,19 @@
     "head",
     "jaw",
     "rightEye",
+    "rightEar",
     "leftEye",
+    "leftEar",
     "rightArm",
     "rightElbow",
     "leftArm",
     "leftElbow",
     "rightLeg",
-    "leftLeg"
+    "rightKnee",
+    "rightFoot",
+    "leftLeg",
+    "leftKnee",
+    "leftFoot"
    ],
    "Files": {
     "glb": "brainrots/IlCactoHipopotamo/IlCactoHipopotamo.glb",
@@ -1088,6 +1194,8 @@
    "Name": "Giraffa Celeste",
    "Rarity": "Epic",
    "RarityName": "Épico",
+   "New": true,
+   "InGame": true,
    "Animations": [
     "attack",
     "idle",
@@ -1132,6 +1240,8 @@
    "Name": "Cocofanto Elefanto",
    "Rarity": "Rare",
    "RarityName": "Raro",
+   "New": true,
+   "InGame": false,
    "Animations": [
     "attack",
     "idle",
@@ -1145,16 +1255,24 @@
     "head",
     "rightEar",
     "leftEar",
+    "rightEye",
+    "leftEye",
     "trunk1",
     "trunk2",
     "trunk3",
-    "rightEye",
-    "leftEye",
     "tail",
     "frontRightLeg",
+    "frontRightKnee",
+    "frontRightFoot",
     "frontLeftLeg",
+    "frontLeftKnee",
+    "frontLeftFoot",
     "backRightLeg",
-    "backLeftLeg"
+    "backRightKnee",
+    "backRightFoot",
+    "backLeftLeg",
+    "backLeftKnee",
+    "backLeftFoot"
    ],
    "Files": {
     "glb": "brainrots/CocofantoElefanto/CocofantoElefanto.glb",
@@ -1168,6 +1286,8 @@
    "Name": "Rhino Toasterino",
    "Rarity": "Rare",
    "RarityName": "Raro",
+   "New": true,
+   "InGame": false,
    "Animations": [
     "attack",
     "idle",
@@ -1181,13 +1301,24 @@
     "toast1",
     "toast2",
     "head",
+    "horn",
     "rightEye",
+    "rightEar",
     "leftEye",
+    "leftEar",
     "tail",
     "frontRightLeg",
+    "frontRightKnee",
+    "frontRightFoot",
     "frontLeftLeg",
+    "frontLeftKnee",
+    "frontLeftFoot",
     "backRightLeg",
-    "backLeftLeg"
+    "backRightKnee",
+    "backRightFoot",
+    "backLeftLeg",
+    "backLeftKnee",
+    "backLeftFoot"
    ],
    "Files": {
     "glb": "brainrots/RhinoToasterino/RhinoToasterino.glb",
@@ -1201,6 +1332,8 @@
    "Name": "Bobrito Bandito",
    "Rarity": "Legendary",
    "RarityName": "Lendário",
+   "New": true,
+   "InGame": true,
    "Animations": [
     "attack",
     "idle",
@@ -1249,6 +1382,8 @@
    "Name": "La Vaca Saturno Saturnita",
    "Rarity": "Epic",
    "RarityName": "Épico",
+   "New": true,
+   "InGame": true,
    "Animations": [
     "attack",
     "idle",
@@ -1289,6 +1424,8 @@
    "Name": "Bombombini Gusini",
    "Rarity": "Mythic",
    "RarityName": "Mítico",
+   "New": true,
+   "InGame": true,
    "Animations": [
     "attack",
     "flame",
@@ -1339,6 +1476,8 @@
    "Name": "Odin Din Din Dun",
    "Rarity": "Legendary",
    "RarityName": "Lendário",
+   "New": true,
+   "InGame": true,
    "Animations": [
     "attack",
     "flex",
@@ -1376,6 +1515,8 @@
    "Name": "Glorbo Fruttodrillo",
    "Rarity": "Legendary",
    "RarityName": "Lendário",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "attack",
     "attack_grab",
@@ -1421,6 +1562,8 @@
    "Name": "Trulimero Trulichina",
    "Rarity": "Epic",
    "RarityName": "Épico",
+   "New": true,
+   "InGame": true,
    "Animations": [
     "attack",
     "idle",
@@ -1469,6 +1612,8 @@
    "Name": "Brr Brr Patapim",
    "Rarity": "Secret",
    "RarityName": "Prismático",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "attack",
     "hammer",
@@ -1512,6 +1657,8 @@
    "Name": "Prr Prr Aquapim",
    "Rarity": "Secret",
    "RarityName": "Prismático",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "ability",
     "attack",
@@ -1555,6 +1702,8 @@
    "Name": "Pa Pa Pim Pa Pa Pum",
    "Rarity": "Secret",
    "RarityName": "Prismático",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "attack",
     "drum",
@@ -1597,6 +1746,8 @@
    "Name": "Morangofanto",
    "Rarity": "Secret",
    "RarityName": "Prismático",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "attack",
     "bounce",
@@ -1644,6 +1795,8 @@
    "Name": "Morbura",
    "Rarity": "Secret",
    "RarityName": "Prismático",
+   "New": true,
+   "InGame": true,
    "Animations": [
     "attack",
     "idle",
@@ -1698,6 +1851,8 @@
    "Name": "Lirilì Larilà",
    "Rarity": "Mythic",
    "RarityName": "Mítico",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "attack",
     "clock_idle",
@@ -1740,6 +1895,8 @@
    "Name": "Indo Ali",
    "Rarity": "Mythic",
    "RarityName": "Mítico",
+   "New": true,
+   "InGame": true,
    "Animations": [
     "attack",
     "attack1",
@@ -1795,6 +1952,8 @@
    "Name": "Trippi Troppi",
    "Rarity": "Legendary",
    "RarityName": "Lendário",
+   "New": true,
+   "InGame": true,
    "Animations": [
     "attack",
     "idle",
@@ -1842,6 +2001,8 @@
    "Name": "Boneca Ambalabu",
    "Rarity": "Mythic",
    "RarityName": "Mítico",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "POSE",
     "POSE2",
@@ -1883,6 +2044,8 @@
    "Name": "Chimpanzini Bananini",
    "Rarity": "Legendary",
    "RarityName": "Lendário",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "attack",
     "crouch_walk",
@@ -1931,6 +2094,8 @@
    "Name": "Ballerina Cappuccina",
    "Rarity": "Mythic",
    "RarityName": "Mítico",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "crouch",
     "crouch_walk",
@@ -1973,6 +2138,8 @@
    "Name": "Cappuccino Assassino",
    "Rarity": "Secret",
    "RarityName": "Prismático",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "attack",
     "idle",
@@ -2016,6 +2183,8 @@
    "Name": "Frigo Camelo",
    "Rarity": "Mythic",
    "RarityName": "Mítico",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "attack",
     "crouch",
@@ -2052,6 +2221,8 @@
    "Name": "Tralalero Tralala",
    "Rarity": "Secret",
    "RarityName": "Prismático",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "attack",
     "dance",
@@ -2095,6 +2266,8 @@
    "Name": "Tung Tung Tung Sahur",
    "Rarity": "Secret",
    "RarityName": "Prismático",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "attack",
     "attack2",
@@ -2146,6 +2319,8 @@
    "Name": "Bombardiro Crocodilo",
    "Rarity": "Secret",
    "RarityName": "Prismático",
+   "New": false,
+   "InGame": true,
    "Animations": [
     "crouch",
     "idle",

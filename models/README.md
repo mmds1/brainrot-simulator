@@ -4,6 +4,8 @@ Every egg and brainrot of the Roblox game **Brainrot Fighter**, free to download
 
 - [`index.json`](index.json): the list. Each entry has `Id`, `Name` and `Files` (paths relative to this folder).
   Brainrots also have `Rarity`, `Bones` and `Animations`; eggs have `Where` and `Price`.
+- **New looks**: brainrots with a new model and texture have `"New": true`; `NewBrainrots.List` has all their ids.
+  `"InGame": false` = the new look is not in the game yet.
 - Viewer: open this folder in a browser (`index.html`); `?id=<Id>` shows only one model.
 
 | file | what |
