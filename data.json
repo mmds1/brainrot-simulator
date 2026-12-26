@@ -778,10 +778,10 @@
         "Spd": 140
       },
       "BrawlPassiveByStars": [
-        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, se encolhe de vergonha na hora: fica imune a dano por 5 turnos globais, mas não ataca.\n\nQuando a vergonha passa, cura 20% da Vida máxima.",
-        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, se encolhe de vergonha na hora: fica imune a dano por 5 turnos globais, mas não ataca.\n\nQuando a vergonha passa, cura 30% da Vida máxima.",
-        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, se encolhe de vergonha na hora: fica imune a dano por 5 turnos globais, mas não ataca.\n\nQuando a vergonha passa, cura 40% da Vida máxima.",
-        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, se encolhe de vergonha na hora: fica imune a dano por 5 turnos globais, mas não ataca.\n\nQuando a vergonha passa, cura 50% da Vida máxima."
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, se encolhe de vergonha na hora: fica imune a dano por 4 turnos globais, mas não ataca.\n\nQuando a vergonha passa, cura 20% da Vida máxima.",
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, se encolhe de vergonha na hora: fica imune a dano por 4 turnos globais, mas não ataca.\n\nQuando a vergonha passa, cura 30% da Vida máxima.",
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, se encolhe de vergonha na hora: fica imune a dano por 4 turnos globais, mas não ataca.\n\nQuando a vergonha passa, cura 40% da Vida máxima.",
+        "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom 3 cargas, se encolhe de vergonha na hora: fica imune a dano por 4 turnos globais, mas não ataca.\n\nQuando a vergonha passa, cura 50% da Vida máxima."
       ],
       "DefaultMutation": "Golden",
       "Id": "Beegy",

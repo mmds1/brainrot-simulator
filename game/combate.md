@@ -392,7 +392,7 @@ O veneno não entra na conta do Poder. Falta medir em times de 3.
 
 #### Regra
 - Cada ataque ou habilidade que acerta ele dá uma carga (no máximo uma por turno do oponente, como as outras cargas). Com **3 cargas** ele se encolhe na hora.
-- Encolhido por **5 turnos globais**: imune a dano e sem atacar. No fim levanta e **cura 20% da Vida máxima** (30/40/50% com 1/2/3 estrelas).
+- Encolhido por **4 turnos globais** (eram 5 até 26/12/2026, nerf do usuário): imune a dano e sem atacar. No fim levanta e **cura 20% da Vida máxima** (30/40/50% com 1/2/3 estrelas).
 - Golpe nele encolhido = **zero de dano**: não ativa Cacto, Maçã Dourada, roubo de vida nem a carga dele; não pega atordoamento, lentidão, veneno, corta-cura. Queimadura passa sem tirar Vida; veneno espera.
 - Atordoado quando encolhe: o atordoamento sai. Dentro da bolha do Aquapim: só encolhe depois que ela estoura.
 - **Arena**: 5 segundos (`ArenaSeconds`), porque lá 5 turnos seriam 12,5 s. Escolha nossa.

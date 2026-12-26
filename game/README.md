@@ -6,7 +6,7 @@
 > guide notes are a dated changelog — newer lines win. Text is in Portuguese. One-file versions: `everything.md`
 > (all guides) and `all-data.json` (all configs). Battle outcomes: use the simulator API (`../API.md`).
 
-Versão do jogo: 99b3da4 2026-12-24 · montado em 2026-12-26T17:43:40.106682200+00:00
+Versão do jogo: 99b3da4 2026-12-24 · montado em 2026-12-26T17:47:38.876691300+00:00
 
 ## Tópicos
 

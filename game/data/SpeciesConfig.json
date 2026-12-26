@@ -1195,7 +1195,7 @@
         "Hp": 3400,
         "Spd": 140
       },
-      "Description": "Narigudo de ouro que não sabe onde enfiar as mãos, dá tchau para quem não conhece e morre de vergonha depois.",
+      "Description": "Narigudo de ouro sem nenhum tato social. Adora mandar os outros calarem a boca e depois morre de vergonha.",
       "Growth": {
         "Atk": 15.6,
         "Hp": 40.4,
@@ -1211,7 +1211,7 @@
             "ArenaSeconds": 5,
             "HealPercent": 0.2,
             "Need": 3,
-            "Turns": 5,
+            "Turns": 4,
             "Type": "Cower"
           }
         ],

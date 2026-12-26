@@ -18550,7 +18550,7 @@ local LIST: { Species } = {
 		Name = "Beegy",
 		Rarity = "Secret",
 		Role = "Tank",
-		Description = "Narigudo de ouro que não sabe onde enfiar as mãos, dá tchau para quem não conhece e morre de vergonha depois.",
+		Description = "Narigudo de ouro sem nenhum tato social. Adora mandar os outros calarem a boca e depois morre de vergonha.",
 		Base = { Hp = 3400, Atk = 120, Spd = 140 },
 		Growth = { Hp = 40.4, Atk = 15.6, Spd = 5.8 },
 		Passive = {
@@ -18558,7 +18558,7 @@ local LIST: { Species } = {
 			Description = "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom {charges} cargas, se encolhe de vergonha na hora: fica imune a dano por {1.Turns} turnos globais, mas não ataca.\n\nQuando a vergonha passa, cura {1.HealPercent} da Vida máxima.",
 			ArenaDescription = "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom {charges} cargas, se encolhe de vergonha na hora: fica imune a dano por {1.ArenaSeconds} s, mas não ataca.\n\nQuando a vergonha passa, cura {1.HealPercent} da Vida máxima.",
 			Effects = {
-				{ Type = "Cower", Need = 3, Turns = 5, ArenaSeconds = 5, HealPercent = 0.2 },
+				{ Type = "Cower", Need = 3, Turns = 4, ArenaSeconds = 5, HealPercent = 0.2 }, -- 26/12/2026 (pedido do usuário): Turns era 5
 			},
 		},
 		Shout = "Beegy? Beegy... é... oi.",

@@ -4,7 +4,8 @@
   "glb": "glTF 2.0 binary, texture inside. Eggs: 1.2796 units tall, centred. Brainrots: 16 Blockbench pixels = 1 unit, feet at y = 0, one node per bone (names match the animation file), no animation inside.",
   "bbmodel": "Original Blockbench project (open in Blockbench; texture and, in some, animations embedded).",
   "animation": "Animations in Blockbench/Bedrock .animation.json format (bone names = glb node names).",
-  "obj": "Shape shared by every egg except the Diamond egg; UV u runs from -1 to 0, so use repeat wrapping."
+  "uv": "UV layout image: where each piece of the mesh sits on the texture (black lines, see-through fill), same shape as the texture but larger. One file for every egg that uses egg.obj; the Diamond and Nature eggs have their own, and the Crystal egg also has iceUv + iceTexture for its ice base.",
+  "obj": "Mesh with UVs. egg.obj is shared by every egg except the Diamond and Nature eggs; its UV u runs from -1 to 0, so use repeat wrapping."
  },
  "Viewer": "https://mmds1.github.io/brainrot-simulator/models/",
  "Updated": "2026-12-26",
@@ -18,7 +19,8 @@
    "Files": {
     "glb": "eggs/NestEgg.glb",
     "obj": "eggs/egg.obj",
-    "texture": "eggs/NestEgg.png"
+    "texture": "eggs/NestEgg.png",
+    "uv": "eggs/uv/egg.png"
    },
    "Mutations": [
     "Rainbow",
@@ -34,7 +36,8 @@
    "Files": {
     "glb": "eggs/StripedEgg.glb",
     "obj": "eggs/egg.obj",
-    "texture": "eggs/StripedEgg.png"
+    "texture": "eggs/StripedEgg.png",
+    "uv": "eggs/uv/egg.png"
    },
    "Mutations": [
     "Rainbow",
@@ -50,7 +53,8 @@
    "Files": {
     "glb": "eggs/SpottedEgg.glb",
     "obj": "eggs/egg.obj",
-    "texture": "eggs/SpottedEgg.png"
+    "texture": "eggs/SpottedEgg.png",
+    "uv": "eggs/uv/egg.png"
    },
    "Mutations": [
     "Rainbow",
@@ -76,7 +80,10 @@
    "Files": {
     "glb": "eggs/CrystalEgg.glb",
     "obj": "eggs/egg.obj",
-    "texture": "eggs/CrystalEgg.png"
+    "texture": "eggs/CrystalEgg.png",
+    "uv": "eggs/uv/egg.png",
+    "iceTexture": "eggs/CrystalIce.png",
+    "iceUv": "eggs/uv/CrystalIce.png"
    },
    "Mutations": [
     "Rainbow",
@@ -92,7 +99,8 @@
    "Files": {
     "glb": "eggs/ThunderEgg.glb",
     "obj": "eggs/egg.obj",
-    "texture": "eggs/ThunderEgg.png"
+    "texture": "eggs/ThunderEgg.png",
+    "uv": "eggs/uv/egg.png"
    },
    "Mutations": [
     "Rainbow",
@@ -108,7 +116,8 @@
    "Files": {
     "glb": "eggs/FireEgg.glb",
     "obj": "eggs/egg.obj",
-    "texture": "eggs/FireEgg.png"
+    "texture": "eggs/FireEgg.png",
+    "uv": "eggs/uv/egg.png"
    },
    "Mutations": [
     "Rainbow",
@@ -128,7 +137,8 @@
    ],
    "Files": {
     "glb": "eggs/StellarEgg.glb",
-    "obj": "eggs/egg.obj"
+    "obj": "eggs/egg.obj",
+    "uv": "eggs/uv/egg.png"
    },
    "Mutations": [
     "Rainbow",
@@ -143,7 +153,9 @@
    "Currency": "Diamonds",
    "Files": {
     "glb": "eggs/DiamondEgg.glb",
-    "texture": "eggs/holo.png"
+    "obj": "eggs/DiamondEgg.obj",
+    "texture": "eggs/holo.png",
+    "uv": "eggs/uv/DiamondEgg.png"
    },
    "Mutations": [
     "Rainbow",
@@ -157,7 +169,8 @@
    "Files": {
     "glb": "eggs/RareEgg.glb",
     "obj": "eggs/egg.obj",
-    "texture": "eggs/RareEgg.png"
+    "texture": "eggs/RareEgg.png",
+    "uv": "eggs/uv/egg.png"
    }
   },
   {
@@ -167,7 +180,8 @@
    "Files": {
     "glb": "eggs/EpicEgg.glb",
     "obj": "eggs/egg.obj",
-    "texture": "eggs/EpicEgg.png"
+    "texture": "eggs/EpicEgg.png",
+    "uv": "eggs/uv/egg.png"
    }
   },
   {
@@ -177,7 +191,8 @@
    "Files": {
     "glb": "eggs/LegendaryEgg.glb",
     "obj": "eggs/egg.obj",
-    "texture": "eggs/LegendaryEgg.png"
+    "texture": "eggs/LegendaryEgg.png",
+    "uv": "eggs/uv/egg.png"
    }
   },
   {
@@ -187,7 +202,8 @@
    "Files": {
     "glb": "eggs/MythicEgg.glb",
     "obj": "eggs/egg.obj",
-    "texture": "eggs/MythicEgg.png"
+    "texture": "eggs/MythicEgg.png",
+    "uv": "eggs/uv/egg.png"
    }
   },
   {
@@ -197,7 +213,8 @@
    "Files": {
     "glb": "eggs/MasterEgg.glb",
     "obj": "eggs/egg.obj",
-    "texture": "eggs/MasterEgg.png"
+    "texture": "eggs/MasterEgg.png",
+    "uv": "eggs/uv/egg.png"
    }
   },
   {
@@ -207,7 +224,8 @@
    "Files": {
     "glb": "eggs/SecretEgg.glb",
     "obj": "eggs/egg.obj",
-    "texture": "eggs/SecretEgg.png"
+    "texture": "eggs/SecretEgg.png",
+    "uv": "eggs/uv/egg.png"
    }
   },
   {
@@ -217,7 +235,8 @@
    "Files": {
     "glb": "eggs/CosmicEgg.glb",
     "obj": "eggs/egg.obj",
-    "texture": "eggs/CosmicEgg.png"
+    "texture": "eggs/CosmicEgg.png",
+    "uv": "eggs/uv/egg.png"
    }
   },
   {
@@ -226,7 +245,9 @@
    "Where": "Prêmio do chefão Brr Brr Patapim (Coliseu)",
    "Files": {
     "glb": "eggs/NatureEgg.glb",
-    "texture": "eggs/NatureEgg.png"
+    "obj": "eggs/NatureEgg.obj",
+    "texture": "eggs/NatureEgg.png",
+    "uv": "eggs/uv/NatureEgg.png"
    }
   },
   {
@@ -236,7 +257,8 @@
    "Files": {
     "glb": "eggs/EasterEgg.glb",
     "obj": "eggs/egg.obj",
-    "texture": "eggs/EasterEgg.png"
+    "texture": "eggs/EasterEgg.png",
+    "uv": "eggs/uv/egg.png"
    }
   }
  ],
