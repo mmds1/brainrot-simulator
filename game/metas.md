@@ -7,7 +7,7 @@
 - [MissionConfig](data/MissionConfig.json) (5 KB)
 - [AchievementConfig](data/AchievementConfig.json) (7 KB)
 - [IndexConfig](data/IndexConfig.json) (1 KB)
-- [PatchNotesConfig](data/PatchNotesConfig.json) (96 KB)
+- [PatchNotesConfig](data/PatchNotesConfig.json) (101 KB)
 
 ## Resumo
 
@@ -220,7 +220,7 @@ Pedido do usuário em 24/11/2026. Ligada a Brainrot Fighter, [Telas do jogo](flu
 #### Como escrever uma nota
 - A cada commit que o usuário pedir: entrada nova em `Shared/Config/PatchNotesConfig.List`, Version = a última + 1 (começa no 1).
 - Date/Time = hora do commit (Brasília). Title opcional.
-- Seções, nesta ordem (24/12/2026, pedido do usuário; da versão 30 em diante): Novidades (sempre a primeira; as de brainrot no topo dela, brainrot novo é novidade), Mudanças em brainrots (só os que já existiam: buffs, nerfs, reworks, alterações e visual; menos correção), Mudanças gerais, Visuais, Correções. Dentro das duas seções de mudanças: primeiro todos os (REWORK), depois os (BUFF), depois os (NERF), depois o resto (sem etiqueta); sub-tópico fica com a linha dele. Também existe O que aconteceu (essas ganham cor; outras ficam douradas).
+- Seções, nesta ordem (24/12/2026, pedido do usuário; da versão 30 em diante): Novidades (sempre a primeira; as de brainrot no topo dela, brainrot novo é novidade), Mudanças em brainrots (só os que já existiam: buffs, nerfs, reworks, alterações e visual; menos correção), Mudanças gerais, Visuais, Diversos (24/12/2026, pedido do usuário: ajuste pequeno, como o tempo dos gestos dos brainrots parados), Correções. Dentro das duas seções de mudanças: primeiro todos os (REWORK), depois os (BUFF), depois os (NERF), depois o resto (sem etiqueta); sub-tópico fica com a linha dele. Em "Mudanças em brainrots" (24/12/2026, pedido do usuário): um subtítulo por brainrot (linha `# Nome` no `PatchNotesConfig`) e essa ordem vale dentro de cada um, sem repetir o nome nas linhas; o que vale para muitos fica no último, "Vários brainrots". Visual que estava errado e foi consertado (ex.: folha que brilhava com a luz) é Correção, nunca Visuais (24/12/2026, corrigido pelo usuário). **Nunca anunciar mudança nas próprias notas de atualização** (24/12/2026, pedido do usuário), e a mesma coisa nunca aparece em duas seções. Também existe O que aconteceu (essas ganham cor; outras ficam douradas).
 - Linhas no formato do usuário: "coisa: antes >> depois (NERF)" ou "(BUFF)"; NERF fica vermelho, BUFF verde. Só o que o jogador sente, sem nome de código. "(REWORK)" (roxo, 28/11/2026) = a coisa mudou de jeito (raridade, efeito), com sub-tópicos do que mudou.
 - Só o que o jogador já alcança (24/11/2026); cada linha se entende sozinha, com o nome inteiro da coisa; valor por raridade = sub-tópico por raridade (linha com dois espaços na frente, mostrada com "-" recuado).
 - Título de seção sempre com borda preta, em qualquer cor (23/12/2026, pedido do usuário; antes só o de Correções tinha).
@@ -230,6 +230,7 @@ Pedido do usuário em 24/11/2026. Ligada a Brainrot Fighter, [Telas do jogo](flu
 - Patch 2 (24/11/2026): "Titãs, Index e Blitz", tudo desde o Patch 1.
 
 - Patch 31 (24/12/2026): visuais novos de seis brainrots, Cappuccino, Tralalero e Morbura, tudo desde a versão 30.
+- Patch 32 (24/12/2026): troca dos ovos sem travada, botão Largar e correções, tudo desde a versão 31.
 
 #### Código
 - `Client/Controllers/PatchNotesController` (folha + janela), `Shared/Config/PatchNotesConfig` (lista), `Theme.HudIcons.PatchNotes` (imagem `assets/ui/hud/PatchNotes.png`; vazio = 📄), `DevToggle.PatchSize`.

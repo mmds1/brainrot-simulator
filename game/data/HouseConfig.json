@@ -27,7 +27,6 @@
     "ServerDistance": 25,
     "Tag": "PlotLikeSign"
   },
-  "MaxDistance": 80,
   "MaxLevel": 10,
   "PedestalDiamondsPerLevel": 1,
   "PlotNameMaxLength": 24,

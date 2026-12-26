@@ -89,5 +89,6 @@
     "Thickness": 4
   },
   "Version": "0.9.0",
+  "VoidY": -100,
   "WalkSpeed": 28.8
 }

@@ -74,7 +74,7 @@ Faz parte de [Luta e Torre](pve.md).
 
 #### Nada dura para sempre (12/11/2026, pedido do usuário)
 Todo enfraquecimento dura pelo menos 1 turno (`CombatConfig.MinDebuffTurns`): o motor (`debuffTurns` no `BattleEngine`) e a briga (`BrawlSkills.addDebuff`) trocam `Turns` ausente ou 0 por esse mínimo. Os dois que eram "até o fim da luta" ganharam duração: Brr Es Teh Patipum (−20% de Velocidade, agora 2 turnos) e La Vaca Saturno Saturnita (inimigos começam 25% mais lentos, agora por 3 turnos; o evento `Debuff` do início manda `Turns` e o ícone mostra os turnos).
-- **Remover um buff de tempo** (24/12/2026, pedido do usuário): clicar no quadrado abre a pergunta "Remover este buff?" (`ConfirmDialog`); confirmou = some na hora e o remote `RemoveBuff` tira no servidor (`LuckService:RemoveBoost`, sinal `Removed`, que desliga as Sandálias do Vento). No dedo, o 1º toque mostra o balão e o 2º pergunta. Os sem prazo (rebirth, iscas, itens do próximo ovo) não saem por aqui.
+- **Remover um buff de tempo** (24/12/2026, pedido do usuário): clicar no quadrado abre a pergunta "Remover este buff?" (`ConfirmDialog`); confirmou = some na hora e o remote `RemoveBuff` tira no servidor (`LuckService:RemoveBoost`, sinal `Removed`, que desliga as Sandálias do Vento). No dedo, o 1º toque mostra o balão e o 2º pergunta. Os sem prazo (rebirth, iscas, itens do próximo ovo) não saem por aqui. Desde 25/12/2026 (pedido do usuário) o tempo da pergunta corre ao vivo e a janela fecha sozinha quando o buff acaba (`ConfirmDialog` opção `Live`: função do texto, nil = fecha).
 - Os buffs do canto de baixo à esquerda (`LuckService`) pausam quando o jogador sai e voltam ao entrar (14/11/2026; ver [Máquina de Vendas](lojas.md)).
 
 #### Chip de Sorte no HUD (15/11/2026, pedido do usuário)
@@ -320,6 +320,7 @@ Pedido do usuário: o extra do estouro (por turnos) é PopBonus × o dano que o 
 #### Stats
 - **Nerf de 24/12/2026 (pedido do usuário):** Vida 2.200 >> 2.000, Ataque 224 >> 200, Velocidade 188 >> 190 (200 por pouco tempo no mesmo dia: ganhava 62% do Tung com 3★) e cada golpe 50% >> 40% do Ataque.
 - Poder 9.625 >> 8.718 (Tung 9.612). Na Arena 14.421 >> 13.000 (Tung 15.941).
+- **Nerf de 25/12/2026 (pedido do usuário):** Vida base 2.000 >> 1.800.
 - Antes os stats saíam do Tung com o mesmo Poder; agora são do usuário, não refazer pelo Tung.
 
 #### Regra
@@ -341,6 +342,20 @@ Pedido do usuário: o extra do estouro (por turnos) é PopBonus × o dano que o 
 - **Saída** (23/12/2026, pedido do usuário: os quadros finais duravam muito e pareciam parados): 5 quadros, o último só risquinhos, com as duas pontas de cada corte andando e a curva girando para dentro, como no corte da Execução. Folha em duas fileiras (`Columns` 5, `SpriteBurst`). A versão de antes está em `assets/models/Morbura/guardadas/garrada_1` (rbxassetid://86737002874573).
 - `BattleFxConfig.Claws`: começa 0,1 s antes do 1º dano, no centro do alvo, uma por ataque. Se o 1º golpe for esquivado e o 2º acertar, aparece no 2º.
 - Subida em 23/12/2026 com o OK dele: rbxassetid://95572932176042. Textura do modelo (`atlas.png`): rbxassetid://134922241494789.
+
+#### Pose depois do golpe (25/12/2026, pedido do usuário)
+- Animação `ready`: curvada, pernas abertas, uma garra de cada lado do corpo, brava e ofegante, no jeito do Drifter do Deadlock. O `attack` agora termina nela, sem passar pelo parado.
+- Segura 1,5 s e volta para o `idle` em 0,45 s, com um passinho. Dura o mesmo em 2x.
+- Voltar de costas para o lugar não tira a pose; ir para a frente ou outra animação tira, e depois vem o parado normal. Só outro golpe traz ela de volta. O tremor de levar dano não tira (os espinhos tirariam em todo golpe).
+- Código: `BlockAnimConfig` `Ready` + `BlockAnimController` (vale para qualquer espécie que tiver a animação). Gerador `tools/modelgen/morbura_anims.py` (`READY`, `ready`). Conferir: `lune run tools/battlesim/ready_check`.
+
+#### Duas poses paradas (25/12/2026, pedido do usuário; aprovadas no vídeo)
+- `idle` (a garra no ombro) e `idle_model` (meio modelo: quadril jogado, garra vermelha na cintura, braço azul largado). As duas valem igual.
+- A cada 8 s parada: 40% de trocar de pose (`idle_to_model`/`model_to_idle`, 1,1 s, dois passinhos) ou um gesto. Parou de andar, acabou um gesto, outra animação ou a pose de combate: 50% de ficar em cada uma.
+- Gestos e pose de combate têm uma versão para cada pose (`..._model`), que sai dela e volta para ela: nada pula.
+- Os três gestos da pose de modelo são animações próprias (o usuário recusou os do idle só com outro começo: torciam o braço). O peso fica na perna esquerda, a mão da cintura não sai do quadril, a mão que age sobe por fora, e na mandona ela bate a perna solta. Braço que sobe até a cabeça = `loose_arm` (sentido do braço e do antebraço), nunca só o lugar da mão: o cotovelo dava a volta.
+- Fim da troca e dos gestos: o `BlockAnimController` mistura a rotação de verdade (`blendTurns`), nunca os três ângulos somados: a mesma pose pode vir escrita de dois jeitos e o braço dava a volta por dentro do corpo (25/12/2026). O `ready_check` mede o giro de cada osso por quadro.
+- Código: `BlockAnimConfig` `SecondIdle` (`Chance`, `Other`) + `BlockAnimController` (`bases`); serve para qualquer espécie. O gerador tira os quadros que caem na reta entre os vizinhos (`thin`). Conferir: `lune run tools/battlesim/ready_check`.
 
 #### Som
 - 23/12/2026 (pedido do usuário): os mesmos sons de corte da espada do Cappuccino. O de bater toca uma vez por ataque e o de acertar em cada um dos 2 golpes (`BattleFxConfig` `AttackSounds.Morbura` e `HitSounds.Morbura`, no lugar do soco).
@@ -370,6 +385,40 @@ O veneno não entra na conta do Poder. Falta medir em times de 3.
 #### Falta
 - Fotos dela para as telas (sem foto, aparece em 3D).
 - Teste do usuário nos ovos, na Torre e na Arena.
+
+### Habilidade Que Vergonha
+
+· [Brainrots e ovos](ovos.md). Dono: **Beegy** (Prismático; estátua dourada nariguda, adolescente sem tato social). Vida 3.400, Ataque 120, Velocidade 140 (do usuário). Nome da habilidade é nosso.
+
+#### Regra
+- Cada ataque ou habilidade que acerta ele dá uma carga (no máximo uma por turno do oponente, como as outras cargas). Com **3 cargas** ele se encolhe na hora.
+- Encolhido por **5 turnos globais**: imune a dano e sem atacar. No fim levanta e **cura 20% da Vida máxima** (30/40/50% com 1/2/3 estrelas).
+- Golpe nele encolhido = **zero de dano**: não ativa Cacto, Maçã Dourada, roubo de vida nem a carga dele; não pega atordoamento, lentidão, veneno, corta-cura. Queimadura passa sem tirar Vida; veneno espera.
+- Atordoado quando encolhe: o atordoamento sai. Dentro da bolha do Aquapim: só encolhe depois que ela estoura.
+- **Arena**: 5 segundos (`ArenaSeconds`), porque lá 5 turnos seriam 12,5 s. Escolha nossa.
+- Piñata: ele não apanha lá, então a habilidade não aparece.
+- Código: efeito `Cower` em `BattleEngine` (`cowering`, `cowerFlush`, `cowerLeave`), eventos `Cower`/`CowerHold`/`CowerOut`, `Immune` no golpe. Conferir: `lune run tools/battlesim/beegy_check`.
+
+#### Tela
+- `Client/UI/CowerFx`, números em `BattleFxConfig.Cower`: "cower" (mão no rosto, outra na virilha) → "cower_idle" (tremendo) → "cower_out" (espia, levanta e disfarça). "Modo cinetose": quase não treme.
+- Golpe nele: número **0** com o dobro do tamanho, passada de brilho **branca** como a dos Dourados e um dos dois sons do usuário (125897531345782, 94800871244284), no lugar do som normal.
+- Ícone de escudo "Imune a dano" com os turnos que faltam.
+
+#### De onde sai (25/12/2026, pedido do usuário)
+- É **Prismático** (nasceu como Mítico e mudou no mesmo dia). Sai em todo ovo com Prismático e na pesca, com a mesma chance dos outros, menos no Ovo da Natureza, que tem lista própria.
+- A fatia de Prismático de cada ovo não mudou: agora divide por 6. [Tabela de ovos e ouro](ovos.md)
+
+#### Sempre Dourado (25/12/2026, pedido do usuário)
+- Todo Beegy que sai de ovo ou da pesca é **Dourado**, a não ser que venha **Arco-íris** (chance normal). Vale também na fusão (nunca perde), nos robôs do PvP e nos que já estavam em saves.
+- O Dourado dele não muda a pintura: nada de imagem dourada passando nem metal, só os brilhinhos. O brilho branco ao apanhar encolhido continua. O Arco-íris é o normal de todos.
+- No filtro de brainrots ele conta como normal: marcou o Beegy, o Dourado sai.
+- Inimigos da Torre, Abismo e Masmorra seguem a mutação de cada andar (sem ela, só não têm os brilhinhos).
+- Código: `MutationConfig.SpeciesDefault`/`OwnLook`. Conferir: `lune run tools/battlesim/default_mutation_check`.
+
+#### Força (simulador, 200 lutas por turnos e 100 na Arena, times de Míticos e Prismáticos)
+- Por turnos: 60% de vitórias sem estrela e 64% com 3 (os outros Prismáticos: 44–87% e 50–69%). Arena: 31% e 39%, a menor entre os Prismáticos (36–80% e 41–67%).
+
+#### Situação
 
 ### Habilidade Pedrada
 

@@ -1093,7 +1093,7 @@
     {
       "Base": {
         "Atk": 200,
-        "Hp": 2000,
+        "Hp": 1800,
         "Spd": 190
       },
       "Description": "Rainha meio troll e meio aranha que manda em todo mundo e só desce do salto para dar garrada.",
@@ -1188,6 +1188,38 @@
       "Rarity": "Mythic",
       "Role": "Speedy",
       "Shout": "Indo ali... já volto!"
+    },
+    {
+      "Base": {
+        "Atk": 120,
+        "Hp": 3400,
+        "Spd": 140
+      },
+      "Description": "Narigudo de ouro que não sabe onde enfiar as mãos, dá tchau para quem não conhece e morre de vergonha depois.",
+      "Growth": {
+        "Atk": 15.6,
+        "Hp": 40.4,
+        "Spd": 5.8
+      },
+      "Id": "Beegy",
+      "Name": "Beegy",
+      "Passive": {
+        "ArenaDescription": "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom {charges} cargas, se encolhe de vergonha na hora: fica imune a dano por {1.ArenaSeconds} s, mas não ataca.\n\nQuando a vergonha passa, cura {1.HealPercent} da Vida máxima.",
+        "Description": "Ao ser atingido por um ataque ou habilidade, recebe uma carga.\n\nCom {charges} cargas, se encolhe de vergonha na hora: fica imune a dano por {1.Turns} turnos globais, mas não ataca.\n\nQuando a vergonha passa, cura {1.HealPercent} da Vida máxima.",
+        "Effects": [
+          {
+            "ArenaSeconds": 5,
+            "HealPercent": 0.2,
+            "Need": 3,
+            "Turns": 5,
+            "Type": "Cower"
+          }
+        ],
+        "Name": "Que Vergonha!"
+      },
+      "Rarity": "Secret",
+      "Role": "Tank",
+      "Shout": "Beegy? Beegy... é... oi."
     },
     {
       "Base": {

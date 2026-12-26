@@ -5,7 +5,7 @@
 **Números atuais (JSON gerado do jogo):**
 - [ShowcaseConfig](data/ShowcaseConfig.json) (2 KB)
 - [HouseConfig](data/HouseConfig.json) (1 KB)
-- [GymConfig](data/GymConfig.json) (1 KB)
+- [GymConfig](data/GymConfig.json) (2 KB)
 - [SkillConfig](data/SkillConfig.json) (13 KB)
 - [UpgradeConfig](data/UpgradeConfig.json) (1 KB)
 - [JunkConfig](data/JunkConfig.json) (5 KB)
@@ -23,6 +23,8 @@ Cada jogador ganha um **terreno** ao entrar (8 por servidor), com o nome e a fot
 - **Cofre**: junta as moedas dos pedestais até um limite; coleta encostando. O limite sobe pela skill infinita "Cofre" da árvore e pelos Super chefes vencidos
   (base × (1 + % das skills)). Muitos prêmios de evento pagam "% do Cofre".
 - **Casa e academia** (`HouseConfig`, `GymConfig`): a casa tem níveis pagos em 💎; esteira (Velocidade), saco de pancada (Ataque) e colchonete (Vida) treinam o talento atual de um brainrot por minuto, mais pelo nível da casa.
+- **Menu da Casa**: ícone "Casa" do HUD, abre de qualquer lugar. Abas Casa (evoluir, nome do terreno), Cofre (coletar, aumentar a capacidade), Academia (quem treina em cada máquina)
+  e Pedestal (liberar, evoluir, trocar o brainrot, organizar por moedas, diamantes ou equilibrado).
 - **Tralhas** (`JunkConfig`): caem no Coliseu em lotes; o jogador carrega até 4 (fica mais lento) e entra no próprio terreno para receber as moedas. Sem teleporte com tralha.
 - **Árvore de skills** (`SkillConfig`): 3 árvores pagas com 💎 (economia, jogador, brainrots): multiplicador de moedas, valor das tralhas, velocidade, pulo, Vida, crítico, escudo, roubo de vida, Cofre...
 - **Moedas offline**: ao voltar, o jogo paga o que os pedestais renderiam fora (botão Coletar).
@@ -91,6 +93,7 @@ O sorteio é feito ao chocar e está em `Shared/Brainrot/Diamonds`. O brainrot j
 - A melhoria **Mochila** saiu (07/11/2026): o jogador carrega `JunkConfig.CarryCapacity` = 4 tralhas (3 até 09/11/2026), mais o bônus da árvore de skills.
 - **As tralhas entregues no terreno viram moedas DENTRO do Cofre.** Cada uma vale um valor fixo: 10 moedas, ou 150 na rara (ver [Tralhas e Octógono](eventos.md)). O que não couber se perde, e aparece o aviso "Cofre cheio!".
 - **Estágios**: o atributo `Stage` vai de 0 a 5 e sobe a cada 20% do limite. O `Client/VaultController` mostra os ossos `estagio1` a `estagio5`.
+- **Tudo do Cofre no Menu da Casa** (24/12/2026, pedido do usuário): o "Melhorias" abre a 2ª aba dele, no lugar do painel de antes; coletar por ali vale de qualquer lugar.
 - **Coleta pela tela do jogador** (22/12/2026, pedido do usuário; vale por cima do que as linhas de baixo dizem de `Touched`, laço do servidor e caixa retangular): o `Client/VaultController` percebe a entrada no tapete (`onPad`: círculo do tapete + `VaultReachMargin`, até `VaultCollectAbove` 20 studs acima, qualquer peça do personagem), toca na hora a porrada, o som, as moedas e some com o dinheiro, e só então pede `CollectVault`. O servidor só confere (dono, a até `VaultCollectDistance` 30 studs, recarga com `CollectGrace` 0,3 s de folga) e muda os números; recusou = o dinheiro volta a aparecer. O botão "Coletar" das Melhorias usa o mesmo `VaultController:Collect()`. O contador `Collects` serve só para os Cofres dos outros e o auto coletar. Conferir: `lune run tools/plots/vault_collect_check`.
 - **Coletar** = encostar no `CollectPad`. Aplica o multiplicador de moedas, sobe o contador `Collects`, toca `withdraw_money` ou `withdraw_money2`, e as pilhas zeram 0.15 s depois.
 - A placa mostra "moedas/limite" e "CHEIO!".
@@ -135,6 +138,10 @@ O sorteio é feito ao chocar e está em `Shared/Brainrot/Diamonds`. O brainrot j
 - 14/11/2026 (pedido do usuário): **diamantes de quando estava fora**, na MESMA taxa de online (`EconomyConfig.OfflineDiamondShare` 1). Na saída (e a cada minuto) o `OfflineService` guarda o 💎/s de cada exposto que ainda tem diamantes (`ShowcaseService:DiamondRates` → `data.OfflineDiamondRates`). Ao entrar, cada um que continua exposto dá segundos × taxa, no máximo o que ele ainda tem (tira na hora): o teto = a soma dos 💎 que sobram nos expostos. Vai para `OfflinePending.Diamonds`, pago no "Coletar" junto com as moedas; o popup mostra 💰 e 💎.
 - **Janela do pedestal sem piscar** (14/11/2026): `ShowcaseSlotController` compara o que aparece sem os 💎 (`BrainrotLook`, chave `menu.Key`); só 💎 mudaram = troca os textos de 💎 dos cartões e da linha "Aqui agora"; mudou algo de verdade = redesenha reaproveitando os modelos 3D (`ViewCache`, prefixo `grid:`) e a rolagem.
 
+#### Cor da moeda em cima do Cofre (25/12/2026)
+- Pedido do usuário: amarelo mais vivo, um tiquinho laranja, centro um pouco mais vivo que a borda. `ShowcaseConfig.VaultCoin` `Color`/`CenterColor`. Ela estava esbranquiçada pelo reflexo: agora é fosca (`LisoFosco`).
+- Centro = duas cópias finas da mesma malha encaixadas (`Client/UI/VaultCoin` `makeFaces`). As moedas que voam na coleta continuam com a cor de antes.
+
 #### Moedas voando ao coletar (18/11/2026)
 - Pedido do usuário, com vídeo de referência (notas de dinheiro → moedas).
 - `Client/UI/VaultCoinFx`: 18 moedas (8 no gráfico Baixo) pulam do Cofre anguladas e girando, depois perseguem o centro do dono acelerando; ao encostar: clarão, anel, faíscas, o personagem pisca dourado e toca `SoundConfig.VaultCoinHit` (8%).
@@ -145,6 +152,10 @@ O sorteio é feito ao chocar e está em `Shared/Brainrot/Diamonds`. O brainrot j
 - 18/11/2026: som 7%, `PitchStep` 4%; borda amarela (Highlight) também no Frigo e no Balão, 60% mais longa (`GlowLonger` 1,6).
 
 #### Painel dos pedestais na mochila (28/11/2026, pedido do usuário)
+> **Removido em 25/12/2026** (pedido do usuário), junto com a opção das Configurações. Cópia do código em `backups/painel-lateral-mochila-removido/` (fora do Git). O que vem abaixo é como era.
+
+> Agora: evoluir, trocar e tirar = clicar no pedestal, no terreno; liberar = cadeado do próximo pedestal ou o botão da aba Pedestal do Menu da Casa (o remote `UnlockSlot` voltou para ela em 25/12/2026), que também evolui, troca e tira; expor melhores = botões do HUD dentro do terreno.
+
 **Compacto desde 09/12/2026** (rework pedido pelo usuário, com desenho dele; vale por cima do que as linhas de baixo dizem dos cartões de 4 linhas, do "expandir ⌄", do Evoluir grande e dos três "Expor melhores" embaixo):
 - Topo: "Pedestais", os três expor melhores **pequenininhos** do lado do título (💎 / 💰 / ⚖️, 26x26, mesmo balão de antes), 🏠 expostos/liberados e "Gerando X 💎/min · 💰 Y/s". O título não passa pela tradução automática (no inglês virava "Pedestal") e os botões seguem a largura de verdade dele (`placeTop` pelo `TextBounds`: antes da fonte baixar, a conta dava menos e o 💎 cobria o "s").
 - Uma **linha de 40** por pedestal: seta na cor do tier (para baixo fechada, para cima aberta), "Pedestal Nv. N" na cor do tier, botão verde **⬆** (seta desenhada, branca com contorno) e o quadrinho de 30 com a cabeça 3D ("+" vazio, branco com contorno num fundo mais claro, `Client/UI/PickBox`). Borda escura fechada, na cor do tier aberta, azul escolhendo.
@@ -169,13 +180,15 @@ Do lado direito da mochila, em TODAS as abas (e na janela de Artefatos), dá par
 - Aberto, o grupo (botões Escuro/Tabela à esquerda, mochila, painel de 300 a 16 da mochila) fica no meio do espaço livre à esquerda da coluna de ícones da direita, que fica 100% livre (`Theme.Pixel.InventoryArea`, `Responsive.attachInFreeArea`/`setFreeAreaOpen`). A mochila fica do MESMO tamanho com o painel aberto ou fechado (pedido do usuário): o grupo cabe em 1280x720 e 1366x768 e encolhe menos de 1% em 1920x1080; só tela mais quadrada (tablet 4:3) encolhe. A abinha "<" fica fora da conta (meia altura, abaixo dos ícones da direita).
 - Só depois do tutorial (`TutorialHud` "All"). Cartões feitos uma vez por pedestal; o 3D só é refeito quando muda o brainrot.
 - **💰/s com o multiplicador de moedas** (02/12/2026, pedido do usuário): o painel (cartões e "Gerando") e a plaquinha em cima do brainrot no pedestal mostram Gold.perSecond × o multiplicador de moedas (atributo `CoinMultiplier`), o que o pedestal paga de verdade e igual à coluna Moedas/s do Tab. A plaquinha refaz o texto quando o multiplicador muda (`ShowcaseService` `plateMultiplier`, na volta do `diamondTick`).
-- **Selo na plaquinha do pedestal** (02/12/2026, pedido do usuário): estrela e ícone da mutação (Dourado/Arco-íris) numa linha no topo, como em cima do time que segue. O servidor reserva a linha "Badge" (19 pixels da arte × 0,045 stud) com a etiqueta `PedestalBadge` e os atributos `Stars`/`Mutation`; `Client/Controllers/PedestalBadgeController` desenha (`StarIcons` + `PixelIcon`, pixel do `HeadStar.StudsPerPixel`). Estrela mudou = a plaquinha é montada de novo.
+- **Selo na plaquinha do pedestal** (02/12/2026, pedido do usuário): estrela e ícone da mutação (Dourado/Arco-íris) numa linha no topo, como em cima do time que segue. O servidor reserva a linha "Badge" (19 pixels da arte × 0,045 stud) com a etiqueta `PedestalBadge` e os atributos `Stars`/`Mutation`; `Client/Controllers/PedestalBadgeController` desenha (`StarIcons` + `PixelIcon`, pixel do `HeadStar.StudsPerPixel` × `ShowcaseConfig.BadgeScale`, 2 desde 24/12/2026: os textos tinham dobrado e o selo ficou minúsculo). Estrela mudou = a plaquinha é montada de novo.
 - Rosto nos cartões do painel (05/12/2026, pedido do usuário: Lirilì e Tralalero sem rosto): o `Viewport` com `HeadBone` recebia "head" em vez da espécie e sempre caía nos 78% da altura; agora a espécie, foco no osso "head" de cada modelo (mínimo 26% da altura, `HEAD_MIN_VIEW`).
 
 - 16/12/2026 (pedido do usuário): o "Melhorar" do menu do Cofre não compra mais: sem preço, abre a árvore de skills na skill infinita **Cofre** (ver Árvore de skills), onde a melhoria é comprada de qualquer lugar.
 
 #### Um modelo por nível de pedestal (23/12/2026, pedido do usuário)
 - Evoluir troca o modelo inteiro; os tapetes não empilham mais e o brainrot pisa no topo do modelo (`Top` de cada nível). `Config/PedestalConfig` (medidas e ids) e `Shared/House/PedestalModel` (monta: `Solid` invisível para colisão e clique, `Body`, `Light`); o `ShowcaseService` (`applyPedestal`) troca e gira o enfeite para o caminho.
+- **Os que ainda não dá para liberar ficam com 70% de opacidade** (25/12/2026, pedido do usuário; `PedestalConfig.WaitingTransparency`, `PedestalModel.setWaiting`): sem cadeado, colisão nem clique, para todos. Liberou um, o seguinte fica inteiro e ganha o cadeado. Terreno sem dono: os 10 inteiros, sem cadeado.
+- **Cadeado do próximo** (25/12/2026, pedido do usuário): desenho do usuário (`ShowcaseConfig.LockImage`, o mesmo da Torre) parado em cima do pedestal, com "Liberar pedestal" e o preço acima dele; sem emoji (`addLockSign`, `LOCK_SIZE` 2,8 studs).
 - Trancado = painel de cima apagado (`LockedTint`). O círculo de luz do chão (`AreaRing`) sai: o painel é que mostra a cor.
 - Nível 7: dois `Beam` ("WingGlass") atrás das asas vazadas, deslizando da gema para as pontas (`WingSpeed` 0,875 volta por segundo, `WingTile`). O `MapDistanceController` esconde eles junto com o corpo (atributo `HideWithPart`).
 - Topo do 7 (pedido do usuário): só a borda arco-íris corre em volta do painel, quatro `Beam` "EdgeLight" (`EdgeSpeed` 0,5 volta por segundo, `EdgeTile`). O painel é furta-cor de cristal: peça "TopPrism" com `Texture` (a cor, andando na DIAGONAL na tela de cada um, `Client/Controllers/PedestalPrismController`, `PrismSpeed` 0,21, `PrismTile` 7,14) e `Beam` "TopFrame" por cima, parado (facetas, linha branca, estrelinhas). Até 23/12/2026 a cor era um `Beam`: só andava de lado e aparecia o corte da imagem (reclamação do usuário). Sem `PrismTexture`/`FrameTexture` fica o rosa parado.
@@ -184,12 +197,14 @@ Do lado direito da mochila, em TODAS as abas (e na janela de Artefatos), dá par
 - Ligado em 23/12/2026 (falta o teste do usuário no Play). Se faltar algum id ou `Texture` em `PedestalConfig.Meshes`, o jogo volta sozinho para os tapetes empilhados. Modelos: Modelos do Blockbench.
 
 - **Texto em cima do brainrot exposto** (23/12/2026, pedido do usuário): dobro do tamanho (10 x 6,2 studs, `NAMEPLATE_*` no `ShowcaseService`) e sempre acima do topo de verdade do modelo (`topOf`), com folga de 1,2 stud + 6% da altura. O selo (estrela e mutação) continua no pixel de todo ícone do mundo.
+- 25/12/2026 (pedido do usuário): o preço em cima do cadeado do próximo pedestal usa a moeda do jogo COM borda, não o saco 💰. O `ShowcaseService` escreve só o número e põe o atributo `MoneyBeside` no texto; o `HudStyleController` desenha a imagem à esquerda (`MoneyIcon.beside`, "Bordered").
 
 ### Academia
 
 Criada em 07/11/2026, a pedido do usuário, com os modelos dele do Blockbench (esteira, saco de pancada e colchonete de academia). Começou só com a esteira e virou a academia no mesmo dia.
 
 #### Como funciona no jogo
+- **Tela nova em 24/12/2026**: a 3ª aba do Menu da Casa (vale por cima do que as linhas de baixo dizem da janela). As máquinas no mundo continuam iguais.
 - À direita da casa de cada terreno, lado a lado (22/12/2026; antes na frente dela), ficam três máquinas. Cada uma treina um stat:
 
 | Máquina | Lugar (de quem entra) | O brainrot | Treina |
@@ -223,12 +238,28 @@ Preços de 14/11/2026 (pedido do usuário: até o nível 10, último 150K; `Hous
 - A cada ganho, "+N talento" sobe em cima do brainrot (`GainFxController`).
 
 #### Mini academia na mochila (10/12/2026, pedido do usuário)
+> **Removida em 25/12/2026** (pedido do usuário), junto com a opção das Configurações. Cópia do código em `backups/painel-lateral-mochila-removido/` (fora do Git). O que vem abaixo é como era.
+
+> Agora: só pela página Academia do Menu da Casa.
+
 - Embaixo do painel dos pedestais, à direita da mochila, no lugar do menu da coleta de tralhas (Entrega à domicílio, removida): `Client/UI/GymPanel`, ligado e desligado junto com o painel dos pedestais (Cofre e vitrine).
 - Topo: "Academia" e, à direita, "🏠 Nv. N · +G/min" (nível da casa e quanto de talento cada aparelho dá por minuto; balão: evoluir a casa treina mais rápido).
 - Uma linha por aparelho (🏃 Esteira, 🥊 Saco de pancada, 🛏️ Colchonete): vazio = nome do aparelho e "⚡ Treina Velocidade" na cor do stat, quadrinho com "+"; com alguém = nome na cor da raridade, barra do talento do stat do aparelho ("⚡ 45/80", verde e "Máximo" no teto), botão **Tirar** e a cabeça 3D no quadrinho (mouse nele = os três talentos).
-- Clicar em qualquer lugar da linha (ou no quadrinho) abre a mesma **grade flutuante** dos pedestais (`PedestalPicker.openWith`): título com o aparelho, os que ainda podem crescer naquele stat primeiro, depois os mais raros, depois os que mais crescem; cada cartão com o talento do stat e onde ele está (No time, No pedestal, outro aparelho ou Livre). Fora: quem já está nesse aparelho e quem está na mina. Escolher = `GymSet` (sai do time, do pedestal e do outro aparelho). Clicar de novo na linha fecha; quadrinho com borda azul enquanto a grade é dele.
+- Clicar em qualquer lugar da linha (ou no quadrinho) abre a mesma **grade flutuante** dos pedestais (`PedestalPicker.openWith`): título com o aparelho, só os que ainda podem crescer naquele stat (25/12/2026, pedido do usuário; vale também na grade do Menu da Casa), os mais raros primeiro, depois os que mais crescem; cada cartão com o talento do stat e onde ele está (No time, No pedestal, outro aparelho ou Livre). Fora: quem já está nesse aparelho e quem está na mina. Escolher = `GymSet` (sai do time, do pedestal e do outro aparelho). Clicar de novo na linha fecha; quadrinho com borda azul enquanto a grade é dele.
 - A janela grande da academia (clicar nas máquinas ou no prompt da casa) continua igual.
 - **Sua casa clicável** (16/12/2026, pedido do usuário: "passável a mão" = passar o MOUSE): `Client/Controllers/HouseClickController` põe um ClickDetector no Model `House` do SEU terreno: mouse = brilho branco, clique = esta janela (`GymPicker` `Open`). A casa é **sólida para todos**: a 1ª versão entendeu errado e deixava o dono atravessar (corrigido no mesmo dia).
+
+#### Modelos novos do Blender (26/12/2026, pedido do usuário)
+> Aprovados e postos nos 8 terrenos em 26/12/2026. Esperando o teste do usuário no Play.
+
+- Três imagens dele: esteira vermelha e cinza com tela azul, saco vermelho e marinho com argola, colchonete turquesa com flor de lótus. "Nem tão absurdamente quadrado, nem tão redondo", com a pintura e a sombra da casa.
+- **2ª versão (mesmo dia):** a 1ª ficou "redonda demais" (braços da esteira e saco) e com a textura "poluída, meio sujeira". Agora blocos quadrados com a quina fina da casa, tons quase iguais, sem manchas, e uma corrente de 4 elos em cima da argola. O colchonete ele achou perfeito: não mexer.
+- `assets/models/Gym/make_gym.py` (cena "Gym") → `Academia.fbx`, `gym.json` (medidas) e `textures/`. Tamanhos em studs: esteira 5,6 x 8,4 x 8,1; saco 3,3 x 3,3 x 11,2 com a corrente (o letreiro "ACADEMIA" começa uns 12,8 acima do piso); colchonete 5,6 x 8,4 x 0,56.
+- **3ª versão da esteira:** as linhas horizontais claras (barra da frente, topo do painel, quinas) chamavam atenção demais; agora ficam quase da cor do corpo.
+- **Troca nos terrenos:** `lune run tools/plots/new_gym` (ids do Import 3D em `IMPORTED`; `teste` não grava). `Base` fica no lugar; mudam `Machine` (`Body`, `Belt`, `Screen`), `Hitbox` e `RunSpot`. O botão "Academia" do plugin ainda põe as antigas: não usar.
+- **Lona:** uma peça simples com o `Texture` "Tile" (208 x 208, emenda no comprimento), que o `GymController` desliza a `GymConfig.BeltSpeed` com alguém treinando. Não precisa mais de folha de quadros.
+- **Quem treina:** na esteira até 3,6 de largura (o vão dos braços) e 5,5 de comprimento; no colchonete até 5 x 8; no saco, 0,4 stud mais longe (`BagExtraReach`), porque ele é mais gordo. O saco balança pelo topo da corrente, 10,5 graus (era 14, com a corrente ia longe demais).
+- Falta depois do OK: Import 3D, trocar nos 8 terrenos, a lona andando, o saco balançando e as distâncias de quem treina.
 
 #### Coreografia
 - **Esteira:** animação `run` pela `BaseAnimation` (o modelo não anda). A lona e o painel trocam para os quadros andando só com alguém correndo.
@@ -265,13 +296,17 @@ Lápis ✏️ no canto de cima à esquerda da janela da casa/academia (`GymContr
 - 14/11/2026 (print do usuário): título "SEUS BRAINROTS (N/limite)" à esquerda, sem passar por baixo dos botões. A janela só redesenha o que mudou (`drawn.Rows`/`drawn.Grid`, chaves em JSON com o que cada brainrot mostra): os diamantes mudam toda hora com os pedestais e antes refaziam tudo, os modelos piscavam e a grade voltava para o topo. A rolagem só volta ao topo ao trocar de máquina ou de ordem.
 - 14/11/2026: chaves do redesenho pelo `Client/UI/BrainrotLook` (campos em ordem, sem os 💎) e modelos dos cartões e das linhas reaproveitados pelo `Client/UI/ViewCache`: o talento de quem treina sobe a cada minuto e refazia os modelos (piscava). Testado no Play pelo MCP: a lista não se refaz com os 💎.
 - Aviso (14/11/2026, pedido do usuário): quando o treino chega no teto do talento, o dono recebe um Toast "atingiu o talento máximo de <stat> na academia!" (`GymService`, Notify).
-- 22/12/2026 (pedido do usuário): escolher um brainrot com muitos na mochila congelava o jogo, porque a grade montava todos os cartões no mesmo quadro. Agora só existem os que estão à vista e uma linha em volta (`Client/UI/LazyGrid`), nas duas grades: a desta janela e a flutuante da mochila (`PedestalPicker`, também dos pedestais). E a janela redesenha no máximo uma vez por quadro. Falta o teste do usuário.
+- 22/12/2026 (pedido do usuário): escolher um brainrot com muitos na mochila congelava o jogo, porque a grade montava todos os cartões no mesmo quadro. Agora só existem os que estão à vista e uma linha em volta (`Client/UI/LazyGrid`), na grade desta janela (e na flutuante da mochila, removida em 25/12/2026). E a janela redesenha no máximo uma vez por quadro. Falta o teste do usuário.
 
 #### Letreiro com o halter (23/12/2026, pedido do usuário)
 - Em cima do meio das três máquinas, em todos os terrenos: um halter 3D girando inclinado e, a cada 5,7 s, dando um pulo com uma volta a mais, com "ACADEMIA" embaixo. É o mesmo esquema da moeda do Cofre (Cofre e vitrine). Halter e texto 30% maiores e o conjunto uns 2 studs mais baixo desde 23/12/2026 (pedido do usuário; meio do texto a 13,6 do piso, era 16). Aparece com o seu personagem a até 121 studs (`Sign.Distance`; era 55, +120% a pedido do usuário no mesmo dia), com a câmera em qualquer zoom.
 - Modelo: `tools/modelgen/halter.py` → `assets/models/Halter` e `Config/BlockModels/Halter`. Partiu do halter do usuário (dois halteres de 3 caixas): ficou um só, com pegada de aço riscada, **uma anilha vermelha de cada lado** (a 2ª, menor, saiu a pedido dele; a cor também é pedido dele, era ferro azulado) e a ponta de aço.
 - Código: `Client/Controllers/GymSignController` (só no cliente); números em `GymConfig.Sign`. O pulo é o `VaultCoin.hop`, o mesmo da moeda.
 - Textura subida em 23/12/2026 com o OK do usuário (id em `textures.json` "Halter"). Mudou a pintura = mostrar, subir `assets/models/Halter/atlas.png` de novo, trocar o id e rodar `python -I tools/modelgen/halter.py --luau`. Falta o teste no Play.
+
+**Lugar das máquinas** (26/12/2026, pedido do usuário: estavam coladas no canto): espalhadas entre a casa e o muro, com uns 3 studs entre elas; X no piso em `PLACE` do `tools/plots/new_gym` (esteira -21,2, saco -29,2, colchonete -37,2).
+
+**3ª versão da esteira e do saco** (26/12/2026, pedido do usuário: ao lado da casa a 2ª era "muito destoante", o metal "parecia pedra" e "tudo sem detalhe"; aprovada e nos 8 terrenos no mesmo dia, falta o teste no Play): cores da casa (vermelho da telha, ferro do lampião, vidro escuro, dourado da maçaneta) e um desenho por face (`DRAW` no `make_gym.py`). Metal = chapa lisa com brilho inclinado inteiro e parafuso, nunca lasquinha. Esteira ganhou tampa do motor, botões e tela com batimento; saco ganhou cinta com fivela e corrente de ferro (a etiqueta com luva de boxe saiu, pedido dele). Colchonete igual (os ids dele continuam). A versão de antes está em `backups/academia versao 2`. Para comparar com a casa, importar o `Cottage.fbx`: rodar o `build_shaded` regrava as texturas dela.
 
 ### Placa do terreno
 

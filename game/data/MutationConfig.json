@@ -57,5 +57,13 @@
       "Rainbow": true,
       "StatBonus": 0.5
     }
+  },
+  "OwnLook": {
+    "Beegy": {
+      "Golden": true
+    }
+  },
+  "SpeciesDefault": {
+    "Beegy": "Golden"
   }
 }

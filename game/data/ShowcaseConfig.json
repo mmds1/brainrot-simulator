@@ -1,9 +1,9 @@
 {
   "AutoCollectSeconds": 15,
+  "BadgeScale": 2,
   "CollectCooldown": 1,
   "CollectGrace": 0.3,
   "IncomeTick": 1,
-  "LockDistance": 35,
   "NameplateDistance": 60,
   "PlotButtonsAbove": 40,
   "RemovedSlotPrices": {
@@ -48,6 +48,8 @@
   "StartingSlots": 0,
   "VaultCoin": {
     "Above": 3.9,
+    "CenterColor": "#ffac08",
+    "Color": "#ffbe14",
     "Diameter": 3.12,
     "Every": 5.7,
     "GrowSeconds": 0.25,
@@ -96,7 +98,6 @@
     "withdraw_money",
     "withdraw_money2"
   ],
-  "VaultCollectDistance": 30,
   "VaultDisplayDistance": 69,
   "VaultMinCap": 1000,
   "VaultModel": "Cofre",

@@ -424,7 +424,10 @@ function renderTeam(side) {
       }
 
       const mutation = document.createElement("select");
-      mutation.innerHTML = `<option value="">Nenhuma</option>` + DATA.Mutations.map(m => `<option value="${m.Id}">${m.Name} (+${Math.round(m.Bonus * 100)}%)</option>`).join("");
+      // Quem nunca é normal (Beegy) não tem a opção "Nenhuma"
+      const fixed = (DATA.Species.find(s => s.Id === unit.Species) || {}).DefaultMutation;
+      if (fixed && !unit.Mutation) { unit.Mutation = fixed; save(); }
+      mutation.innerHTML = (fixed ? "" : `<option value="">Nenhuma</option>`) + DATA.Mutations.map(m => `<option value="${m.Id}">${m.Name} (+${Math.round(m.Bonus * 100)}%)</option>`).join("");
       mutation.value = unit.Mutation;
       mutation.onchange = () => { unit.Mutation = mutation.value; save(); };
 
@@ -953,7 +956,7 @@ function showPinata(box, res) {
 document.getElementById("go").onclick = run;
 document.getElementById("swap").onclick = () => { const a = state.A; state.A = state.B; state.B = a; renderTeam("A"); renderTeam("B"); save(); };
 
-const ENGINE_VERSION = "1798130548"; // build_site troca pela hora do build
+const ENGINE_VERSION = "1798307018"; // build_site troca pela hora do build
 const USE_API = false; // server.py troca para true (lá a luta roda no Lune)
 let engine = null;
 async function boot() {

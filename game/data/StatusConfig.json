@@ -34,6 +34,11 @@
       "Kind": "Debuff",
       "Name": "Queimando"
     },
+    "Cower": {
+      "Emoji": "🛡️",
+      "Kind": "Buff",
+      "Name": "Imune a dano"
+    },
     "DamageReduction": {
       "Emoji": "🛡️",
       "Kind": "Buff",
@@ -120,6 +125,7 @@
   },
   "Order": [
     "Invulnerable",
+    "Cower",
     "Berserk",
     "MetalSkin",
     "Shrink",

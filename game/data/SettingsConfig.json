@@ -148,19 +148,15 @@
       "Section": "INTERFACE"
     },
     {
-      "ChoiceLabels": [
-        "Fechado",
-        "Aberto"
-      ],
       "Choices": [
         0,
         1
       ],
       "Default": 0,
-      "Id": "PedestalPanel",
-      "Kind": "Choice",
-      "Label": "🏠 Pedestais na mochila",
-      "Section": "INTERFACE"
+      "Hidden": true,
+      "Id": "HatchOneByOne",
+      "Kind": "Toggle",
+      "Label": "Abrir um por vez"
     }
   ]
 }

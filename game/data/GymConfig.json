@@ -1,7 +1,9 @@
 {
   "BagBob": 0.12,
+  "BagExtraReach": 0.4,
   "BagReach": 3.6,
-  "BagSwing": 14,
+  "BagSwing": 10.5,
+  "BeltSpeed": 8,
   "ClickDistance": 80,
   "GainEvery": 60,
   "Ids": [
@@ -99,9 +101,10 @@
       "StatName": "Vida"
     }
   ],
-  "MattressMaxLength": 9,
-  "RunnerMaxLength": 6,
-  "RunnerMaxWidth": 4.2,
+  "MattressMaxLength": 8,
+  "MattressMaxWidth": 5,
+  "RunnerMaxLength": 5.5,
+  "RunnerMaxWidth": 3.6,
   "Sign": {
     "Above": 3.12,
     "Distance": 121,

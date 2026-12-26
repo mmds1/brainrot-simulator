@@ -62,7 +62,7 @@ Não entram: árvore de skills do dono na luta 3x3 e na Piñata, Abismo.
 | `Level` | 1 até `MaxLevel` |
 | `Stars` | 0 até `MaxStars` (a habilidade cresce com as estrelas) |
 | `Talent` | % de talento nos 3 atributos, 0 até `MaxTalent` |
-| `Mutation` | `data.json` → `Mutations[].Id` (ex.: `Golden`, `Rainbow`) ou vazio |
+| `Mutation` | `data.json` → `Mutations[].Id` (ex.: `Golden`, `Rainbow`) ou vazio. Espécie com `DefaultMutation` (Beegy) nunca é normal: vazio = `Golden` |
 | `Artifact`, `Artifact2` | `data.json` → `Artifacts[].Id` (ex.: `Heart_Secret` = Carapaça de Dziga Prismática) |
 
 Torre (Inferno, andares 181–210): `{ "Mode": "Tower", "Rebirths": 10, "Runs": 1, "Skills": true, "Seed": 123, "Teams": { "A": { ... } } }`
@@ -123,7 +123,7 @@ Erro: `{ "Error": "mensagem" }`.
 ## Dados (`data`)
 
 `data.json` (ou `api.html?cmd=data`, ou `lune run cli.luau data`):
-`Species[]` (Id, Name, Rarity, `Tags`, Role, Base, `PassiveByStars` = texto da habilidade com 0..3★), `Artifacts[]`
+`Species[]` (Id, Name, Rarity, `Tags`, Role, Base, `DefaultMutation` = nunca é normal, `PassiveByStars` = texto da habilidade com 0..3★), `Artifacts[]`
 (Id, Name, Rarity, Value, Description), `Mutations[]`, `Rarities[]`, `MaxLevel`, `MaxStars`, `MaxTalent`, `Pinata`, `Dungeon` (`Difficulties[]` com `Recommended`,
 `Roles[]`, `Fights`), `Super` (`Skills[]`, `Species[]`, `Difficulties[]`, `Powers` = espécie → Poder do chefe em cada dificuldade).
 

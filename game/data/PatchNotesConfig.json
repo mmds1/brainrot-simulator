@@ -1,6 +1,139 @@
 {
   "List": [
     {
+      "Date": "25/12/2026",
+      "Sections": [
+        {
+          "Lines": [
+            "Menu da Casa: ícone \"Casa\" embaixo do Inventário, abre de qualquer lugar",
+            "  Casa: evoluir e trocar o nome do terreno",
+            "  Cofre: coletar e aumentar a capacidade",
+            "  Academia: escolher quem treina",
+            "Ícone \"Coliseu\" durante os eventos de lá: leva você até a porta",
+            "Contagem \"EVENTO EM 50\" em cima dos ícones Coliseu e Praça"
+          ],
+          "Title": "Novidades"
+        },
+        {
+          "Lines": [
+            "# Morbura",
+            "Vida: 2.000 >> 1.800 (NERF)",
+            "# Il Cacto Hipopotamo",
+            "Rosto novo",
+            "# Garamararamararaman",
+            "Bate com o mel quando cura e com o sal no golpe forte",
+            "# Vários brainrots",
+            "Dourado mais fraco: dá para ver melhor o rosto e os detalhes",
+            "Visual e animações novos",
+            "  Orangutini Ananassini",
+            "  Espressona Signora",
+            "  Ballerino Lololo",
+            "  Brri Brri Bicus Dicus Bombicus",
+            "  Orcalero Orcala",
+            "  Spioniro Golubiro",
+            "  Gangster Footera",
+            "  Garamararamararaman",
+            "  Pa Pa Pim Pa Pa Pum",
+            "  Morangofanto"
+          ],
+          "Title": "Mudanças em brainrots"
+        },
+        {
+          "Lines": [
+            "Academia: a lista só mostra quem ainda pode treinar naquele aparelho",
+            "Pedestais: só o próximo da fila mostra o cadeado, os seguintes ficam meio transparentes"
+          ],
+          "Title": "Mudanças gerais"
+        },
+        {
+          "Lines": [
+            "Ícones novos: Terreno, Praça, Torre e Configurações",
+            "Cadeado novo em cima do próximo pedestal"
+          ],
+          "Title": "Visuais"
+        },
+        {
+          "Lines": [
+            "Estrela e ícone de mutação 2x maiores na placa do pedestal"
+          ],
+          "Title": "Diversos"
+        },
+        {
+          "Lines": [
+            "Jogo mais leve",
+            "Brainrots não refletem mais a luz",
+            "Placas ficavam com uma sombra preta gigante de perto",
+            "Texto da barra de Vida do Patapim sumia no primeiro golpe",
+            "Vinheta tapava os ovos na hora de abrir",
+            "Nome dos Prismáticos piscava"
+          ],
+          "Title": "Correções"
+        }
+      ],
+      "Time": "15:08",
+      "Title": "Menu da Casa e dez brainrots de visual novo",
+      "Version": 34
+    },
+    {
+      "Date": "24/12/2026",
+      "Sections": [
+        {
+          "Lines": [
+            "# Vários brainrots",
+            "Visual e animações novos",
+            "  Graipussi Medussi",
+            "  Zibra Zubra Zibralini",
+            "  Penguino Cocosino",
+            "  Bobrini Cococosini",
+            "  Tracotucotulu Delapeladustuz",
+            "  Pot Hotspot",
+            "  Brr Es Teh Patipum",
+            "  Pakrahmatmamat",
+            "  Ta Ta Ta Sahur",
+            "  Bananita Dolphinita",
+            "  Il Cacto Hipopotamo",
+            "  Cocofanto Elefanto",
+            "  Rhino Toasterino"
+          ],
+          "Title": "Mudanças em brainrots"
+        },
+        {
+          "Lines": [
+            "Brainrots parados fazem gestos mais vezes: a cada 16 a 28 s >> 8 a 16 s",
+            "Indo Ali e Tung Tung Tung Sahur no pedestal: Usam a animação de parado agora"
+          ],
+          "Title": "Diversos"
+        }
+      ],
+      "Time": "18:51",
+      "Title": "Treze brainrots de visual novo",
+      "Version": 33
+    },
+    {
+      "Date": "24/12/2026",
+      "Sections": [
+        {
+          "Lines": [
+            "Bolinha do Index no canto do ícone"
+          ],
+          "Title": "Visuais"
+        },
+        {
+          "Lines": [
+            "Jogo travava por um instante quando os ovos do centro trocavam",
+            "Botão Largar ficava atrás dos ícones",
+            "Olho dos brainrots às vezes ficava meio fechado",
+            "Boneca Ambalabu Dourada e Arco-íris: meio do pneu voltou a ser preto",
+            "Ovo da Natureza: folhas não brilham mais com a luz"
+          ],
+          "Title": "Correções"
+        }
+      ],
+      "Time": "18:28",
+      "Title": "Troca dos ovos sem travada",
+      "Version": 32
+    },
+    {
       "Date": "24/12/2026",
       "Sections": [
         {
@@ -12,25 +145,30 @@
         },
         {
           "Lines": [
-            "Cappuccino Assassino: revide 0,3x >> 0,5x do Ataque (BUFF)",
+            "# Cappuccino Assassino",
+            "Revide: 0,3x >> 0,5x do Ataque (BUFF)",
             "  1★ 0,45x >> 0,75x, 2★ 0,6x >> 1x, 3★ 0,75x >> 1,25x",
-            "Cappuccino Assassino: Vida 1.200 >> 1.400 (BUFF)",
-            "Morbura: Velocidade 188 >> 190 (BUFF)",
-            "Cappuccino Assassino: Ataque 380 >> 300 (NERF)",
-            "Tralalero Tralala: Ataque 210 >> 190 (NERF)",
-            "Morbura: cada golpe causa 50% >> 40% do Ataque (NERF)",
+            "Vida: 1.200 >> 1.400 (BUFF)",
+            "Ataque: 380 >> 300 (NERF)",
+            "# Morbura",
+            "Velocidade: 188 >> 190 (BUFF)",
+            "Cada golpe causa 50% >> 40% do Ataque (NERF)",
             "  1★ 75% >> 60%, 2★ 100% >> 80%, 3★ 125% >> 100%",
-            "Morbura: Vida 2.200 >> 2.000 (NERF)",
-            "Morbura: Ataque 224 >> 200 (NERF)",
-            "Morbura inimiga sempre usa a Jakalopita",
+            "Vida: 2.200 >> 2.000 (NERF)",
+            "Ataque: 224 >> 200 (NERF)",
+            "A inimiga sempre usa a Jakalopita",
+            "# Tralalero Tralala",
+            "Ataque: 210 >> 190 (NERF)",
+            "# Trulimero Trulichina",
+            "Rosto novo",
+            "# Vários brainrots",
             "Visual e animações novos",
             "  Bombombini Gusini",
             "  Indo Ali",
             "  Giraffa Celeste",
             "  La Vaca Saturno Saturnita",
             "  Bobrito Bandito",
-            "  Trippi Troppi",
-            "Trulimero Trulichina de rosto novo"
+            "  Trippi Troppi"
           ],
           "Title": "Mudanças em brainrots"
         },
@@ -111,18 +249,24 @@
         },
         {
           "Lines": [
-            "Brr Brr Patapim: redução de dano 10% >> 12% (BUFF)",
+            "# Brr Brr Patapim",
+            "Redução de dano: 10% >> 12% (BUFF)",
             "  1★ 15% >> 18%, 2★ 20% >> 24%, 3★ 25% >> 30%",
-            "Morangofanto: Vida 3.540 >> 3.390 (NERF)",
-            "Morangofanto: Esmagão a cada 2 >> 3 cargas (NERF)",
-            "Tralalero Tralala: a onda perde força a cada inimigo que acerta, 40% >> 50% (NERF)",
+            "# Morangofanto",
+            "Vida: 3.540 >> 3.390 (NERF)",
+            "Esmagão a cada 2 >> 3 cargas (NERF)",
+            "# Tralalero Tralala",
+            "A onda perde força a cada inimigo que acerta: 40% >> 50% (NERF)",
+            "Quem fica atrás dele na luta chega mais perto",
+            "# Odin Din Din Dun",
+            "Visual novo",
+            "# Trulimero Trulichina",
+            "Visual e animações novos",
+            "# Vários brainrots",
             "Habilidades de animação longa (onda, bombas, Esmagão, pneu...) ficaram mais rápidas na Arena e na Piñata",
             "  O brainrot só bate de novo quando a animação dela acaba",
-            "Odin Din Din Dun de visual novo",
-            "Trulimero Trulichina de visual e animações novos",
-            "Brainrot Dourado: brilho dourado andando pelo corpo",
-            "Folhas e bocas dos brainrots Dourados e Arco-íris com o mesmo efeito do corpo",
-            "Quem fica atrás do Tralalero Tralala na luta chega mais perto dele"
+            "Dourados: brilho dourado andando pelo corpo",
+            "Dourados e Arco-íris: folhas e bocas com o mesmo efeito do corpo"
           ],
           "Title": "Mudanças em brainrots"
         },
@@ -1979,6 +2123,7 @@
   ],
   "SectionColors": {
     "Correções": "#f0961e",
+    "Diversos": "#787d91",
     "Mudanças": "#3c8cff",
     "Mudanças em brainrots": "#00aaaa",
     "Mudanças gerais": "#3c8cff",

@@ -6,6 +6,8 @@ Every egg and brainrot of the Roblox game **Brainrot Fighter**, free to download
   Brainrots also have `Rarity`, `Bones` and `Animations`; eggs have `Where` and `Price`.
 - **New looks**: brainrots with a new model and texture have `"New": true`; `NewBrainrots.List` has all their ids.
   `"InGame": false` = the new look is not in the game yet.
+- `"DefaultMutation": "Golden"` (Beegy): it is never normal, always Golden or Rainbow. Its Golden keeps the model's own
+  colours (no gold layers, only the sparkles).
 - Viewer: open this folder in a browser (`index.html`); `?id=<Id>` shows only one model.
 
 | file | what |
@@ -14,7 +16,7 @@ Every egg and brainrot of the Roblox game **Brainrot Fighter**, free to download
 | `brainrots/<Id>/<Id>.bbmodel` | original Blockbench project |
 | `brainrots/<Id>/<Id>.animation.json` | animations (Blockbench / Bedrock format; bone names = glb node names) |
 | `*.png` | textures (pixel art: use nearest-neighbour filtering) |
-| `eggs/egg.obj` | shape of every egg except the Diamond egg (it has its own faceted shape, glb only) |
+| `eggs/egg.obj` | shape of every egg except the Diamond egg (faceted) and the Nature egg (covered in leaves), glb only |
 
 Brainrot glb: 16 Blockbench pixels = 1 unit, feet at y = 0, one node per bone, no animation baked in.
 Egg glb: 1.2796 units tall, centred. The Crystal egg has two layers (transparent shell + inner core).

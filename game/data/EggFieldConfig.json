@@ -53,6 +53,7 @@
     "SpawnAhead": 8,
     "WalkStuds": 50
   },
+  "BuildBudget": 0.004,
   "CarryMaterial": "Enum.Material.Fabric",
   "CarrySlowPoints": [
     [

@@ -45,14 +45,14 @@
      "SpeedTurnsPerSecond": 0.42,
      "Spread": 0.8,
      "Sum": "mutations/GoldSum.png",
-     "Transparency": 0.5
+     "Transparency": 0.64
     },
     "TextureTint": [
      255,
-     218,
-     70
+     225,
+     107
     ],
-    "TextureTransparency": 0.6
+    "TextureTransparency": 0.44
    },
    "Egg": {
     "FieldBeam": {

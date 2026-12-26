@@ -7,7 +7,7 @@
 - [EconomyConfig](data/EconomyConfig.json) (1 KB)
 - [RarityConfig](data/RarityConfig.json) (1 KB)
 - [TeleportConfig](data/TeleportConfig.json) (1 KB)
-- [SettingsConfig](data/SettingsConfig.json) (3 KB)
+- [SettingsConfig](data/SettingsConfig.json) (2 KB)
 
 ## O que é o jogo
 
@@ -122,6 +122,9 @@ Todas as telas usam `Client/UI/Theme` (cores e fonte) e `Client/UI/Responsive`: 
 #### Embaixo, no meio
 - **🗑️ Largar**: só aparece com tralha na mão e apaga as tralhas (`JunkDropController`). Ver [Tralhas e Octógono](eventos.md).
 - **Praça** (09/11/2026, pedido do usuário; `PlazaButtonController`): ícone da fonte com contorno grosso, leva para o ponto de spawn, virado para a fonte (`TeleportToPlaza`). Substituiu o "⛲ Plaza" da lista de teleportes. Mouse em cima = 110%, apertado = 70%, soltar volta. A área de clique fica parada e só o `Body` por dentro muda de tamanho. Some na luta, na arquibancada da Arena e com tralha na mão (dá lugar ao "Largar"); sobe quando o jogador tem ferramenta, para não cobrir a barra de itens do Roblox. Imagem: `assets/ui/hud/Praca.png`, feita de `original/fonte.png` por `tools/paint_hud_icon.py`; ids em `Theme.HudIcons`, pré-carregados. Desenho que já tem contorno e vem com franja clara (o do Inventário): `--border 0 --clean-edge 5`.
+- **Ícone da Torre** (25/12/2026, desenho do usuário): torre de castelo com bandeira vermelha, contorno na grossura dos outros ícones; a inclinada de antes fica em `assets/ui/hud/original/25-12`. Fileira de baixo (Terreno, Praça, Coliseu, Torre): o vão é medido de beirada a beirada dos desenhos (`Art` no `PlazaButtonController`), 16 px em todos; no meio da tela fica sempre o ícone central (ou o par central, com número par), não o meio da fileira; imagem trocada = medir de novo.
+- **Coliseu** (24/12/2026, pedido do usuário; `PlazaButtonController`): ícone à esquerda da Torre, só com evento do Coliseu: aparece com o cartão, 1 minuto antes, e some quando o evento acaba (`Shared/Events/ColiseuEvent`; evento da ilha não conta). Contorno prismático (arco-íris girando em volta, 25/12/2026, pedido do usuário; era verde) com brilho branco largo passando a cada 0,7 s e "EVENTO EM 50" verde em cima, contando os segundos que faltam (só "EVENTO" depois que começa; a **Praça** ganha o mesmo efeito em todo o preto do desenho (desenho recortado por cima do arco-íris, `tools/cut_black.py`) e a mesma contagem do anúncio até o começo dos eventos com área nela, `Shared/Events/PlazaZone`, 25/12/2026), com brilho verde claro largo na diagonal a cada 1,6 s (`Client/UI/EventIconFx`). Clicar leva para a porta norte do Coliseu (`TeleportToColiseu`, `TeleportConfig.ColiseuDistance`). Só depois do tutorial. Contorno verde e máscara do brilho: `tools/recolor_border.py`. O botão Largar sobe mais um pouco com o "EVENTO" à vista (`BottomBar.set`, 3º valor).
+- **Casa** (24/12/2026, pedido do usuário; `HomeHudController`): ícone na coluna da direita, embaixo do Inventário; a Mina desceu um lugar. Abre e fecha o Menu da Casa. Sem bolinha de notificação.
 
 #### No mundo: lugares da vitrine
 - No seu terreno, passar o mouse num lugar deixa ele branco, e o clique abre o menu dos brainrots para expor ali (`ShowcaseSlotController`, ver [Cofre e vitrine](terreno.md)).
@@ -183,12 +186,12 @@ Todas as telas usam `Client/UI/Theme` (cores e fonte) e `Client/UI/Responsive`: 
 - Pedido do usuário, com dois prints: em 1080p as janelas (Fusão, lojas, Correio...) ocupavam a tela inteira, cortavam as abas e tapavam o dinheiro do canto de cima; no monitor grande dele (1440p) estavam no tamanho certo. Causa: a escala para em 1,6, então só em tela grande a janela ficava com folga.
 - `Responsive.attachWindow(janela, { Left, Right, Top, Bottom }?)`: a janela ocupa a mesma parte da tela do print dele em qualquer monitor (`WindowFit.Share` 0,845), cabe inteira com as abas e nunca fica por cima do dinheiro: desce até ficar embaixo dele ou vai um pouco para a direita, o que deixar a janela maior. Contas em `Client/UI/WindowFit`. **Janela nova usa sempre este**, nunca o `attach`.
 - Usam: Fusão, Máquina de Vendas, Loja de Caixas, Cosméticos, Peixaria, Correio, Torre, PvP, Duelo, Skills, Masmorra, Casa/academia, pedestal, Conquistas, Configurações, notas de atualização, Mina, Tabela de brainrots e o ganho offline.
-- Mochila e Artefatos: com o painel dos pedestais recolhido também não tapam o dinheiro; com ele aberto o grupo ocupa a largura toda (pedido de 28/11/2026) e continua passando por cima.
+- Mochila e Artefatos: também não tapam o dinheiro (`Responsive.attachInventory`; o painel lateral dos pedestais saiu em 25/12/2026).
 - Largura do dinheiro: `Theme.Hud.Money.Width`. Conferir: `lune run tools/ui/window_check` (13 telas, do celular ao 4K).
 
 #### HUD no celular (17/11/2026)
 - Print do usuário no celular: ícones espalhados e "Conquistas" passando por cima do contador de pedestais. Causa: o `Responsive.attach` encolhia os ícones, mas a distância até a borda e até o meio da tela continuava em pixels do PC. Agora a posição usa `Responsive.attachAt` (os pixels da posição também encolhem).
-- `Theme.Hud`: `LeftEdge` (Index, Skills, PvP, teleportes, dinheiro), `RightEdge` (Conquistas, Inventário, Mina), `InventoryBottom`/`MineTop` (coluna da direita).
+- `Theme.Hud`: `LeftEdge` (Index, Skills, PvP, teleportes, dinheiro), `RightEdge` (Conquistas, Inventário, Mina), `InventoryBottom`/`HomeTop` (coluna da direita: Conquistas, Inventário, Casa, Mina).
 - **Coluna da direita no meio da tela** (22/12/2026, pedido do usuário): `RightAnchorY` 0,5, 4 ícones com `HudIcon.Gap` (16) de folga, na mesma linha de Missões/Index/Skills/PvP. Celular: 50 acima do meio (botão de pular). Cartão de evento do PC à esquerda dela (`EventCard` `PC_MARGIN`), sem encolher por causa dos ícones.
 - Botões de expor do terreno (`PlotShowcaseButtonsController`) à direita do ícone Skills, centrados na altura dele (antes acima do Index, atrás do HUD de moedas no celular).
 - Chão branco no celular (17/11/2026; voltou ao reentrar): só o Terrain, as peças com as mesmas texturas estavam normais. `Client/Controllers/TerrainTextureController` baixa as texturas das variantes com `Override` (tenta de novo se falhar), confere se cada material do Terrain aponta para a variante e tem a cor do `TerrainColor`, troca a variante por nada e de volta depois de baixar (redesenha) e confere de novo a cada 20 s.
@@ -196,7 +199,7 @@ Todas as telas usam `Client/UI/Theme` (cores e fonte) e `Client/UI/Responsive`: 
 
 #### Configurações (engrenagem no canto de baixo à direita)
 - 06/11/2026, pedido do usuário. `Client/SettingsController`, opções e créditos em `Shared/Config/SettingsConfig`.
-- Botão: engrenagem em pixel art do usuário (`assets/ui/settings/Gear.png`, ampliada 16x, enviada em 06/11/2026 com o OK do usuário: `SettingsConfig.GearImage` = rbxassetid://130844247198282; sem id aparece "⚙️"). Gira um pouco no mouse e ao clicar. Os cartões dos eventos ficam logo acima dela.
+- Botão: engrenagem azul do usuário desde 24/12/2026 (`assets/ui/hud/Opcoes.png`, id em `SettingsConfig.GearImage`); antes, em pixel art (`assets/ui/settings/Gear.png`, ampliada 16x, enviada em 06/11/2026 com o OK do usuário: `SettingsConfig.GearImage` = rbxassetid://130844247198282; sem id aparece "⚙️"). Gira um pouco no mouse e ao clicar. Os cartões dos eventos ficam logo acima dela.
 - Janela no meio da tela: título "Configurações" com a engrenagem grande saindo pelo canto, botão vermelho de fechar, seção **ÁUDIO** com barras de **Música** e **Sons** (arrastar muda na hora, soltar salva: remote `SetSetting` → `SettingsService`, campo `Settings` dos dados). No fim da lista, **📜 Créditos** abre a página dos créditos ("⬅ Voltar").
 - Volume = `SoundGroup` "Music" e "Sounds" em `SoundService` (criados pelo `default.project.json`). **Todo som novo tem que ir num desses grupos** (`Sound.SoundGroup`), senão a barra não mexe nele. Hoje o jogo ainda não tem nenhum som.
 - Some durante a luta. No celular fica acima do botão de pular. Atalho: `PlayerGui.Settings:SetAttribute("Open", true)`.
@@ -211,6 +214,7 @@ Todas as telas usam `Client/UI/Theme` (cores e fonte) e `Client/UI/Responsive`: 
 
 #### Largar tralha (09/11/2026)
 - Botão "Largar [CTRL]" embaixo no meio, só com tralha ou ovo na mão (`JunkDropController`); Ctrl (esquerdo ou direito) faz o mesmo, menos digitando no chat (13/11/2026; era Shift).
+- Fica sempre em cima dos ícones Terreno/Praça/Torre e sobe junto com eles quando chega um taco (24/12/2026, bug do usuário: ficava atrás dos ícones). A altura vem do `Client/UI/BottomBar`: peça nova no centro de baixo usa `BottomBar.top()`, nunca um número fixo.
 
 #### Câmera de boas-vindas (09/11/2026, print do usuário)
 - `Client/IntroCameraController`: quem entra sem nunca ter comprado ovo (nenhum brainrot, nenhum ovo na mochila, `Statistics.EggsOpened` 0) começa com a câmera alta e longe, atrás do personagem, mostrando a praça e a fonte. Só no primeiro personagem da sessão; depois é a câmera de sempre.
@@ -266,14 +270,14 @@ Todas as telas usam `Client/UI/Theme` (cores e fonte) e `Client/UI/Responsive`: 
 - **Diamante sem borda** (23/12/2026, pedido e desenho do usuário, `assets/ui/hud/DiamanteSemBorda.png`): `Theme.HudIcons.DiamondsPlain`, em todo lugar fora do canto de cima do HUD (textos, mochila, Chuva de Diamantes, piñata, Mina, baú da Masmorra, Balão, 💎/s em cima da casa pelo `HouseConfig.RateImages`). Só o canto de cima à esquerda usa o com borda (`Diamonds`). Diamante novo numa tela = `MoneyIcon.image("💎")`.
 - **Moeda sem borda** (23/12/2026, desenho do usuário, `assets/ui/hud/MoedaSemBorda.png`): `Theme.HudIcons.CoinsPlain`. **Regra do usuário: borda só nas HUDs em si** (janelas, mochila, canto de cima); tudo que voa, sobe ou fica no mundo é sem borda: baú da Masmorra inteiro, "+N" do Cofre e dos ganhos, moeda ao abrir caixa, Balão, 💰/s da casa e dos pedestais. No código: último argumento `loose` do `MoneyIcon` (`style.Loose` no `fill`); o `InlineMoney` põe sozinho em texto do mundo.
 - **Exceções com borda** (23/12/2026, pedido do usuário; vale por cima das duas linhas de cima): baú da Masmorra (contador do alto, "Você ganhou" e resumo) e as linhas de 💰/s e 💎/s em cima da casa usam os dois COM borda. No código `MoneyIcon` com `"Bordered"` no lugar do `loose`; as peças que voam para o baú seguem sem.
-- **Emoji em texto de contorno grosso** (23/12/2026): emoji não obedece à cor da letra, então cópia de texto usada como sombra ou contorno mostra ele dobrado. O `StrokeFill` deixa ele transparente nas cópias; cópia nova feita à mão tem que fazer igual. Essas cópias usam marcação, que não tem o teto de letra 100 do texto comum: de perto a placa "Loja de Caixas" ganhava uma sombra gigante (24/12/2026). Toda cópia escura leva o teto de 100.
+- **Emoji em texto de contorno grosso** (23/12/2026): emoji não obedece à cor da letra, então cópia de texto usada como sombra ou contorno mostra ele dobrado. O `StrokeFill` deixa ele transparente nas cópias; cópia nova feita à mão tem que fazer igual. Essas cópias usam marcação, que não tem o teto de letra 100 do texto comum: de perto a placa "Loja de Caixas" ganhava uma sombra gigante (24/12/2026). Toda cópia escura leva o teto de 100. Em placa do mundo (`BillboardGui`) o Roblox ignora o `UITextSizeConstraint` (medido em 25/12/2026): lá a cópia fica com `TextSize` fixo de 100 quando a letra chega no teto (`holdLetter`).
 - **Contorno e bordas** (07/11/2026, pedido do usuário): o `Client/HudStyleController` põe contorno de letra em todo texto das telas que não tem (menos texto escuro, como a letra marrom do botão dourado) e deixa **toda borda com grossura 4** (`Theme.StrokeThickness`, a da caixa de volume das Configurações).
 - **Escala da tela (Responsive) nunca direto num botão** (07/11/2026): o `Components.button` já tem um UIScale (afundar ao clicar) e o Roblox usa um só por objeto; o Arena e o Skills ficavam com borda fina e longe um do outro. O botão vai dentro de uma caixa ("ArenaHolder", "SkillsHolder") e a caixa leva o `Responsive.attach` (que agora avisa no Output se o objeto já tiver UIScale).
 
 #### Placar do Tab (12/11/2026, pedido do usuário)
 Colunas: **Moedas/s** (o que os pedestais geram agora, com o tamanho e o multiplicador de moedas; `NumberValue` com uma casa, posto pelo `ShowcaseService` a cada tick), **Diamantes**, Vitórias e Troféus. Moedas e Poder saíram do placar (`LeaderstatsService`).
 
-#### Botões de expor no terreno (12/11/2026, pedido do usuário; TIRADOS em 28/11/2026, agora só no painel dos pedestais da mochila)
+#### Botões de expor no terreno (12/11/2026, pedido do usuário; tirados em 28/11/2026, de volta em 04/12/2026; desde 25/12/2026 o único lugar, o painel da mochila saiu)
 Dentro do seu terreno (em cima do `Floor`, a mesma conta da entrega das tralhas), aparecem na direita, logo embaixo do ícone Inventário, "Expor melhores 💰/s" (dourado) e "Expor mais 💎" (azul): `Client/PlotShowcaseButtonsController`, remote `ShowcaseBest` ("Gold"/"Diamonds"). Somem fora do terreno e com a mochila aberta (`InventoryController:IsOpen`). Os dois "Expor" da mochila saíram no mesmo dia.
 
 Desde 13/11/2026 são três (+ "Expor balanceado ⚖️") e ficam na esquerda, logo acima do Index. 14/11/2026: mais finos (190x36, texto 18); balão do mouse em janelinha dourada com título e linhas, igual ao da Torre; o topo da coluna nunca passa da linha dos chips de moedas (`CurrencyHud.TopLeft.Chips`): a faixa de cima do Roblox não escala, então em tela pequena a coluna encolhe para caber entre os chips e o Index.
@@ -291,7 +295,7 @@ Seção "ACESSIBILIDADE" depois do áudio, com "👻 Opacidade dos brainrots" e 
 - **Pesquisa** (pedido do usuário): caixa "Pesquisar" no cabeçalho da aba Brainrots, logo depois do filtro "A-Z", ocupando o espaço até o X da janela (`UIFlexItem`; os botões do filtro ficaram mais finos: 68, Estrela/Tamanho 84, A-Z 56). Filtra a cada letra, sem Enter, pelo nome (sem diferença de maiúscula e acento), nas duas grades (Equipados e o resto). O X no fim (pixel art de quadradinhos, fica vermelho no mouse) limpa tudo. Sem resultado: "Nenhum brainrot com ...".
 - **Bolinha no cartão** (`Client/UI/NewMarks`): ovo, item ou artefato que acabou de chegar ganha a bolinha vermelha no canto de cima à direita do cartão. Some ao clicar nele ou sair da aba (ou fechar a mochila / a janela de artefatos). Artefatos contam guardados + equipados, então equipar/tirar não vira "novo".- Bolinha também nos cartões de brainrot novo (12/11/2026, pedido do usuário). Ovos e brainrots contam um instante depois da última mudança (`NewMarks:TrackSoon`): o ovo chega em dois pedaços (contagem + tamanho) e no meio do caminho a marca podia se perder; agora todo ovo novo marca, mesmo de um tipo que você já tinha. O botão "Abrir" do cartão também conta como visto.- Botão "Desequipar todos" (12/11/2026, pedido do usuário): vermelho, ao lado do "Equipar melhores" no topo da aba Brainrots; só aparece com pelo menos 1 brainrot no time. Remote `UnequipAll` (`TeamService`): esvazia o time, igual a tirar um por um (ninguém vai sozinho para o pedestal).
 #### Uma janela por vez (12/11/2026, pedido do usuário)
-`Client/UI/WindowManager`: abrir uma janela fecha as outras (fica só a última). Registradas: mochila/Índice e artefatos (mesmo grupo, não fecham uma à outra), PvP, Torre, Skills, Fusão, Casa/academia, Pedestal, Melhorias do Cofre, Configurações e Máquina de Vendas. Janela nova = `WindowManager.register(nome, janela, grupo?)` logo depois de criar. **Clicar fora fecha** (16/12/2026, pedido do usuário): clique ou toque curto que não cai em nenhuma tela à vista (botão, peça Active, fundo, imagem ou texto que aparece) fecha todas as janelas registradas; ficam as travadas (`Locked`, roleta girando), as que abriram com o próprio clique (pedestal, casa) e as com `KeepOnOutsideClick`. Arrastar (câmera no dedo) ou segurar não fecha.
+`Client/UI/WindowManager`: abrir uma janela fecha as outras (fica só a última). Registradas: mochila/Índice e artefatos (mesmo grupo, não fecham uma à outra), PvP, Torre, Skills, Fusão, Menu da Casa, Pedestal, Configurações e Máquina de Vendas. Janela nova = `WindowManager.register(nome, janela, grupo?)` logo depois de criar. **Clicar fora fecha** (16/12/2026, pedido do usuário): clique ou toque curto que não cai em nenhuma tela à vista (botão, peça Active, fundo, imagem ou texto que aparece) fecha todas as janelas registradas; ficam as travadas (`Locked`, roleta girando), as que abriram com o próprio clique (pedestal, casa) e as com `KeepOnOutsideClick`. Arrastar (câmera no dedo) ou segurar não fecha.
 - 13/11/2026 (pedido do usuário): o chip da mochila ("🎒 3/4 · 💰135", só com tralha na mão) fica numa linha própria embaixo dos diamantes (`CurrencyHudController`), e o contador "Nocautes" da esquerda saiu do jogo (`EventController`).
 - 13/11/2026 (pedido do usuário: o emoji sumia no fundo): "Expor melhores 💰/s" em âmbar (`Theme.Buttons.Amber`), "Expor mais 💎" em índigo (`Indigo`) e o lápis ✏️ da janela da casa em violeta (`Violet`).
 - 13/11/2026 (pedido do usuário): ícones Inventário e Ovos subiram (o "Ovos" atravessava o cartão dos eventos): Inventário termina 64 px acima do meio da tela (era 40) e o Ovos começa 24 px acima (era 14 abaixo); `INVENTORY_ICON_BOTTOM`/`EGGS_ICON_TOP` no `InventoryController` e `EGGS_TOP` no `PlotShowcaseButtonsController`.
@@ -304,7 +308,7 @@ Seção "ACESSIBILIDADE" depois do áudio, com "👻 Opacidade dos brainrots" e 
 
 #### Barras de vida (28/11/2026)
 
-Estilo LoL, pedido do usuário: `Client/UI/HpBar.set(fill, fração)` em toda barra de Vida. A Vida nova aparece na hora; o pedaço que saiu vira um Frame vermelho `HpTrail` (irmão do fill, com o UICorner dele; desde 28/11/2026, pedido do usuário, POR BAIXO do fill: começa na esquerda como ele e vai até a Vida velha, então só a ponta da direita aparece e a ponta redonda do fill fica por cima, com qualquer Vida; o fill e os irmãos da camada dele ou acima sobem 1 de ZIndex) que encolhe até a Vida nova em 0,3 s (Quad); golpe que tira 40%+ da Vida máxima de uma vez balança o fundo da barra (3 px, 0,22 s). Cura apaga o rastro. `HpBar.reset` numa luta nova na mesma barra (barra do chefe da Torre). Barra de tempo (prêmios do evento) não usa.
+Estilo LoL, pedido do usuário: `Client/UI/HpBar.set(fill, fração)` em toda barra de Vida. A Vida nova aparece na hora; o pedaço que saiu vira um Frame vermelho `HpTrail` (irmão do fill, com o UICorner dele; desde 28/11/2026, pedido do usuário, POR BAIXO do fill: começa na esquerda como ele e vai até a Vida velha, então só a ponta da direita aparece e a ponta redonda do fill fica por cima, com qualquer Vida; por baixo pela ordem de entrada, NUNCA subindo o ZIndex: em 24/12/2026 o fill subido tapava o texto da barra do Patapim no 1º golpe, porque ZIndex Global vale na tela inteira) que encolhe até a Vida nova em 0,3 s (Quad); golpe que tira 40%+ da Vida máxima de uma vez balança o fundo da barra (3 px, 0,22 s). Cura apaga o rastro. `HpBar.reset` numa luta nova na mesma barra (barra do chefe da Torre). Barra de tempo (prêmios do evento) não usa.
 
 ### Configurações
 
@@ -360,7 +364,7 @@ Sons padrão do personagem do Roblox (passos, nadar, pular, cair, aterrissar, mo
 - **🌀 Vinheta ao mover a câmera** (`Id = "VignetteOnMove"`, caixinha logo acima da Vinheta, desligada por padrão; 22/12/2026, pedido do usuário): enquanto a câmera GIRA (botão direito, dedo, controle), a borda cresce 30% em cima da barra (0 → 30%, 50 → 80%, 100 → 130%) em 0,1 s; parou, volta em 0,2 s (`Vignette` `MOVE_EXTRA`/`GROW_SECONDS`/`SHRINK_SECONDS`). Girou com o botão direito apertado ou com o dedo na tela = a borda só volta ao soltar, mesmo com a câmera parada (`held`; no celular o dedo do analógico e os que estão em botões não contam, `fingers`/`walkFinger`). Zoom, andar e câmeras por script (luta, mina, espectador) não contam. As fileiras do desenho só mudam de lugar a cada quadro; o degradê é refeito só quando a barra ou a tela muda.
 - **🏃 Vinheta ao se mover** (`Id = "VignetteOnWalk"`, desligada por padrão; 22/12/2026, pedido do usuário): igual à de mover a câmera, enquanto o personagem anda, nada, pula ou cai (velocidade da raiz, `WALK_SPEED`/`FALL_SPEED`/`WALK_HOLD`). As duas juntas = vale a maior, não somam.
 - **Força** das duas (`VignetteMoveStrength`/`VignetteWalkStrength`, 0 = Fraco por padrão): barra Fraco → Forte que só aparece embaixo da caixinha marcada (`ShowWith` e `Ends` no `SettingsConfig`). Fraco = 30%; Forte = 60% a mais que isso, 48% (`Vignette` `STRONG`).
-- **⚫ Vinheta** (`Id = "Vignette"`, Kind "Slider", 0% por padrão, até 100%; pedido do usuário, como nos jogos de VR): borda SEMPRE preta em volta da tela; a barra muda o TAMANHO (o buraco oval do meio fecha, as laterais somem primeiro), nunca a opacidade; beirada suave. Só por cima do 3D: `Client/UI/Vignette` é uma tela com o DisplayOrder mais baixo (−50), então toda a HUD fica por cima (`KEEP_GUIS` das lutas e do abrir ovo; BillboardGui na frente da câmera não apareceu); nomes e placas que flutuam no mundo podem ficar embaixo dela (o usuário confirmou), só a HUD não. Vale na luta e no abrir ovo, com ou sem o Modo cinetose.
+- **⚫ Vinheta** (`Id = "Vignette"`, Kind "Slider", 0% por padrão, até 100%; pedido do usuário, como nos jogos de VR): borda SEMPRE preta em volta da tela; a barra muda o TAMANHO (o buraco oval do meio fecha, as laterais somem primeiro), nunca a opacidade; beirada suave. Só por cima do 3D: `Client/UI/Vignette` é uma tela com o DisplayOrder mais baixo (−50), então toda a HUD fica por cima (`KEEP_GUIS` das lutas; na animação de abrir ovo ela some e volta no fim, porque os ovos são 3D e tela sempre tapa o 3D, 24/12/2026; BillboardGui na frente da câmera não apareceu); nomes e placas que flutuam no mundo podem ficar embaixo dela (o usuário confirmou), só a HUD não. Vale na luta e no abrir ovo, com ou sem o Modo cinetose.
 - **Zoom máximo** da câmera: 112 studs (`GameConfig.CameraMaxZoom`; era 400), a distância em que o usuário estava no Studio.
 
 #### Créditos
@@ -432,7 +436,7 @@ Pedido do usuário em 22/12/2026: o dia vira noite antes de cada troca dos ovos 
 > Espécies, raridades, stats, nível, talento, tamanho, estrelas e fusão, mutações, moedas/s e diamantes de cada um.
 
 **Números atuais (JSON gerado do jogo):**
-- [SpeciesConfig](data/SpeciesConfig.json) (46 KB)
+- [SpeciesConfig](data/SpeciesConfig.json) (47 KB)
 - [BrainrotConfig](data/BrainrotConfig.json) (1 KB)
 - [SizeConfig](data/SizeConfig.json) (2 KB)
 - [MutationConfig](data/MutationConfig.json) (1 KB)
@@ -461,7 +465,7 @@ Cada brainrot é uma **espécie** (`SpeciesConfig`: nome, raridade, stats base, 
 As habilidades de cada espécie, com o texto e os números por estrela, estão no `data.json` do simulador (`../data.json`, campo `Species`).
 
 Mochila: até o limite de brainrots, abas Brainrots/Ovos/Itens/Peixes/Artefatos, presets de time 1/2/3, filtros, "Equipar melhores",
-lixeira, painel dos pedestais e mini academia. Index: coleção de espécies por raridade com prêmio em 💎 ao completar cada raridade e recordes (maior tamanho, mutação mais rara).
+lixeira. Index: coleção de espécies por raridade com prêmio em 💎 ao completar cada raridade e recordes (maior tamanho, mutação mais rara).
 
 
 ---
@@ -619,7 +623,7 @@ Stats de todos os brainrots (13/11/2026; Odin Lendário em 14/11/2026, stats × 
 | Brainrot | Vida mín | Vida máx | Ataque mín | Ataque máx | Velocidade mín | Velocidade máx |
 |---|---:|---:|---:|---:|---:|---:|
 | Tung Tung Tung Sahur | 2.200 | 35.112 | 280 | 4.469 | 150 | 2.394 |
-| Morbura | 2.000 | 31.920 | 200 | 3.192 | 190 | 3.032 |
+| Morbura | 1.800 | 28.728 | 200 | 3.192 | 190 | 3.032 |
 | Brr Brr Patapim | 2.840 | 45.326 | 160 | 2.554 | 120 | 1.915 |
 | Morangofanto | 3.390 | 54.104 | 160 | 2.554 | 100 | 1.596 |
 | Tralalero Tralala | 1.750 | 27.930 | 190 | 3.032 | 210 | 3.352 |
@@ -834,6 +838,7 @@ Ovo na cabeça (12/11/2026, pedido do usuário): o MESMO tamanho do ovo no chão
 - **Degradê no modelo inteiro** (21/11/2026, mais tarde, pedido do usuário: "o modelo inteiro como uma coisa só", sem faixas duras): cada face sólida ganha um `Texture` "RainbowStripe" por cima (55% transparente desde 21/11/2026, 30% mais fraco a pedido do usuário; era 35%; `Stripes.Transparency`) com o degradê do arco-íris de `tools/paint_rainbow_stripes.py` (`assets/ui/mutations/RainbowSum.png` e `RainbowDiff.png`, vai e volta pelas cores). `BrainrotModel.addStripes` calcula, pela posição da face no MODELO parado, o ladrilho (1/|a|, 1/|b|) e qual imagem (Sum = f(x+y), Diff = f(x−y)); `moveStripes` anda o `OffsetStudsU` pela fase (MutationFxController, 20 vezes por segundo; vale depois do `ScaleTo`). Resultado: o arco-íris passa de um cubo para o outro sem emenda, na diagonal `Stripes.Direction`. Sem os ids das imagens volta para a cor por face. Por baixo: textura com as cores do brainrot (`Tint` branco). Direções u/v de cada face em `FACE_AXES` (do `bbmodel_to_luau.py`; Bottom é palpite). O `BlockAnimController` não mexe nesses Texture. Peça só de textura (invisível, ex.: boca do Bombardiro; 26/11/2026, pedido do usuário) não ganha listra (cobriria os buracos): as texturas dela levam o atributo `RainbowFace` e são tingidas na cor do lugar (`BrainrotModel.tintFaces`), andando junto no `MutationFxController` (`entry.faces`); o desenho pega o arco-íris e os pixels transparentes continuam vazados. Mesma conta das listras (26/11/2026, bug do usuário: andava num ritmo diferente): `StripeStart` do centro da face pela `Stripes.Direction`/`Spread`, cores da imagem (`faceTint`, `STRIPE_COLORS`), força = 1 − `Stripes.Transparency`.
 - Mina por mutação (20/11/2026): `MineConfig.Expedition.Amount.MutationItems` (Dourado +2, Arco-íris +4 itens; caixas metade), `Luck.Mutation` (+50% / +150%), `Return.Mutation` (+5% / +15% de voltar). Carrinhos com estrela e ícone da mutação em cima (`HeadStar`, `MineController.drawCart`).
 
+- **Dourado 20% mais fraco** (25/12/2026, pedido do usuário; ficou 40% por algumas horas e ele voltou para 20%): metal + degradê cobriam 80% da pintura do brainrot, agora 64% (`TextureTransparency` 0,44, `Stripes.Transparency` 0,64, `FaceMaskTransparency` 0,56, `Tint` 255, 225, 107). A casca dos ovos (`EggLook`) não mudou; os enfeites dos ovos Dourados usam o `Look` e também ficaram mais fracos. Os mesmos números ficam no `tools/thumbs/render.py` (`GOLD_*`). Fotos dos brainrots
 - **Degradê dourado** (18/12/2026, pedido do usuário: "a imagem do arco-íris, mas dourada", mantendo o brilho branco): `Look.Stripes` do Dourado = camada "MutationStripe" por cima do metal (`BrainrotModel.addStripeLayer`, mesma conta das listras do Arco-íris; imagens `assets/ui/mutations/GoldSum.png`/`GoldDiff.png` de `tools/paint_rainbow_stripes.py --mutation gold`, tons de ouro sem branco). Anda pela fase (`BrainrotModel.stripeSpeed`, 0,42 volta/s). A passada de brilho branco continua: a peça e a textura de baixo clareiam e a camada fica `ShineFade` (85%) mais transparente na faixa, então o branco aparece por cima do dourado. Faces só de textura (máscara dourada) ganham a cor do lugar no degradê (`MutationStripeFace`, `Stripes.Colors` = as da imagem). Sem os ids = só o metal de antes. Ovo Dourado: 2ª película `MutationStripeLayer` (1,5% maior que a de metal) com a imagem, girando e sumindo no clarão (`EggLook.StripeTexture`).
 
 #### Ovo Dourado / Arco-íris (21/11/2026, pedido do usuário)
@@ -848,6 +853,7 @@ Ovo na cabeça (12/11/2026, pedido do usuário): o MESMO tamanho do ovo no chão
   - **Sem espessura à vista** (24/12/2026, pedido do usuário: "volte a ser 2D"): as plaquinhas têm 0,002 stud (`PLATE_STUDS` no `BlockModel`; eram 0,02, e nos brainrots grandes dentes, pelos e folhas pareciam blocos). Nunca engrossar de novo.
   - Folha encostada no corpo acende na passada de brilho junto com o cubo de trás (atributo `PlateHost`), senão a silhueta dela aparecia.
   - **Faces quase coladas** (24/12/2026, pedido do usuário: boca do Bombardiro e do Tralalero, retalhos em volta do olho): o Roblox desenha a imagem de uma face um pouco à frente dela, então a face escondida a menos de uns 0,02 stud atrás de outra aparecia por cima, pintada duas vezes. `python -I tools/cube_insets.py` (rodar DEPOIS do `cut_plates.py` quando um modelo mudar; `--report` lista) gera `Config/CubeInsets`: a face de trás anda para dentro até sobrar 0,022 stud. Vale só no modelo com mutação (`BlockModel.build(id, true)`, atributo `SolidRig`, que o `BlockAnimController` lê). **Nariz do Glorbo** (24/12/2026, bug do usuário): o recuo abria uma fresta embaixo da peça apoiada na face; agora a de trás só recua até onde não abre fresta e a da frente cresce no resto. E a imagem da face coberta vazava na emenda como um pontilhado: ela sai de onde outra peça cobre (`Config/CoveredFaces`, gerado pelo mesmo script), e o pedaço à vista fica numa plaquinha.
+  - **Folha que forra uma face sem imagem vai para a frente** (24/12/2026, print do usuário: o miolo preto do pneu da Boneca Ambalabu ficou dourado): o `cube_insets.py` empurrava as 4 folhas pretas para trás do ouro. Agora elas ficam à vista, como antes.
   - O modelo pintado fica guardado por espécie + mutação (`BrainrotModel.build`). Quem anda com as plaquinhas é o `BlockAnimController`.
   - **Modelo ou atlas mudou = rodar o `cut_plates.py` de novo.** E refazer as fotos (Fotos dos brainrots).
 
@@ -858,6 +864,9 @@ Ovo na cabeça (12/11/2026, pedido do usuário): o MESMO tamanho do ovo no chão
 - 08/12/2026: nome nas lutas (turnos, Arena) e na tabela de brainrots com o emoji da mutação (`MutationConfig.suffix`: ✨ Dourado, 🌈 Arco-íris); antes era ✨ em todas.
 - 17/12/2026: máscaras dos outros 25 brainrots chegaram a ser feitas e subidas, mas o usuário pediu para voltar: as folhas/bocas 2D deles ficam como eram (só a tinta). Só o Bombardiro tem máscara.
 - 17/12/2026 (bug do usuário, print do Bombardiro): a boca/dentes Dourados dele ficavam chapados e mais claros que o corpo porque ele era o ÚNICO com máscara no Dourado, e ela cobria 75% (`FaceMaskTransparency` 0,25). Agora 0,4 = 60% dourado + 40% textura, a mesma mistura do corpo; (só ele tem máscara).
+
+#### Espécie que nunca é normal (25/12/2026, pedido do usuário)
+- O Beegy é sempre Dourado ou Arco-íris (`MutationConfig.SpeciesDefault`), e o Dourado dele fica com a pintura dele, só com os brilhinhos (`OwnLook`). [Habilidade Que Vergonha](combate.md)
 
 ### Estrelas e fusão
 
@@ -929,7 +938,7 @@ Atalho para testes: `PlayerGui.Fusion:SetAttribute("SelectTarget", id)`.
 > Todos os ovos e as chances, o campo de ovos do centro (Rush, Blitz, ovos mutados), Sorte e doação de ovo.
 
 **Números atuais (JSON gerado do jogo):**
-- [EggConfig](data/EggConfig.json) (32 KB)
+- [EggConfig](data/EggConfig.json) (33 KB)
 - [EggFieldConfig](data/EggFieldConfig.json) (4 KB)
 - [LuckConfig](data/LuckConfig.json) (2 KB)
 - [GiftConfig](data/GiftConfig.json) (1 KB)
@@ -965,7 +974,7 @@ _Escritas a cada mudança, em ordem de data: quando uma linha nova contradiz uma
 
 #### Brainrots
 - São 41 espécies da trend "Italian brainrot" (Tralalero, Tung Tung Sahur, Bombardiro e outras). **Nunca** usar os personagens criados por outros jogos do Roblox. O Magnini Strompini, exclusivo do passe, é nosso.
-- As raridades (`RarityConfig.Order`) são: Comum, Incomum, Raro, Épico, Lendário, Mítico e **Prismático** (era "Secreto" até 06/11/2026; o id interno continua `Secret`). O Prismático fica em **arco-íris** nos textos e no que tem a cor da raridade (`Shared/Util/RarityPaint` põe a etiqueta `Rainbow`, o `Client/RainbowController` anima, todos na mesma cor ao mesmo tempo (pela hora do servidor); onde é RichText, cada letra sai de uma cor: `RarityConfig.richName`).
+- As raridades (`RarityConfig.Order`) são: Comum, Incomum, Raro, Épico, Lendário, Mítico e **Prismático** (era "Secreto" até 06/11/2026; o id interno continua `Secret`). O Prismático fica em **arco-íris** nos textos e no que tem a cor da raridade (`Shared/Util/RarityPaint` põe a etiqueta `Rainbow`, o `Client/RainbowController` anima, todos na mesma cor ao mesmo tempo (pela hora do servidor), e pintar de novo quem já está girando não mexe na cor, senão pisca (25/12/2026); onde é RichText, cada letra sai de uma cor: `RarityConfig.richName`).
 - Cada espécie tem uma habilidade passiva (`SpeciesConfig.*.Passive`, com `Effects` e `Fx`). Ela age na luta e na briga do Octógono (ver [Luta e Torre](pve.md)).
 - Onde ficam os brainrots:
   - mochila: até 150;
@@ -993,6 +1002,7 @@ _Escritas a cada mudança, em ordem de data: quando uma linha nova contradiz uma
 - **Formato** (05/11/2026, pedido do usuário): todos os ovos usam o formato do Ovo Cósmico do Octógono, com bolas empilhadas, cada vez menores, que deixam o ovo largo embaixo e fino em cima (`Shared/Brainrot/EggModel`). O Ovo Cósmico da mochila e da animação de abrir usa o próprio modelo do evento (`Model = "CosmicEgg"` no `EggConfig`). Os ovos da praça ficam salvos no mapa (`EggArea/Slots/SlotN/Egg`).
 - **Ovo de Ninho de malha 3D** (06/11/2026, teste do usuário antes de mudar os outros): ovo liso e branco, feito do modelo que o usuário trouxe (`assets/models/NestEgg/ovo.obj`; a textura original era um rosto e foi tirada). `EggConfig` → `Mesh = { Id, Size, Color }`; o `EggModel` monta uma peça com `SpecialMesh`. A malha foi enviada pelo usuário com **Import 3D** no Studio (o envio por código está bloqueado). Para os outros ovos: o mesmo `Mesh` com a cor de cada um. Conferir a licença do modelo antes de publicar.
 - **Todos os ovos com a malha do Ninho** (07/11/2026, pedido do usuário): cada um com uma textura própria em pixel art, pintada a partir do visual antigo (`tools/paint_egg_textures.py` → `assets/models/Eggs/<Id>.png`; `preview.png` mostra todos). Ninho: branco com pintinhas; Pintado: azul com manchas; Listrado: zigue-zague amarelo; Cristal: cristais; Trovão: raios; Estelar: estrelas; Natureza: folhas e terra; Cósmico: nebulosa; garantidos: cor da raridade com faixa creme; Prismático: arco-íris. O UV do `ovo.obj` é de esfera (a largura dá a volta, o topo da imagem é a ponta). `EggConfig.Textures` guarda os ids; o laço `useMesh` põe a malha em todos (praça e prêmios). Os 6 da praça foram trocados no mapa pelo MCP (mesmo lugar, etiquetas Bob/Spin). O ovo do evento no Octógono continua o modelo de bolas.
+- **Ovos no estilo novo dos brainrots** (25/12/2026, pedido do usuário, aprovados): 13 ovos + o gelo do Cristal repintados por `tools/paint_egg_style.py`, mesma malha e UV (64x32, 8x; Natureza 160x128, 6x). A casca do Cristal ficou a ANTIGA (escolha dele), com os cristais novos em volta. O `paint_egg_textures.py` só vale para a casca do Cristal e a Páscoa. Antigas em `backups/ovos-antigos-25-12`. Ovo Trovão: raios que se encontram em cima e embaixo e se bifurcam (pedido dele, aprovado).
 - **Ovo de Páscoa** (14/11/2026, referência do usuário): só modelo + textura, sem lógica, para um evento futuro. `EggConfig.Extra.EasterEgg` (fora da `List` e dos `Prizes`: não aparece no campo, na mochila nem no Index); textura `assets/models/Eggs/EasterEgg.png` por `python -I tools/paint_egg_textures.py EasterEgg` (com ids, pinta só esses e não mexe nas outras). Textura no ar: `rbxassetid://109788363915079` (`EggConfig.Textures.EasterEgg`).
 - **Ovo da Natureza de folhas** (18/12/2026, pedido do usuário: "ovo peludo de folhas", low poly/bloco, nada de cartoon bonitinho): malha própria feita no Blender pelo MCP, `assets/models/NatureEggLeaves/make_nature_egg.py` (cena "NatureEgg"). Casca = o ovo de sempre com textura nova `shell.png` (160x104, escamas das MESMAS folhas soltas, fileiras desencontradas, sem cabinho, sem pixel solto, dá a volta sem emenda). Folhas 2D (`leaves.png`, 4 desenhos 16x16: larga e comprida, clara e escura, só cores da casca; o contorno escuro saiu a pedido do usuário) em cartões com recorte do alfa: as de cima (altura 22%+) apontam para cima e descolam 25–50°; uma fileira separada embaixo (6–22%) angulada 55–80° para um lado ou o outro, um pouco para baixo (o usuário recusou: folhas de lado no lugar das de cima, e a fileira toda pendurada para baixo); nenhuma passa do chão (encolhe). Galhinho de 3 blocos marrons dobrado com 4 folhas. `export_game()` junta tudo numa malha com um atlas (`atlas.png`, 160x128 ampliado 6x), folhas com as duas faces → `NatureEgg.fbx` → Import 3D; ids em `EggConfig.NatureMesh` (Size = a casca, 100 × 127,96 × 100; `Offset` porque o Import 3D centraliza a malha inteira com o galho). Ids: malha 108337966727534, textura 97302353934275 (o usuário subiu como modelo 74641678989807; MeshSize nativo 141,16 × 188 × 141,15, igual ao Blender × 100). Prévia `assets/models/NatureEggLeaves/preview.png`.
   - **Folhas com fundo preto** (21/12/2026, reclamação do usuário): o `SpecialMesh` não recorta o alfa da textura (peça opaca = o vazio do cartão sai preto). Agora cada folha é cortada na geometria no contorno do pixel (`leaf_runs`), o atlas não tem transparência (`bleed`) e a luz das folhas segue a direção para fora do ovo (`LEAF_NORMAL_OUT`). 9.344 triângulos. Malha nova usa `Offset` (−0,34; 28,21; −0,23), Size da casca igual. Regra: malha nova para o jogo nunca depende de alfa na textura. Prévia `preview_jogo.png`. Subido pelo Open Cloud (modelo 101928220182941): malha 91730129537193, textura 107528770622141 (as antigas acima não valem mais). **Falta**: teste do usuário.
@@ -1089,6 +1099,7 @@ Clicar no cartão do ovo na mochila (desde o mesmo dia; antes era um botão "Equ
 - 19/11/2026: chacoalhada de 0,35 s; força cheia na 1ª metade e some em curva na 2ª (para sem tranco).
 - 19/11/2026: "Abrir X ovos" nunca passa do espaço livre da mochila (X = menor entre ovos, 15 e espaço livre; sem espaço o botão diz "Inventário cheio"; `Extra.eggRoom`).
 - 23/12/2026 (pedido do usuário): a tela com todos os brainrots do "Abrir X ovos" fica 6 s a mais sozinha (4,5 → 10,5 s, `REVEAL_HOLD_MANY` no `HatchController`); clicar ainda sai antes.
+- 25/12/2026 (pedido do usuário): botão com caixinha **"Abrir um por vez"** no alto da direita da tela de vários ovos (`HatchController` `buildPicker`). Desmarcado na 1ª vez, depois vale a última escolha (`Settings.HatchOneByOne`, opção `Hidden` do `SettingsConfig`). Marcado: o ovo embaixo do mouse ganha borda branca (cópia branca da casca atrás dele, `HOVER_BORDER`) e tinta branca leve; a marca só existe com o mouse em cima e some no clique (`updateMarks`); um clique abre só ele, com as 3 chacoalhadas saindo sozinhas, e dá para clicar em outros enquanto isso, e o momento épico vale por ovo. Desmarcar no meio = os que sobraram abrem juntos. O clique no botão e em volta dele (área invisível até o canto da tela) nunca abre ovo. Todos os ovos já foram abertos no servidor: sair no meio não perde nada. O aviso de Prismático/Arco-íris para todos sai só quando aquele ovo abre (`HatchShown` com o id; `EggConfig.Announce.MaxWait` 60 → 300 s).
 
 - 20/11/2026 (pedido do usuário): **Tung** com +100 de Vida e +30 de Ataque base (2.200/280) e a última das 3 pancadas 3.5x sem estrelas (era 3x). [Tabela de stats](brainrots.md)
 - 08/12/2026 (pedido do usuário): **Tung** com a última pancada 2.75x (era 3.5x; 6.88x com 3★) e passiva nova **Quebra-escudo** (efeito `ShieldBreak`, `Percent` 15%, cresce com as estrelas: 22,5/30/37,5%): todo golpe que acerta tira essa fração do MAIOR escudo que o alvo já teve (`ShieldPeak`, guardado no `hurt` do `BattleEngine`) antes do dano; vale na Torre, PvP e Arena, ainda não na briga do Coliseu. Conferir: `lune run tools/battlesim/tung_check`. [Luta e Torre](pve.md)
@@ -1227,6 +1238,7 @@ O nome do ovo aparece em cima dele em branco, com o nome da raridade embaixo na 
 - 23/11/2026 (pedido do usuário): ovo Dourado **10%** por troca (Arco-íris segue 2%).
 - 24/11/2026 (pedido do usuário): ovo Dourado **15%** e Arco-íris **3,5%** por troca.
 - **Visíveis da ilha toda** (22/12/2026, pedido do usuário): ovos e ninhos não somem por distância no Médio nem no Baixo; no Baixo, dentro do Coliseu, somem na distância normal. Desempenho
+- **Troca sem travada** (24/12/2026, pedido do usuário): o campo novo aparece aos poucos, em menos de 1 s, os ovos mais perto primeiro. Desempenho
 
 ### Tabela de ovos e ouro
 
@@ -1270,6 +1282,8 @@ Com Sorte de ovo as chances mudam (`Shared/Brainrot/EggOdds`; a mochila mostra j
 | Ovo Lendário (Torre/PvP) | prêmio | | | | | 90% | 8% | 2% |
 | Ovo Mítico e do Mestre | prêmio | | | | | | 90% | 10% |
 | Ovo Prismático | prêmio | | | | | | | 100% |
+
+25/12/2026 (pedido do usuário): o Beegy entrou em todo ovo com Prismático, menos no da Natureza. A mesma fatia, agora dividida por 6 (Trovão 0,33% cada, Fogo 1,17%, Buraco Negro 3%, Diamante 6,67%, Cósmico 1,33%). [Habilidade Que Vergonha](combate.md)
 
 23/12/2026 (pedido do usuário): a Morbura entrou em todo ovo com Prismático, menos no da Natureza. A fatia de Prismático é a mesma, dividida por 5 em vez de 4 (Buraco Negro 4,5% → 3,6% cada, Diamante 10% → 8%). [Habilidade Garras de Rainha](combate.md)
 
@@ -1414,7 +1428,7 @@ Servidor `GiftService`; tela `Client/GiftController`; números em `Config/GiftCo
 **Números atuais (JSON gerado do jogo):**
 - [ShowcaseConfig](data/ShowcaseConfig.json) (2 KB)
 - [HouseConfig](data/HouseConfig.json) (1 KB)
-- [GymConfig](data/GymConfig.json) (1 KB)
+- [GymConfig](data/GymConfig.json) (2 KB)
 - [SkillConfig](data/SkillConfig.json) (13 KB)
 - [UpgradeConfig](data/UpgradeConfig.json) (1 KB)
 - [JunkConfig](data/JunkConfig.json) (5 KB)
@@ -1432,6 +1446,8 @@ Cada jogador ganha um **terreno** ao entrar (8 por servidor), com o nome e a fot
 - **Cofre**: junta as moedas dos pedestais até um limite; coleta encostando. O limite sobe pela skill infinita "Cofre" da árvore e pelos Super chefes vencidos
   (base × (1 + % das skills)). Muitos prêmios de evento pagam "% do Cofre".
 - **Casa e academia** (`HouseConfig`, `GymConfig`): a casa tem níveis pagos em 💎; esteira (Velocidade), saco de pancada (Ataque) e colchonete (Vida) treinam o talento atual de um brainrot por minuto, mais pelo nível da casa.
+- **Menu da Casa**: ícone "Casa" do HUD, abre de qualquer lugar. Abas Casa (evoluir, nome do terreno), Cofre (coletar, aumentar a capacidade), Academia (quem treina em cada máquina)
+  e Pedestal (liberar, evoluir, trocar o brainrot, organizar por moedas, diamantes ou equilibrado).
 - **Tralhas** (`JunkConfig`): caem no Coliseu em lotes; o jogador carrega até 4 (fica mais lento) e entra no próprio terreno para receber as moedas. Sem teleporte com tralha.
 - **Árvore de skills** (`SkillConfig`): 3 árvores pagas com 💎 (economia, jogador, brainrots): multiplicador de moedas, valor das tralhas, velocidade, pulo, Vida, crítico, escudo, roubo de vida, Cofre...
 - **Moedas offline**: ao voltar, o jogo paga o que os pedestais renderiam fora (botão Coletar).
@@ -1500,6 +1516,7 @@ O sorteio é feito ao chocar e está em `Shared/Brainrot/Diamonds`. O brainrot j
 - A melhoria **Mochila** saiu (07/11/2026): o jogador carrega `JunkConfig.CarryCapacity` = 4 tralhas (3 até 09/11/2026), mais o bônus da árvore de skills.
 - **As tralhas entregues no terreno viram moedas DENTRO do Cofre.** Cada uma vale um valor fixo: 10 moedas, ou 150 na rara (ver [Tralhas e Octógono](eventos.md)). O que não couber se perde, e aparece o aviso "Cofre cheio!".
 - **Estágios**: o atributo `Stage` vai de 0 a 5 e sobe a cada 20% do limite. O `Client/VaultController` mostra os ossos `estagio1` a `estagio5`.
+- **Tudo do Cofre no Menu da Casa** (24/12/2026, pedido do usuário): o "Melhorias" abre a 2ª aba dele, no lugar do painel de antes; coletar por ali vale de qualquer lugar.
 - **Coleta pela tela do jogador** (22/12/2026, pedido do usuário; vale por cima do que as linhas de baixo dizem de `Touched`, laço do servidor e caixa retangular): o `Client/VaultController` percebe a entrada no tapete (`onPad`: círculo do tapete + `VaultReachMargin`, até `VaultCollectAbove` 20 studs acima, qualquer peça do personagem), toca na hora a porrada, o som, as moedas e some com o dinheiro, e só então pede `CollectVault`. O servidor só confere (dono, a até `VaultCollectDistance` 30 studs, recarga com `CollectGrace` 0,3 s de folga) e muda os números; recusou = o dinheiro volta a aparecer. O botão "Coletar" das Melhorias usa o mesmo `VaultController:Collect()`. O contador `Collects` serve só para os Cofres dos outros e o auto coletar. Conferir: `lune run tools/plots/vault_collect_check`.
 - **Coletar** = encostar no `CollectPad`. Aplica o multiplicador de moedas, sobe o contador `Collects`, toca `withdraw_money` ou `withdraw_money2`, e as pilhas zeram 0.15 s depois.
 - A placa mostra "moedas/limite" e "CHEIO!".
@@ -1544,6 +1561,10 @@ O sorteio é feito ao chocar e está em `Shared/Brainrot/Diamonds`. O brainrot j
 - 14/11/2026 (pedido do usuário): **diamantes de quando estava fora**, na MESMA taxa de online (`EconomyConfig.OfflineDiamondShare` 1). Na saída (e a cada minuto) o `OfflineService` guarda o 💎/s de cada exposto que ainda tem diamantes (`ShowcaseService:DiamondRates` → `data.OfflineDiamondRates`). Ao entrar, cada um que continua exposto dá segundos × taxa, no máximo o que ele ainda tem (tira na hora): o teto = a soma dos 💎 que sobram nos expostos. Vai para `OfflinePending.Diamonds`, pago no "Coletar" junto com as moedas; o popup mostra 💰 e 💎.
 - **Janela do pedestal sem piscar** (14/11/2026): `ShowcaseSlotController` compara o que aparece sem os 💎 (`BrainrotLook`, chave `menu.Key`); só 💎 mudaram = troca os textos de 💎 dos cartões e da linha "Aqui agora"; mudou algo de verdade = redesenha reaproveitando os modelos 3D (`ViewCache`, prefixo `grid:`) e a rolagem.
 
+#### Cor da moeda em cima do Cofre (25/12/2026)
+- Pedido do usuário: amarelo mais vivo, um tiquinho laranja, centro um pouco mais vivo que a borda. `ShowcaseConfig.VaultCoin` `Color`/`CenterColor`. Ela estava esbranquiçada pelo reflexo: agora é fosca (`LisoFosco`).
+- Centro = duas cópias finas da mesma malha encaixadas (`Client/UI/VaultCoin` `makeFaces`). As moedas que voam na coleta continuam com a cor de antes.
+
 #### Moedas voando ao coletar (18/11/2026)
 - Pedido do usuário, com vídeo de referência (notas de dinheiro → moedas).
 - `Client/UI/VaultCoinFx`: 18 moedas (8 no gráfico Baixo) pulam do Cofre anguladas e girando, depois perseguem o centro do dono acelerando; ao encostar: clarão, anel, faíscas, o personagem pisca dourado e toca `SoundConfig.VaultCoinHit` (8%).
@@ -1554,6 +1575,10 @@ O sorteio é feito ao chocar e está em `Shared/Brainrot/Diamonds`. O brainrot j
 - 18/11/2026: som 7%, `PitchStep` 4%; borda amarela (Highlight) também no Frigo e no Balão, 60% mais longa (`GlowLonger` 1,6).
 
 #### Painel dos pedestais na mochila (28/11/2026, pedido do usuário)
+> **Removido em 25/12/2026** (pedido do usuário), junto com a opção das Configurações. Cópia do código em `backups/painel-lateral-mochila-removido/` (fora do Git). O que vem abaixo é como era.
+
+> Agora: evoluir, trocar e tirar = clicar no pedestal, no terreno; liberar = cadeado do próximo pedestal ou o botão da aba Pedestal do Menu da Casa (o remote `UnlockSlot` voltou para ela em 25/12/2026), que também evolui, troca e tira; expor melhores = botões do HUD dentro do terreno.
+
 **Compacto desde 09/12/2026** (rework pedido pelo usuário, com desenho dele; vale por cima do que as linhas de baixo dizem dos cartões de 4 linhas, do "expandir ⌄", do Evoluir grande e dos três "Expor melhores" embaixo):
 - Topo: "Pedestais", os três expor melhores **pequenininhos** do lado do título (💎 / 💰 / ⚖️, 26x26, mesmo balão de antes), 🏠 expostos/liberados e "Gerando X 💎/min · 💰 Y/s". O título não passa pela tradução automática (no inglês virava "Pedestal") e os botões seguem a largura de verdade dele (`placeTop` pelo `TextBounds`: antes da fonte baixar, a conta dava menos e o 💎 cobria o "s").
 - Uma **linha de 40** por pedestal: seta na cor do tier (para baixo fechada, para cima aberta), "Pedestal Nv. N" na cor do tier, botão verde **⬆** (seta desenhada, branca com contorno) e o quadrinho de 30 com a cabeça 3D ("+" vazio, branco com contorno num fundo mais claro, `Client/UI/PickBox`). Borda escura fechada, na cor do tier aberta, azul escolhendo.
@@ -1578,13 +1603,15 @@ Do lado direito da mochila, em TODAS as abas (e na janela de Artefatos), dá par
 - Aberto, o grupo (botões Escuro/Tabela à esquerda, mochila, painel de 300 a 16 da mochila) fica no meio do espaço livre à esquerda da coluna de ícones da direita, que fica 100% livre (`Theme.Pixel.InventoryArea`, `Responsive.attachInFreeArea`/`setFreeAreaOpen`). A mochila fica do MESMO tamanho com o painel aberto ou fechado (pedido do usuário): o grupo cabe em 1280x720 e 1366x768 e encolhe menos de 1% em 1920x1080; só tela mais quadrada (tablet 4:3) encolhe. A abinha "<" fica fora da conta (meia altura, abaixo dos ícones da direita).
 - Só depois do tutorial (`TutorialHud` "All"). Cartões feitos uma vez por pedestal; o 3D só é refeito quando muda o brainrot.
 - **💰/s com o multiplicador de moedas** (02/12/2026, pedido do usuário): o painel (cartões e "Gerando") e a plaquinha em cima do brainrot no pedestal mostram Gold.perSecond × o multiplicador de moedas (atributo `CoinMultiplier`), o que o pedestal paga de verdade e igual à coluna Moedas/s do Tab. A plaquinha refaz o texto quando o multiplicador muda (`ShowcaseService` `plateMultiplier`, na volta do `diamondTick`).
-- **Selo na plaquinha do pedestal** (02/12/2026, pedido do usuário): estrela e ícone da mutação (Dourado/Arco-íris) numa linha no topo, como em cima do time que segue. O servidor reserva a linha "Badge" (19 pixels da arte × 0,045 stud) com a etiqueta `PedestalBadge` e os atributos `Stars`/`Mutation`; `Client/Controllers/PedestalBadgeController` desenha (`StarIcons` + `PixelIcon`, pixel do `HeadStar.StudsPerPixel`). Estrela mudou = a plaquinha é montada de novo.
+- **Selo na plaquinha do pedestal** (02/12/2026, pedido do usuário): estrela e ícone da mutação (Dourado/Arco-íris) numa linha no topo, como em cima do time que segue. O servidor reserva a linha "Badge" (19 pixels da arte × 0,045 stud) com a etiqueta `PedestalBadge` e os atributos `Stars`/`Mutation`; `Client/Controllers/PedestalBadgeController` desenha (`StarIcons` + `PixelIcon`, pixel do `HeadStar.StudsPerPixel` × `ShowcaseConfig.BadgeScale`, 2 desde 24/12/2026: os textos tinham dobrado e o selo ficou minúsculo). Estrela mudou = a plaquinha é montada de novo.
 - Rosto nos cartões do painel (05/12/2026, pedido do usuário: Lirilì e Tralalero sem rosto): o `Viewport` com `HeadBone` recebia "head" em vez da espécie e sempre caía nos 78% da altura; agora a espécie, foco no osso "head" de cada modelo (mínimo 26% da altura, `HEAD_MIN_VIEW`).
 
 - 16/12/2026 (pedido do usuário): o "Melhorar" do menu do Cofre não compra mais: sem preço, abre a árvore de skills na skill infinita **Cofre** (ver Árvore de skills), onde a melhoria é comprada de qualquer lugar.
 
 #### Um modelo por nível de pedestal (23/12/2026, pedido do usuário)
 - Evoluir troca o modelo inteiro; os tapetes não empilham mais e o brainrot pisa no topo do modelo (`Top` de cada nível). `Config/PedestalConfig` (medidas e ids) e `Shared/House/PedestalModel` (monta: `Solid` invisível para colisão e clique, `Body`, `Light`); o `ShowcaseService` (`applyPedestal`) troca e gira o enfeite para o caminho.
+- **Os que ainda não dá para liberar ficam com 70% de opacidade** (25/12/2026, pedido do usuário; `PedestalConfig.WaitingTransparency`, `PedestalModel.setWaiting`): sem cadeado, colisão nem clique, para todos. Liberou um, o seguinte fica inteiro e ganha o cadeado. Terreno sem dono: os 10 inteiros, sem cadeado.
+- **Cadeado do próximo** (25/12/2026, pedido do usuário): desenho do usuário (`ShowcaseConfig.LockImage`, o mesmo da Torre) parado em cima do pedestal, com "Liberar pedestal" e o preço acima dele; sem emoji (`addLockSign`, `LOCK_SIZE` 2,8 studs).
 - Trancado = painel de cima apagado (`LockedTint`). O círculo de luz do chão (`AreaRing`) sai: o painel é que mostra a cor.
 - Nível 7: dois `Beam` ("WingGlass") atrás das asas vazadas, deslizando da gema para as pontas (`WingSpeed` 0,875 volta por segundo, `WingTile`). O `MapDistanceController` esconde eles junto com o corpo (atributo `HideWithPart`).
 - Topo do 7 (pedido do usuário): só a borda arco-íris corre em volta do painel, quatro `Beam` "EdgeLight" (`EdgeSpeed` 0,5 volta por segundo, `EdgeTile`). O painel é furta-cor de cristal: peça "TopPrism" com `Texture` (a cor, andando na DIAGONAL na tela de cada um, `Client/Controllers/PedestalPrismController`, `PrismSpeed` 0,21, `PrismTile` 7,14) e `Beam` "TopFrame" por cima, parado (facetas, linha branca, estrelinhas). Até 23/12/2026 a cor era um `Beam`: só andava de lado e aparecia o corte da imagem (reclamação do usuário). Sem `PrismTexture`/`FrameTexture` fica o rosa parado.
@@ -1593,12 +1620,14 @@ Do lado direito da mochila, em TODAS as abas (e na janela de Artefatos), dá par
 - Ligado em 23/12/2026 (falta o teste do usuário no Play). Se faltar algum id ou `Texture` em `PedestalConfig.Meshes`, o jogo volta sozinho para os tapetes empilhados. Modelos: Modelos do Blockbench.
 
 - **Texto em cima do brainrot exposto** (23/12/2026, pedido do usuário): dobro do tamanho (10 x 6,2 studs, `NAMEPLATE_*` no `ShowcaseService`) e sempre acima do topo de verdade do modelo (`topOf`), com folga de 1,2 stud + 6% da altura. O selo (estrela e mutação) continua no pixel de todo ícone do mundo.
+- 25/12/2026 (pedido do usuário): o preço em cima do cadeado do próximo pedestal usa a moeda do jogo COM borda, não o saco 💰. O `ShowcaseService` escreve só o número e põe o atributo `MoneyBeside` no texto; o `HudStyleController` desenha a imagem à esquerda (`MoneyIcon.beside`, "Bordered").
 
 ### Academia
 
 Criada em 07/11/2026, a pedido do usuário, com os modelos dele do Blockbench (esteira, saco de pancada e colchonete de academia). Começou só com a esteira e virou a academia no mesmo dia.
 
 #### Como funciona no jogo
+- **Tela nova em 24/12/2026**: a 3ª aba do Menu da Casa (vale por cima do que as linhas de baixo dizem da janela). As máquinas no mundo continuam iguais.
 - À direita da casa de cada terreno, lado a lado (22/12/2026; antes na frente dela), ficam três máquinas. Cada uma treina um stat:
 
 | Máquina | Lugar (de quem entra) | O brainrot | Treina |
@@ -1632,12 +1661,28 @@ Preços de 14/11/2026 (pedido do usuário: até o nível 10, último 150K; `Hous
 - A cada ganho, "+N talento" sobe em cima do brainrot (`GainFxController`).
 
 #### Mini academia na mochila (10/12/2026, pedido do usuário)
+> **Removida em 25/12/2026** (pedido do usuário), junto com a opção das Configurações. Cópia do código em `backups/painel-lateral-mochila-removido/` (fora do Git). O que vem abaixo é como era.
+
+> Agora: só pela página Academia do Menu da Casa.
+
 - Embaixo do painel dos pedestais, à direita da mochila, no lugar do menu da coleta de tralhas (Entrega à domicílio, removida): `Client/UI/GymPanel`, ligado e desligado junto com o painel dos pedestais (Cofre e vitrine).
 - Topo: "Academia" e, à direita, "🏠 Nv. N · +G/min" (nível da casa e quanto de talento cada aparelho dá por minuto; balão: evoluir a casa treina mais rápido).
 - Uma linha por aparelho (🏃 Esteira, 🥊 Saco de pancada, 🛏️ Colchonete): vazio = nome do aparelho e "⚡ Treina Velocidade" na cor do stat, quadrinho com "+"; com alguém = nome na cor da raridade, barra do talento do stat do aparelho ("⚡ 45/80", verde e "Máximo" no teto), botão **Tirar** e a cabeça 3D no quadrinho (mouse nele = os três talentos).
-- Clicar em qualquer lugar da linha (ou no quadrinho) abre a mesma **grade flutuante** dos pedestais (`PedestalPicker.openWith`): título com o aparelho, os que ainda podem crescer naquele stat primeiro, depois os mais raros, depois os que mais crescem; cada cartão com o talento do stat e onde ele está (No time, No pedestal, outro aparelho ou Livre). Fora: quem já está nesse aparelho e quem está na mina. Escolher = `GymSet` (sai do time, do pedestal e do outro aparelho). Clicar de novo na linha fecha; quadrinho com borda azul enquanto a grade é dele.
+- Clicar em qualquer lugar da linha (ou no quadrinho) abre a mesma **grade flutuante** dos pedestais (`PedestalPicker.openWith`): título com o aparelho, só os que ainda podem crescer naquele stat (25/12/2026, pedido do usuário; vale também na grade do Menu da Casa), os mais raros primeiro, depois os que mais crescem; cada cartão com o talento do stat e onde ele está (No time, No pedestal, outro aparelho ou Livre). Fora: quem já está nesse aparelho e quem está na mina. Escolher = `GymSet` (sai do time, do pedestal e do outro aparelho). Clicar de novo na linha fecha; quadrinho com borda azul enquanto a grade é dele.
 - A janela grande da academia (clicar nas máquinas ou no prompt da casa) continua igual.
 - **Sua casa clicável** (16/12/2026, pedido do usuário: "passável a mão" = passar o MOUSE): `Client/Controllers/HouseClickController` põe um ClickDetector no Model `House` do SEU terreno: mouse = brilho branco, clique = esta janela (`GymPicker` `Open`). A casa é **sólida para todos**: a 1ª versão entendeu errado e deixava o dono atravessar (corrigido no mesmo dia).
+
+#### Modelos novos do Blender (26/12/2026, pedido do usuário)
+> Aprovados e postos nos 8 terrenos em 26/12/2026. Esperando o teste do usuário no Play.
+
+- Três imagens dele: esteira vermelha e cinza com tela azul, saco vermelho e marinho com argola, colchonete turquesa com flor de lótus. "Nem tão absurdamente quadrado, nem tão redondo", com a pintura e a sombra da casa.
+- **2ª versão (mesmo dia):** a 1ª ficou "redonda demais" (braços da esteira e saco) e com a textura "poluída, meio sujeira". Agora blocos quadrados com a quina fina da casa, tons quase iguais, sem manchas, e uma corrente de 4 elos em cima da argola. O colchonete ele achou perfeito: não mexer.
+- `assets/models/Gym/make_gym.py` (cena "Gym") → `Academia.fbx`, `gym.json` (medidas) e `textures/`. Tamanhos em studs: esteira 5,6 x 8,4 x 8,1; saco 3,3 x 3,3 x 11,2 com a corrente (o letreiro "ACADEMIA" começa uns 12,8 acima do piso); colchonete 5,6 x 8,4 x 0,56.
+- **3ª versão da esteira:** as linhas horizontais claras (barra da frente, topo do painel, quinas) chamavam atenção demais; agora ficam quase da cor do corpo.
+- **Troca nos terrenos:** `lune run tools/plots/new_gym` (ids do Import 3D em `IMPORTED`; `teste` não grava). `Base` fica no lugar; mudam `Machine` (`Body`, `Belt`, `Screen`), `Hitbox` e `RunSpot`. O botão "Academia" do plugin ainda põe as antigas: não usar.
+- **Lona:** uma peça simples com o `Texture` "Tile" (208 x 208, emenda no comprimento), que o `GymController` desliza a `GymConfig.BeltSpeed` com alguém treinando. Não precisa mais de folha de quadros.
+- **Quem treina:** na esteira até 3,6 de largura (o vão dos braços) e 5,5 de comprimento; no colchonete até 5 x 8; no saco, 0,4 stud mais longe (`BagExtraReach`), porque ele é mais gordo. O saco balança pelo topo da corrente, 10,5 graus (era 14, com a corrente ia longe demais).
+- Falta depois do OK: Import 3D, trocar nos 8 terrenos, a lona andando, o saco balançando e as distâncias de quem treina.
 
 #### Coreografia
 - **Esteira:** animação `run` pela `BaseAnimation` (o modelo não anda). A lona e o painel trocam para os quadros andando só com alguém correndo.
@@ -1674,13 +1719,17 @@ Lápis ✏️ no canto de cima à esquerda da janela da casa/academia (`GymContr
 - 14/11/2026 (print do usuário): título "SEUS BRAINROTS (N/limite)" à esquerda, sem passar por baixo dos botões. A janela só redesenha o que mudou (`drawn.Rows`/`drawn.Grid`, chaves em JSON com o que cada brainrot mostra): os diamantes mudam toda hora com os pedestais e antes refaziam tudo, os modelos piscavam e a grade voltava para o topo. A rolagem só volta ao topo ao trocar de máquina ou de ordem.
 - 14/11/2026: chaves do redesenho pelo `Client/UI/BrainrotLook` (campos em ordem, sem os 💎) e modelos dos cartões e das linhas reaproveitados pelo `Client/UI/ViewCache`: o talento de quem treina sobe a cada minuto e refazia os modelos (piscava). Testado no Play pelo MCP: a lista não se refaz com os 💎.
 - Aviso (14/11/2026, pedido do usuário): quando o treino chega no teto do talento, o dono recebe um Toast "atingiu o talento máximo de <stat> na academia!" (`GymService`, Notify).
-- 22/12/2026 (pedido do usuário): escolher um brainrot com muitos na mochila congelava o jogo, porque a grade montava todos os cartões no mesmo quadro. Agora só existem os que estão à vista e uma linha em volta (`Client/UI/LazyGrid`), nas duas grades: a desta janela e a flutuante da mochila (`PedestalPicker`, também dos pedestais). E a janela redesenha no máximo uma vez por quadro. Falta o teste do usuário.
+- 22/12/2026 (pedido do usuário): escolher um brainrot com muitos na mochila congelava o jogo, porque a grade montava todos os cartões no mesmo quadro. Agora só existem os que estão à vista e uma linha em volta (`Client/UI/LazyGrid`), na grade desta janela (e na flutuante da mochila, removida em 25/12/2026). E a janela redesenha no máximo uma vez por quadro. Falta o teste do usuário.
 
 #### Letreiro com o halter (23/12/2026, pedido do usuário)
 - Em cima do meio das três máquinas, em todos os terrenos: um halter 3D girando inclinado e, a cada 5,7 s, dando um pulo com uma volta a mais, com "ACADEMIA" embaixo. É o mesmo esquema da moeda do Cofre (Cofre e vitrine). Halter e texto 30% maiores e o conjunto uns 2 studs mais baixo desde 23/12/2026 (pedido do usuário; meio do texto a 13,6 do piso, era 16). Aparece com o seu personagem a até 121 studs (`Sign.Distance`; era 55, +120% a pedido do usuário no mesmo dia), com a câmera em qualquer zoom.
 - Modelo: `tools/modelgen/halter.py` → `assets/models/Halter` e `Config/BlockModels/Halter`. Partiu do halter do usuário (dois halteres de 3 caixas): ficou um só, com pegada de aço riscada, **uma anilha vermelha de cada lado** (a 2ª, menor, saiu a pedido dele; a cor também é pedido dele, era ferro azulado) e a ponta de aço.
 - Código: `Client/Controllers/GymSignController` (só no cliente); números em `GymConfig.Sign`. O pulo é o `VaultCoin.hop`, o mesmo da moeda.
 - Textura subida em 23/12/2026 com o OK do usuário (id em `textures.json` "Halter"). Mudou a pintura = mostrar, subir `assets/models/Halter/atlas.png` de novo, trocar o id e rodar `python -I tools/modelgen/halter.py --luau`. Falta o teste no Play.
+
+**Lugar das máquinas** (26/12/2026, pedido do usuário: estavam coladas no canto): espalhadas entre a casa e o muro, com uns 3 studs entre elas; X no piso em `PLACE` do `tools/plots/new_gym` (esteira -21,2, saco -29,2, colchonete -37,2).
+
+**3ª versão da esteira e do saco** (26/12/2026, pedido do usuário: ao lado da casa a 2ª era "muito destoante", o metal "parecia pedra" e "tudo sem detalhe"; aprovada e nos 8 terrenos no mesmo dia, falta o teste no Play): cores da casa (vermelho da telha, ferro do lampião, vidro escuro, dourado da maçaneta) e um desenho por face (`DRAW` no `make_gym.py`). Metal = chapa lisa com brilho inclinado inteiro e parafuso, nunca lasquinha. Esteira ganhou tampa do motor, botões e tela com batimento; saco ganhou cinta com fivela e corrente de ferro (a etiqueta com luva de boxe saiu, pedido dele). Colchonete igual (os ids dele continuam). A versão de antes está em `backups/academia versao 2`. Para comparar com a casa, importar o `Cottage.fbx`: rodar o `build_shaded` regrava as texturas dela.
 
 ### Placa do terreno
 
@@ -1948,7 +1997,7 @@ Faz parte de [Luta e Torre](pve.md).
 
 #### Nada dura para sempre (12/11/2026, pedido do usuário)
 Todo enfraquecimento dura pelo menos 1 turno (`CombatConfig.MinDebuffTurns`): o motor (`debuffTurns` no `BattleEngine`) e a briga (`BrawlSkills.addDebuff`) trocam `Turns` ausente ou 0 por esse mínimo. Os dois que eram "até o fim da luta" ganharam duração: Brr Es Teh Patipum (−20% de Velocidade, agora 2 turnos) e La Vaca Saturno Saturnita (inimigos começam 25% mais lentos, agora por 3 turnos; o evento `Debuff` do início manda `Turns` e o ícone mostra os turnos).
-- **Remover um buff de tempo** (24/12/2026, pedido do usuário): clicar no quadrado abre a pergunta "Remover este buff?" (`ConfirmDialog`); confirmou = some na hora e o remote `RemoveBuff` tira no servidor (`LuckService:RemoveBoost`, sinal `Removed`, que desliga as Sandálias do Vento). No dedo, o 1º toque mostra o balão e o 2º pergunta. Os sem prazo (rebirth, iscas, itens do próximo ovo) não saem por aqui.
+- **Remover um buff de tempo** (24/12/2026, pedido do usuário): clicar no quadrado abre a pergunta "Remover este buff?" (`ConfirmDialog`); confirmou = some na hora e o remote `RemoveBuff` tira no servidor (`LuckService:RemoveBoost`, sinal `Removed`, que desliga as Sandálias do Vento). No dedo, o 1º toque mostra o balão e o 2º pergunta. Os sem prazo (rebirth, iscas, itens do próximo ovo) não saem por aqui. Desde 25/12/2026 (pedido do usuário) o tempo da pergunta corre ao vivo e a janela fecha sozinha quando o buff acaba (`ConfirmDialog` opção `Live`: função do texto, nil = fecha).
 - Os buffs do canto de baixo à esquerda (`LuckService`) pausam quando o jogador sai e voltam ao entrar (14/11/2026; ver [Máquina de Vendas](lojas.md)).
 
 #### Chip de Sorte no HUD (15/11/2026, pedido do usuário)
@@ -2194,6 +2243,7 @@ Pedido do usuário: o extra do estouro (por turnos) é PopBonus × o dano que o 
 #### Stats
 - **Nerf de 24/12/2026 (pedido do usuário):** Vida 2.200 >> 2.000, Ataque 224 >> 200, Velocidade 188 >> 190 (200 por pouco tempo no mesmo dia: ganhava 62% do Tung com 3★) e cada golpe 50% >> 40% do Ataque.
 - Poder 9.625 >> 8.718 (Tung 9.612). Na Arena 14.421 >> 13.000 (Tung 15.941).
+- **Nerf de 25/12/2026 (pedido do usuário):** Vida base 2.000 >> 1.800.
 - Antes os stats saíam do Tung com o mesmo Poder; agora são do usuário, não refazer pelo Tung.
 
 #### Regra
@@ -2215,6 +2265,20 @@ Pedido do usuário: o extra do estouro (por turnos) é PopBonus × o dano que o 
 - **Saída** (23/12/2026, pedido do usuário: os quadros finais duravam muito e pareciam parados): 5 quadros, o último só risquinhos, com as duas pontas de cada corte andando e a curva girando para dentro, como no corte da Execução. Folha em duas fileiras (`Columns` 5, `SpriteBurst`). A versão de antes está em `assets/models/Morbura/guardadas/garrada_1` (rbxassetid://86737002874573).
 - `BattleFxConfig.Claws`: começa 0,1 s antes do 1º dano, no centro do alvo, uma por ataque. Se o 1º golpe for esquivado e o 2º acertar, aparece no 2º.
 - Subida em 23/12/2026 com o OK dele: rbxassetid://95572932176042. Textura do modelo (`atlas.png`): rbxassetid://134922241494789.
+
+#### Pose depois do golpe (25/12/2026, pedido do usuário)
+- Animação `ready`: curvada, pernas abertas, uma garra de cada lado do corpo, brava e ofegante, no jeito do Drifter do Deadlock. O `attack` agora termina nela, sem passar pelo parado.
+- Segura 1,5 s e volta para o `idle` em 0,45 s, com um passinho. Dura o mesmo em 2x.
+- Voltar de costas para o lugar não tira a pose; ir para a frente ou outra animação tira, e depois vem o parado normal. Só outro golpe traz ela de volta. O tremor de levar dano não tira (os espinhos tirariam em todo golpe).
+- Código: `BlockAnimConfig` `Ready` + `BlockAnimController` (vale para qualquer espécie que tiver a animação). Gerador `tools/modelgen/morbura_anims.py` (`READY`, `ready`). Conferir: `lune run tools/battlesim/ready_check`.
+
+#### Duas poses paradas (25/12/2026, pedido do usuário; aprovadas no vídeo)
+- `idle` (a garra no ombro) e `idle_model` (meio modelo: quadril jogado, garra vermelha na cintura, braço azul largado). As duas valem igual.
+- A cada 8 s parada: 40% de trocar de pose (`idle_to_model`/`model_to_idle`, 1,1 s, dois passinhos) ou um gesto. Parou de andar, acabou um gesto, outra animação ou a pose de combate: 50% de ficar em cada uma.
+- Gestos e pose de combate têm uma versão para cada pose (`..._model`), que sai dela e volta para ela: nada pula.
+- Os três gestos da pose de modelo são animações próprias (o usuário recusou os do idle só com outro começo: torciam o braço). O peso fica na perna esquerda, a mão da cintura não sai do quadril, a mão que age sobe por fora, e na mandona ela bate a perna solta. Braço que sobe até a cabeça = `loose_arm` (sentido do braço e do antebraço), nunca só o lugar da mão: o cotovelo dava a volta.
+- Fim da troca e dos gestos: o `BlockAnimController` mistura a rotação de verdade (`blendTurns`), nunca os três ângulos somados: a mesma pose pode vir escrita de dois jeitos e o braço dava a volta por dentro do corpo (25/12/2026). O `ready_check` mede o giro de cada osso por quadro.
+- Código: `BlockAnimConfig` `SecondIdle` (`Chance`, `Other`) + `BlockAnimController` (`bases`); serve para qualquer espécie. O gerador tira os quadros que caem na reta entre os vizinhos (`thin`). Conferir: `lune run tools/battlesim/ready_check`.
 
 #### Som
 - 23/12/2026 (pedido do usuário): os mesmos sons de corte da espada do Cappuccino. O de bater toca uma vez por ataque e o de acertar em cada um dos 2 golpes (`BattleFxConfig` `AttackSounds.Morbura` e `HitSounds.Morbura`, no lugar do soco).
@@ -2244,6 +2308,40 @@ O veneno não entra na conta do Poder. Falta medir em times de 3.
 #### Falta
 - Fotos dela para as telas (sem foto, aparece em 3D).
 - Teste do usuário nos ovos, na Torre e na Arena.
+
+### Habilidade Que Vergonha
+
+· [Brainrots e ovos](ovos.md). Dono: **Beegy** (Prismático; estátua dourada nariguda, adolescente sem tato social). Vida 3.400, Ataque 120, Velocidade 140 (do usuário). Nome da habilidade é nosso.
+
+#### Regra
+- Cada ataque ou habilidade que acerta ele dá uma carga (no máximo uma por turno do oponente, como as outras cargas). Com **3 cargas** ele se encolhe na hora.
+- Encolhido por **5 turnos globais**: imune a dano e sem atacar. No fim levanta e **cura 20% da Vida máxima** (30/40/50% com 1/2/3 estrelas).
+- Golpe nele encolhido = **zero de dano**: não ativa Cacto, Maçã Dourada, roubo de vida nem a carga dele; não pega atordoamento, lentidão, veneno, corta-cura. Queimadura passa sem tirar Vida; veneno espera.
+- Atordoado quando encolhe: o atordoamento sai. Dentro da bolha do Aquapim: só encolhe depois que ela estoura.
+- **Arena**: 5 segundos (`ArenaSeconds`), porque lá 5 turnos seriam 12,5 s. Escolha nossa.
+- Piñata: ele não apanha lá, então a habilidade não aparece.
+- Código: efeito `Cower` em `BattleEngine` (`cowering`, `cowerFlush`, `cowerLeave`), eventos `Cower`/`CowerHold`/`CowerOut`, `Immune` no golpe. Conferir: `lune run tools/battlesim/beegy_check`.
+
+#### Tela
+- `Client/UI/CowerFx`, números em `BattleFxConfig.Cower`: "cower" (mão no rosto, outra na virilha) → "cower_idle" (tremendo) → "cower_out" (espia, levanta e disfarça). "Modo cinetose": quase não treme.
+- Golpe nele: número **0** com o dobro do tamanho, passada de brilho **branca** como a dos Dourados e um dos dois sons do usuário (125897531345782, 94800871244284), no lugar do som normal.
+- Ícone de escudo "Imune a dano" com os turnos que faltam.
+
+#### De onde sai (25/12/2026, pedido do usuário)
+- É **Prismático** (nasceu como Mítico e mudou no mesmo dia). Sai em todo ovo com Prismático e na pesca, com a mesma chance dos outros, menos no Ovo da Natureza, que tem lista própria.
+- A fatia de Prismático de cada ovo não mudou: agora divide por 6. [Tabela de ovos e ouro](ovos.md)
+
+#### Sempre Dourado (25/12/2026, pedido do usuário)
+- Todo Beegy que sai de ovo ou da pesca é **Dourado**, a não ser que venha **Arco-íris** (chance normal). Vale também na fusão (nunca perde), nos robôs do PvP e nos que já estavam em saves.
+- O Dourado dele não muda a pintura: nada de imagem dourada passando nem metal, só os brilhinhos. O brilho branco ao apanhar encolhido continua. O Arco-íris é o normal de todos.
+- No filtro de brainrots ele conta como normal: marcou o Beegy, o Dourado sai.
+- Inimigos da Torre, Abismo e Masmorra seguem a mutação de cada andar (sem ela, só não têm os brilhinhos).
+- Código: `MutationConfig.SpeciesDefault`/`OwnLook`. Conferir: `lune run tools/battlesim/default_mutation_check`.
+
+#### Força (simulador, 200 lutas por turnos e 100 na Arena, times de Míticos e Prismáticos)
+- Por turnos: 60% de vitórias sem estrela e 64% com 3 (os outros Prismáticos: 44–87% e 50–69%). Arena: 31% e 39%, a menor entre os Prismáticos (36–80% e 41–67%).
+
+#### Situação
 
 ### Habilidade Pedrada
 
@@ -2729,7 +2827,7 @@ golpe levado), Cappuccino (esquiva que volta no crítico), Odin (Ataque sobe por
 - Pneu da Boneca Ambalabu e Arrancada do Tracotucotulu Delapeladustuz (27/11/2026): `BattleFxConfig.RushSounds` = UM dos dois sorteado ao começar (92064318020143, que corta em 1,25 s com 0,4 s de fade out pelo item da lista, ou 131556057993846), 0,315 (era 0,45). Pneu: `startTire` (Torre/Chefão/Duelo) e `tireSpin` (Arena); Arrancada: evento `Initiative` com `Passive` (a das skills vem sem e não toca). Briga do Coliseu sem som. Atropelados tocam o som de levar golpe normal. Item da lista `Ids` aceita `Duration`/`FadeOutLast` próprios (`UiSound`).
 - Explosão (27/11/2026): `Client/UI/ExplosionSound` com `BattleFxConfig.ExplosionSounds` (78626595631946, 18245316227, 72888024559971 e, desde 27/11/2026, 139771888058836 15% mais baixo (`VolumeScale` 0,85); um sorteado, 0,34 >> 0,3 (27/11/2026, -12%), no máximo 1,5 s com 0,4 s de fade out). Bombas do Bombardiro (`dropBomb`; Arena e briga pelo `BrawlFx.bombs`, briga em 3D), Napalm do Bombombini (Torre; Arena no `strikeHit`) e explosão ao cair do Bombombini (`DeathBlast`, um som só para as duas explosões). Esses golpes não tocam o som de levar golpe. Bolas de fogo do Vulcão já tinham som próprio.
 - Levar golpe (27/11/2026: de TODO golpe que acerta, básico ou de habilidade como a onda do Tralalero, revide, Za Warudo): `Client/UI/HitSound.play(event, espécie)` na hora da balançada "hurt" (`strikeEvent` no `BattleController`, `strikeHit` no `ArenaBattleController`). Golpe com som próprio toca só o dele: revide com `CounterSounds`, mordida `PassiveHitSounds` (agora também na Arena). Golpe que estoura a bolha toca os dois (o de levar golpe e o do estouro). Queimadura e espinhos não tocam (não são golpe). `BattleFxConfig.HitSounds` (pela espécie de quem BATE; só quando acerta, sem esquiva); Cappuccino = espada, 2 sons (128993939721018, 104212131439216), 0,126 (era 0,105, +20%), mesmo tom sorteado. `Default` = soco, 4 sons (83603409008455, 139691026616274, 9117969878, 73017895912404), volume 0,15 >> 0,105 (27/11/2026, -30%), o 83603409008455 e o 109316755832781 (27/11/2026) sempre 30% mais baixos (`VolumeScale` 0,7 no item da lista) e tom sorteado de 25% mais grave a 10% mais agudo (`PitchMin` 0,75 / `PitchMax` 1,1, no `UiSound`; regra de todo som de levar golpe: linha sem PitchMin/PitchMax usa os do Default, no `HitSound`).
-- Golpe às vezes sem som (28/11/2026, reclamação do usuário; não era carregamento: os sons já são aquecidos ao entrar). Medido no Studio (`AudioPlayer` → `AudioAnalyzer`, pico do RMS): socos 0,57–0,75, mas o 73017895912404 só 0,28 e curto (0,4 s), e a espada 128993939721018 0,17 (a outra 0,38). O fade out de 0,5 s pegava o som curto inteiro, então ele já começava sumindo. Agora `VolumeScale` 1,85 e 2,15 neles e `FadeMaxShare` 0,5 nos `HitSounds` (o fade pega no máximo a 2ª metade do som, `SoundPool.run`).
+- Golpe às vezes sem som (28/11/2026, reclamação do usuário; não era carregamento: os sons já são aquecidos ao entrar). Medido no Studio (`AudioPlayer` → `AudioAnalyzer`, pico do RMS): socos 0,57–0,75, mas o 73017895912404 só 0,28 e curto (0,4 s), e a espada 128993939721018 0,17 (a outra 0,38). O fade out de 0,5 s pegava o som curto inteiro, então ele já começava sumindo. Agora `VolumeScale` 1,85 e 2,15 neles e `FadeMaxShare` 0,5 nos `HitSounds` (o fade pega no máximo a 2ª metade do som, `SoundPool.run`). Desde 25/12/2026 a espada 104212131439216 (Cappuccino e Morbura) começa em 0,12 s (`StartAt`).
 - Bater em metal (02/12/2026, pedido do usuário): `BattleFxConfig.ShieldHitSounds` (83740975910780, 9113133597, 9119072674 com `VolumeScale` 0,7), um sorteado, tom do soco, volume 0,105 >> 0,13125 >> 0,144375 (02/12/2026, +25% e +10%). Golpe que acerta escudo (`Absorbed` > 0 no evento) = som de metal + o de levar golpe; no Frigo Camelo (`MetalSpecies`) sempre só o de metal, com ou sem escudo (revide e mordida continuam com o som deles). `HitSound.play(event, espécie de quem bate, espécie de quem leva)`.
 - Bater no coco (02/12/2026, pedido do usuário): `BattleFxConfig.CocoHitSounds` (9120888980, 9120888847, 9120888730), um sorteado, volume e tom do soco. Golpe no Burbaloni DENTRO do coco (Casca de Coco, `CocoShell.isInside` na hora do golpe) = só o som do coco, no lugar do de levar golpe; escudo ainda soma o de metal; revide e mordida ficam com o som deles. Fora do coco = soco normal.
 - Glorbo: `BattleFxConfig.PassiveHitSounds` (golpe com a passiva). Cappuccino: revide `BattleFxConfig.CounterSounds` (som 105543594509038, volume 0,23 desde 27/11/2026 (era 0,45, depois 0,34 e 0,255), evento `Counter`, luta por turnos e Arena; a briga do Coliseu não tem som). Bolha do Prr Prr Aquapim: lançar e estourar, ver [Habilidade Bolha](combate.md).
@@ -4888,7 +4986,7 @@ Criada em 18/11/2026, a pedido do usuário, pelas referências dele (carrinhos d
 - [MissionConfig](data/MissionConfig.json) (5 KB)
 - [AchievementConfig](data/AchievementConfig.json) (7 KB)
 - [IndexConfig](data/IndexConfig.json) (1 KB)
-- [PatchNotesConfig](data/PatchNotesConfig.json) (96 KB)
+- [PatchNotesConfig](data/PatchNotesConfig.json) (101 KB)
 
 ## Resumo
 
@@ -5101,7 +5199,7 @@ Pedido do usuário em 24/11/2026. Ligada a Brainrot Fighter, [Telas do jogo](flu
 #### Como escrever uma nota
 - A cada commit que o usuário pedir: entrada nova em `Shared/Config/PatchNotesConfig.List`, Version = a última + 1 (começa no 1).
 - Date/Time = hora do commit (Brasília). Title opcional.
-- Seções, nesta ordem (24/12/2026, pedido do usuário; da versão 30 em diante): Novidades (sempre a primeira; as de brainrot no topo dela, brainrot novo é novidade), Mudanças em brainrots (só os que já existiam: buffs, nerfs, reworks, alterações e visual; menos correção), Mudanças gerais, Visuais, Correções. Dentro das duas seções de mudanças: primeiro todos os (REWORK), depois os (BUFF), depois os (NERF), depois o resto (sem etiqueta); sub-tópico fica com a linha dele. Também existe O que aconteceu (essas ganham cor; outras ficam douradas).
+- Seções, nesta ordem (24/12/2026, pedido do usuário; da versão 30 em diante): Novidades (sempre a primeira; as de brainrot no topo dela, brainrot novo é novidade), Mudanças em brainrots (só os que já existiam: buffs, nerfs, reworks, alterações e visual; menos correção), Mudanças gerais, Visuais, Diversos (24/12/2026, pedido do usuário: ajuste pequeno, como o tempo dos gestos dos brainrots parados), Correções. Dentro das duas seções de mudanças: primeiro todos os (REWORK), depois os (BUFF), depois os (NERF), depois o resto (sem etiqueta); sub-tópico fica com a linha dele. Em "Mudanças em brainrots" (24/12/2026, pedido do usuário): um subtítulo por brainrot (linha `# Nome` no `PatchNotesConfig`) e essa ordem vale dentro de cada um, sem repetir o nome nas linhas; o que vale para muitos fica no último, "Vários brainrots". Visual que estava errado e foi consertado (ex.: folha que brilhava com a luz) é Correção, nunca Visuais (24/12/2026, corrigido pelo usuário). **Nunca anunciar mudança nas próprias notas de atualização** (24/12/2026, pedido do usuário), e a mesma coisa nunca aparece em duas seções. Também existe O que aconteceu (essas ganham cor; outras ficam douradas).
 - Linhas no formato do usuário: "coisa: antes >> depois (NERF)" ou "(BUFF)"; NERF fica vermelho, BUFF verde. Só o que o jogador sente, sem nome de código. "(REWORK)" (roxo, 28/11/2026) = a coisa mudou de jeito (raridade, efeito), com sub-tópicos do que mudou.
 - Só o que o jogador já alcança (24/11/2026); cada linha se entende sozinha, com o nome inteiro da coisa; valor por raridade = sub-tópico por raridade (linha com dois espaços na frente, mostrada com "-" recuado).
 - Título de seção sempre com borda preta, em qualquer cor (23/12/2026, pedido do usuário; antes só o de Correções tinha).
@@ -5111,6 +5209,7 @@ Pedido do usuário em 24/11/2026. Ligada a Brainrot Fighter, [Telas do jogo](flu
 - Patch 2 (24/11/2026): "Titãs, Index e Blitz", tudo desde o Patch 1.
 
 - Patch 31 (24/12/2026): visuais novos de seis brainrots, Cappuccino, Tralalero e Morbura, tudo desde a versão 30.
+- Patch 32 (24/12/2026): troca dos ovos sem travada, botão Largar e correções, tudo desde a versão 31.
 
 #### Código
 - `Client/Controllers/PatchNotesController` (folha + janela), `Shared/Config/PatchNotesConfig` (lista), `Theme.HudIcons.PatchNotes` (imagem `assets/ui/hud/PatchNotes.png`; vazio = 📄), `DevToggle.PatchSize`.

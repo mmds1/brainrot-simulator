@@ -3,7 +3,7 @@
 > Espécies, raridades, stats, nível, talento, tamanho, estrelas e fusão, mutações, moedas/s e diamantes de cada um.
 
 **Números atuais (JSON gerado do jogo):**
-- [SpeciesConfig](data/SpeciesConfig.json) (46 KB)
+- [SpeciesConfig](data/SpeciesConfig.json) (47 KB)
 - [BrainrotConfig](data/BrainrotConfig.json) (1 KB)
 - [SizeConfig](data/SizeConfig.json) (2 KB)
 - [MutationConfig](data/MutationConfig.json) (1 KB)
@@ -32,7 +32,7 @@ Cada brainrot é uma **espécie** (`SpeciesConfig`: nome, raridade, stats base, 
 As habilidades de cada espécie, com o texto e os números por estrela, estão no `data.json` do simulador (`../data.json`, campo `Species`).
 
 Mochila: até o limite de brainrots, abas Brainrots/Ovos/Itens/Peixes/Artefatos, presets de time 1/2/3, filtros, "Equipar melhores",
-lixeira, painel dos pedestais e mini academia. Index: coleção de espécies por raridade com prêmio em 💎 ao completar cada raridade e recordes (maior tamanho, mutação mais rara).
+lixeira. Index: coleção de espécies por raridade com prêmio em 💎 ao completar cada raridade e recordes (maior tamanho, mutação mais rara).
 
 
 ---
@@ -190,7 +190,7 @@ Stats de todos os brainrots (13/11/2026; Odin Lendário em 14/11/2026, stats × 
 | Brainrot | Vida mín | Vida máx | Ataque mín | Ataque máx | Velocidade mín | Velocidade máx |
 |---|---:|---:|---:|---:|---:|---:|
 | Tung Tung Tung Sahur | 2.200 | 35.112 | 280 | 4.469 | 150 | 2.394 |
-| Morbura | 2.000 | 31.920 | 200 | 3.192 | 190 | 3.032 |
+| Morbura | 1.800 | 28.728 | 200 | 3.192 | 190 | 3.032 |
 | Brr Brr Patapim | 2.840 | 45.326 | 160 | 2.554 | 120 | 1.915 |
 | Morangofanto | 3.390 | 54.104 | 160 | 2.554 | 100 | 1.596 |
 | Tralalero Tralala | 1.750 | 27.930 | 190 | 3.032 | 210 | 3.352 |
@@ -405,6 +405,7 @@ Ovo na cabeça (12/11/2026, pedido do usuário): o MESMO tamanho do ovo no chão
 - **Degradê no modelo inteiro** (21/11/2026, mais tarde, pedido do usuário: "o modelo inteiro como uma coisa só", sem faixas duras): cada face sólida ganha um `Texture` "RainbowStripe" por cima (55% transparente desde 21/11/2026, 30% mais fraco a pedido do usuário; era 35%; `Stripes.Transparency`) com o degradê do arco-íris de `tools/paint_rainbow_stripes.py` (`assets/ui/mutations/RainbowSum.png` e `RainbowDiff.png`, vai e volta pelas cores). `BrainrotModel.addStripes` calcula, pela posição da face no MODELO parado, o ladrilho (1/|a|, 1/|b|) e qual imagem (Sum = f(x+y), Diff = f(x−y)); `moveStripes` anda o `OffsetStudsU` pela fase (MutationFxController, 20 vezes por segundo; vale depois do `ScaleTo`). Resultado: o arco-íris passa de um cubo para o outro sem emenda, na diagonal `Stripes.Direction`. Sem os ids das imagens volta para a cor por face. Por baixo: textura com as cores do brainrot (`Tint` branco). Direções u/v de cada face em `FACE_AXES` (do `bbmodel_to_luau.py`; Bottom é palpite). O `BlockAnimController` não mexe nesses Texture. Peça só de textura (invisível, ex.: boca do Bombardiro; 26/11/2026, pedido do usuário) não ganha listra (cobriria os buracos): as texturas dela levam o atributo `RainbowFace` e são tingidas na cor do lugar (`BrainrotModel.tintFaces`), andando junto no `MutationFxController` (`entry.faces`); o desenho pega o arco-íris e os pixels transparentes continuam vazados. Mesma conta das listras (26/11/2026, bug do usuário: andava num ritmo diferente): `StripeStart` do centro da face pela `Stripes.Direction`/`Spread`, cores da imagem (`faceTint`, `STRIPE_COLORS`), força = 1 − `Stripes.Transparency`.
 - Mina por mutação (20/11/2026): `MineConfig.Expedition.Amount.MutationItems` (Dourado +2, Arco-íris +4 itens; caixas metade), `Luck.Mutation` (+50% / +150%), `Return.Mutation` (+5% / +15% de voltar). Carrinhos com estrela e ícone da mutação em cima (`HeadStar`, `MineController.drawCart`).
 
+- **Dourado 20% mais fraco** (25/12/2026, pedido do usuário; ficou 40% por algumas horas e ele voltou para 20%): metal + degradê cobriam 80% da pintura do brainrot, agora 64% (`TextureTransparency` 0,44, `Stripes.Transparency` 0,64, `FaceMaskTransparency` 0,56, `Tint` 255, 225, 107). A casca dos ovos (`EggLook`) não mudou; os enfeites dos ovos Dourados usam o `Look` e também ficaram mais fracos. Os mesmos números ficam no `tools/thumbs/render.py` (`GOLD_*`). Fotos dos brainrots
 - **Degradê dourado** (18/12/2026, pedido do usuário: "a imagem do arco-íris, mas dourada", mantendo o brilho branco): `Look.Stripes` do Dourado = camada "MutationStripe" por cima do metal (`BrainrotModel.addStripeLayer`, mesma conta das listras do Arco-íris; imagens `assets/ui/mutations/GoldSum.png`/`GoldDiff.png` de `tools/paint_rainbow_stripes.py --mutation gold`, tons de ouro sem branco). Anda pela fase (`BrainrotModel.stripeSpeed`, 0,42 volta/s). A passada de brilho branco continua: a peça e a textura de baixo clareiam e a camada fica `ShineFade` (85%) mais transparente na faixa, então o branco aparece por cima do dourado. Faces só de textura (máscara dourada) ganham a cor do lugar no degradê (`MutationStripeFace`, `Stripes.Colors` = as da imagem). Sem os ids = só o metal de antes. Ovo Dourado: 2ª película `MutationStripeLayer` (1,5% maior que a de metal) com a imagem, girando e sumindo no clarão (`EggLook.StripeTexture`).
 
 #### Ovo Dourado / Arco-íris (21/11/2026, pedido do usuário)
@@ -419,6 +420,7 @@ Ovo na cabeça (12/11/2026, pedido do usuário): o MESMO tamanho do ovo no chão
   - **Sem espessura à vista** (24/12/2026, pedido do usuário: "volte a ser 2D"): as plaquinhas têm 0,002 stud (`PLATE_STUDS` no `BlockModel`; eram 0,02, e nos brainrots grandes dentes, pelos e folhas pareciam blocos). Nunca engrossar de novo.
   - Folha encostada no corpo acende na passada de brilho junto com o cubo de trás (atributo `PlateHost`), senão a silhueta dela aparecia.
   - **Faces quase coladas** (24/12/2026, pedido do usuário: boca do Bombardiro e do Tralalero, retalhos em volta do olho): o Roblox desenha a imagem de uma face um pouco à frente dela, então a face escondida a menos de uns 0,02 stud atrás de outra aparecia por cima, pintada duas vezes. `python -I tools/cube_insets.py` (rodar DEPOIS do `cut_plates.py` quando um modelo mudar; `--report` lista) gera `Config/CubeInsets`: a face de trás anda para dentro até sobrar 0,022 stud. Vale só no modelo com mutação (`BlockModel.build(id, true)`, atributo `SolidRig`, que o `BlockAnimController` lê). **Nariz do Glorbo** (24/12/2026, bug do usuário): o recuo abria uma fresta embaixo da peça apoiada na face; agora a de trás só recua até onde não abre fresta e a da frente cresce no resto. E a imagem da face coberta vazava na emenda como um pontilhado: ela sai de onde outra peça cobre (`Config/CoveredFaces`, gerado pelo mesmo script), e o pedaço à vista fica numa plaquinha.
+  - **Folha que forra uma face sem imagem vai para a frente** (24/12/2026, print do usuário: o miolo preto do pneu da Boneca Ambalabu ficou dourado): o `cube_insets.py` empurrava as 4 folhas pretas para trás do ouro. Agora elas ficam à vista, como antes.
   - O modelo pintado fica guardado por espécie + mutação (`BrainrotModel.build`). Quem anda com as plaquinhas é o `BlockAnimController`.
   - **Modelo ou atlas mudou = rodar o `cut_plates.py` de novo.** E refazer as fotos (Fotos dos brainrots).
 
@@ -429,6 +431,9 @@ Ovo na cabeça (12/11/2026, pedido do usuário): o MESMO tamanho do ovo no chão
 - 08/12/2026: nome nas lutas (turnos, Arena) e na tabela de brainrots com o emoji da mutação (`MutationConfig.suffix`: ✨ Dourado, 🌈 Arco-íris); antes era ✨ em todas.
 - 17/12/2026: máscaras dos outros 25 brainrots chegaram a ser feitas e subidas, mas o usuário pediu para voltar: as folhas/bocas 2D deles ficam como eram (só a tinta). Só o Bombardiro tem máscara.
 - 17/12/2026 (bug do usuário, print do Bombardiro): a boca/dentes Dourados dele ficavam chapados e mais claros que o corpo porque ele era o ÚNICO com máscara no Dourado, e ela cobria 75% (`FaceMaskTransparency` 0,25). Agora 0,4 = 60% dourado + 40% textura, a mesma mistura do corpo; (só ele tem máscara).
+
+#### Espécie que nunca é normal (25/12/2026, pedido do usuário)
+- O Beegy é sempre Dourado ou Arco-íris (`MutationConfig.SpeciesDefault`), e o Dourado dele fica com a pintura dele, só com os brilhinhos (`OwnLook`). [Habilidade Que Vergonha](combate.md)
 
 ### Estrelas e fusão
 
