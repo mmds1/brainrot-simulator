@@ -343,6 +343,16 @@ Pedido do usuário: o extra do estouro (por turnos) é PopBonus × o dano que o 
 - `BattleFxConfig.Claws`: começa 0,1 s antes do 1º dano, no centro do alvo, uma por ataque. Se o 1º golpe for esquivado e o 2º acertar, aparece no 2º.
 - Subida em 23/12/2026 com o OK dele: rbxassetid://95572932176042. Textura do modelo (`atlas.png`): rbxassetid://134922241494789.
 
+#### Golpe com o antebraço que entorta (26/12/2026, pedido do usuário; aprovado por ele no vídeo, falta ver no jogo)
+- Antes a cabeça ia tão para a frente quanto as mãos (2,8 a 3,1 studs contra 2,6 a 3,2). Agora, no dano, as garras chegam a 5 (3,7 na 1ª versão: o usuário pediu mais exagero, a mão mais para a frente) e a cabeça fica em 1,8 (2,4 no máximo, depois).
+- Ela para mais longe do alvo: `Reach` 3,8 >> 5,6 no `BlockAnimConfig`.
+- Descida: por uns 3 quadros o antebraço fica para trás, entortado como uma vara rápida demais; no dano endireita de uma vez e a mão estica para a frente, e volta ao tamanho em 0,1 s.
+- O antebraço são 3 gomos (`Fore`, `Middle`, `Hand`, soltos embaixo do cotovelo). Só o golpe mexe neles. Números em `GOMOS` e conta em `whip` (`tools/modelgen/morbura_anims.py`).
+- Cortados pelo `Model.slice_y` do `core.py`: cada gomo mostra um pedaço da mesma área do atlas, então não precisa subir textura nova. O `cube_insets.py` não afina gomos do mesmo antebraço (daria degraus no Dourado e no Arco-íris).
+- **Uma garra de cada vez** (26/12/2026, pedido do usuário): a azul bate no 1º dano (0,32 s) e a vermelha no 2º, 0,12 s depois (`GAP` do gerador = `CombatConfig.TwinStrike.Gap`: mudou um, mudar o outro). O tronco gira de um lado para o outro; a achatada grande é só na 2ª. O golpe ficou 0,08 s mais comprido (1,04 s).
+- **O corpo inteiro acompanha** (26/12/2026, pedido do usuário: estava "duro, meio morta"): o quadril puxa, o tronco gira e tomba para o lado da garra, a cabeça chega um instante depois, o peso troca de perna, o pé da frente pisa na 2ª, e cabelo, saia e orelhas chicoteiam atrasados.
+- A garrada em pixel art ainda mostra os cortes das duas mãos juntos, no 1º dano.
+
 #### Pose depois do golpe (25/12/2026, pedido do usuário)
 - Animação `ready`: curvada, pernas abertas, uma garra de cada lado do corpo, brava e ofegante, no jeito do Drifter do Deadlock. O `attack` agora termina nela, sem passar pelo parado.
 - Segura 1,5 s e volta para o `idle` em 0,45 s, com um passinho. Dura o mesmo em 2x.
@@ -419,6 +429,33 @@ O veneno não entra na conta do Poder. Falta medir em times de 3.
 - Por turnos: 60% de vitórias sem estrela e 64% com 3 (os outros Prismáticos: 44–87% e 50–69%). Arena: 31% e 39%, a menor entre os Prismáticos (36–80% e 41–67%).
 
 #### Situação
+
+### Habilidade Print
+
+· [Brainrots e ovos](ovos.md). Dono: **Sharex** (Prismático; detetive robô com cabeça de câmera). Vida 1.700 (a do Tung menos 500), Ataque 100, Velocidade 320 (do usuário). Nome da habilidade é nosso.
+
+#### Regra
+- Cada ataque dele dá uma carga (bolinhas, [Luta e Torre](pve.md)). Com **2 cargas**, o próximo ataque ou habilidade que for causar dano em **outro** brainrot do time dele é anulado e as cargas zeram. Nunca protege ele mesmo.
+- Vale o **ataque inteiro** naquele aliado: as 3 pancadas do Tung, a rajada do Bobrito. Golpe em área: só o primeiro atingido é protegido. Escolha nossa.
+- Golpe anulado não faz nada: sem dano, atordoamento, veneno, bolha, espinhos nem carga de quem levou.
+- Contam: ataque, habilidade, revide, bolha do Aquapim, explosão de quem cai e de escudo. Não contam: espinhos, veneno, queimadura e raio dos estilhaços.
+- Esquiva vem antes: golpe esquivado não gasta a foto. Atordoado, congelado ou na bolha ele não fotografa (as cargas esperam).
+- A foto também **cura 15% da Vida máxima do protegido** (22,5/30/37,5% com 1/2/3 estrelas; pedido do usuário no mesmo dia, para ter algo que cresce). Uma cura por foto, na hora dela (`BattleEngine.photoHeal`, `Photo` no evento `Heal`). A Fragrância de Luana corta a cura. A conta é pela Vida do ALIADO, nunca a do Sharex: por isso o 15% não tem balão com número (`PassiveText.segments`; o balão mostrava a do Sharex, bug achado pelo usuário em 27/12/2026).
+- **Arena**: igual; quem bateu atrasa 0,5 s o próximo ataque e o Sharex 1,1 s (`CombatConfig.Snapshot`). **Piñata**: ninguém apanha lá, então só bate.
+- Código: efeito `Snapshot`, `BattleEngine.snapshot`, `Nulled`/`PhotoBy` no evento, carga `Shot` no `ChargeRules`. Conferir: `lune run tools/battlesim/sharex_check`.
+
+#### Tela
+- `Client/UI/SnapFx`, números em `BattleFxConfig.Snapshot`. Quem bateu trava na pancada (como no Cappuccino), ele toca "photo", a foto sai em 0,31 s: clarão na lente, obturador, clarão leve na tela (não no "Modo cinetose"), balão **PRINT!** pequeno em cima dele e **Dano anulado** no alvo. Solta 0,4 s depois.
+- Som: o arquivo tem 0,49 s de quase silêncio antes do clique; `StartAt` 0,48 pula (28/12/2026, bug do usuário: saía muito depois do clarão). Som novo: medir a onda com `AudioPlayer:GetWaveformAsync` no Studio antes de usar.
+- Balão: o do THUMP (`ThumpFx.balloon`) em azul, `tools/paint_print.py` → `assets/fx/Print.png`. No jogo desde 27/12/2026 (105921740610248).
+
+#### Medido (27/12/2026, times de 3 Prismáticos iguais em nível, sem artefatos)
+- Com a cura: vence 71% por turnos e 58% na Arena; todos com 3 estrelas, 55% e 54%. Sem a cura era 59% e 34% (outros por turnos: Cappuccino 62%, Tung 69%, Morbura 74%, Beegy 24%). Anula uns 31% dos golpes inimigos por turnos.
+
+#### De onde sai (27/12/2026, pedido do usuário)
+- Todo ovo com Prismático e a pesca, com a mesma chance dos outros, menos no Ovo da Natureza. [Tabela de ovos e ouro](ovos.md)
+
+#### Falta
 
 ### Habilidade Pedrada
 

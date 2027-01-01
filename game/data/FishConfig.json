@@ -384,12 +384,7 @@
     "OpenDelay": 0.75,
     "PromptDistance": 10,
     "PromptTag": "FishShopPrompt",
-    "SellDistance": 30,
-    "Sign": {
-      "Height": 11,
-      "Subtitle": "Venda seus peixes",
-      "Title": "🐟 Peixaria"
-    }
+    "SellDistance": 30
   },
   "Size": {
     "Bands": [

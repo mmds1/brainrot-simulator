@@ -1,7 +1,7 @@
 {
   "About": "Tudo do jogo Brainrot Fighter (Roblox): regras, sistemas, eventos, lojas, números. Arquivos estáticos, sem chave, sem servidor.",
   "AllData": "https://mmds1.github.io/brainrot-simulator/game/all-data.json",
-  "BuiltAt": "2026-12-26T17:47:38.876691300+00:00",
+  "BuiltAt": "2027-01-01T12:49:20.591071300+00:00",
   "Currencies": [
     "Moedas (💰): pedestais → Cofre, tralhas, eventos, peixes",
     "Diamantes (💎): pedestais (gastando os diamantes de cada brainrot exposto), eventos, missões, conquistas",
@@ -31,7 +31,7 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/SettingsConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/fluxo.md",
-      "GuideKB": 70,
+      "GuideKB": 74,
       "Id": "fluxo",
       "Notes": [
         "Telas do jogo",
@@ -52,7 +52,7 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/BattleTagConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/brainrots.md",
-      "GuideKB": 59,
+      "GuideKB": 60,
       "Id": "brainrots",
       "Notes": [
         "Talentos e stats",
@@ -73,7 +73,7 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/GiftConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/ovos.md",
-      "GuideKB": 76,
+      "GuideKB": 77,
       "Id": "ovos",
       "Notes": [
         "Brainrots e ovos",
@@ -96,7 +96,7 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/RebirthConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/terreno.md",
-      "GuideKB": 81,
+      "GuideKB": 82,
       "Id": "terreno",
       "Notes": [
         "Cofre e vitrine",
@@ -116,7 +116,7 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/ArtifactConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/combate.md",
-      "GuideKB": 56,
+      "GuideKB": 61,
       "Id": "combate",
       "Notes": [
         "Buffs e debuffs",
@@ -124,6 +124,7 @@
         "Habilidade Bolha",
         "Habilidade Garras de Rainha",
         "Habilidade Que Vergonha",
+        "Habilidade Print",
         "Habilidade Pedrada",
         "Habilidade Thump"
       ],
@@ -139,7 +140,7 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/TrainingConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/pve.md",
-      "GuideKB": 208,
+      "GuideKB": 210,
       "Id": "pve",
       "Notes": [
         "Luta e Torre",
@@ -176,7 +177,7 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/PinataBestConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/eventos.md",
-      "GuideKB": 151,
+      "GuideKB": 152,
       "Id": "eventos",
       "Notes": [
         "Eventos e prêmios",
@@ -218,7 +219,7 @@
         "https://mmds1.github.io/brainrot-simulator/game/data/SeaMonsterConfig.json"
       ],
       "Guide": "https://mmds1.github.io/brainrot-simulator/game/pesca.md",
-      "GuideKB": 54,
+      "GuideKB": 56,
       "Id": "pesca",
       "Notes": [
         "Píer de pesca",

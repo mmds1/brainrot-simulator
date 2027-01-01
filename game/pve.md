@@ -51,7 +51,7 @@ Abismo (05/12/2026): a terceira aba da janela da Torre, torre sem fim com rankin
   - `BattleEngine.Core` expõe `makeUnit`, `startBattle` e `takeTurn` para o `Server/Combat/ArenaEngine`, que põe posição, vagas e tempo em segundos.
 
 #### Torre (infinita, de sobrevivência) — até 12/11/2026 (ver "Torre por dificuldades" no fim)
-- `TowerService` e `TowerController`: o prompt da Torre inclinada de mármore abre a tela.
+- `TowerService` e `TowerController`: o prompt da Torre (de pedra, do Blender, desde 31/12/2026; ver Modelos do Blockbench) abre a tela.
 - A Vida passa de um andar para o outro, com um pouco de cura (`HealPerFloor`, `HealPerBoss`). Cada vitória dá **Aura (XP) a cada brainrot do time**, e não mais moedas (05/11/2026; Aura = `Coins` do andar × `TowerConfig.AuraPerCoin`). Chefes dão ovo, mas só na 1ª vez (vai para a aba Ovos, ver [Brainrots e ovos](ovos.md)).
 - Remotes: `TowerStart`, `TowerContinue` (pago, volta do `TowerResumeFloor`), `TowerNext` e `TowerLeave`. Do andar 61 em diante, os andares são gerados por `TowerConfig`.
 - **Duelos** ficaram para depois (código em `backups/duelos-adiados/`). A **Arena Ranqueada** está no design da etapa 9, parte B.
@@ -488,6 +488,14 @@ Código: `BattleEngine` `losesTurn`/`startOfTurn` (efeito novo de começo de tur
 
 - **2x salvo por modo** (17/12/2026, pedido do usuário): `Client/UI/BattleSpeed` (`get`/`set`/`modeOf`) + `data.BattleSpeed` (modo → true) pelo remote `SetBattleSpeed` (`SettingsService`). Modos em `CombatConfig.SpeedModes`: Tower, Abyss (separado da Torre), TowerBoss, Arena (PvP Solo), Dungeon, Training e Ranked (Arena Ranqueada, `ArenaBattleController`). Duelo e Arena amistosa continuam sempre 1x. Modo novo com 2x = entrar na lista.
 
+#### Tela da luta nova (31/12/2026, desenho do usuário; no código, falta o teste no Play)
+- `Client/UI/BattleHud`: botões coloridos com ícone (peças do Menu da Casa), linha do tempo numa caixa azul-marinho com a aba "AGORA", moldura amarela no da vez, setinhas e até 6 ícones, mochila da masmorra com o número de cartas e quadradinho atrás de cada artefato. Texto de botão = `BattleHud.write`, nunca `.Text`.
+- 2x ligado fica verde com o certo; desligado, roxo. "Pular" perdeu o "[ESPAÇO]" do texto (a tecla continua).
+- Barra do inimigo sempre vermelha (o pedaço perdido dela fica claro, atributo `TrailColor` do `HpBar`) e Vida "atual/máxima".
+- Masmorra sem a faixa nem as bordas pretas.
+- Ícones de pausa, continuar, 2x e pular: `tools/paint_battle_icons.py` → `assets/ui/battle`, ainda sem subir (até lá aparece o emoji). Olho e porta são os do HUD.
+- A Arena Ranqueada ainda usa os botões antigos.
+
 ### Chefão da Torre
 
 Habilidades mais fracas nele: o spec do chefe tem `SuperBoss = true` (`TowerService:FightBoss`), e efeito com `SuperBossShare` faz só essa fração do dano. Hoje: revide do Cappuccino (`DodgeRiposte`) com 0,5 = metade (só quando quem LEVA o revide é o Super chefe; o Cappuccino sendo o chefe revida inteiro, e o balão dele na tela da Torre esconde essa linha por `PassiveText.asSuperBoss`, 21/11/2026). Jakalopita: `MaxHpHitShare` 40% (60% menos, desde 20/11/2026; era 50%). Volta para Brainrot Fighter; a subida infinita está em Luta e Torre.
@@ -780,6 +788,7 @@ Carta só Lendária, uma vez por masmorra (`Cards` "Scarecrow", `Kind = "Dummy"`
 - 11/12/2026 (pedido do usuário): Congelamento com 40% de chance (era 25%).
 - 11/12/2026 (pedido do usuário): Lâmina afiada (Assassino) apagada; Fúria (Lutador) com os números dela (24/50/100% de Ataque); carta nova Golpe sorrateiro (Assassino, sempre Rara, soma): age antes de todos no 1º turno e todo golpe desse turno causa +40% por cópia (efeito `Ambush` do `BattleEngine`: `Next` −0,01 no começo e `ambushOf` no `rollDamage` com `FirstTurnActive`).
 - Tela final (11/12/2026, pedido do usuário): gráfico de dano com as cartas dos inimigos da última sala num painel à esquerda (`DamageReport` `LeftCards`, linhas do `DungeonRules.blessingBag`).
+- 01/01/2027 (pedido do usuário): tabela de dano: abrir os inimigos só move a janela o que faltar para caber, contando as cartas da esquerda; não cabendo tudo, o conjunto encolhe em vez de cortar (`DamageReport` `arrange`).
 - 11/12/2026 (pedido do usuário, depois): bênção **Ressurreição** = só o **primeiro** inimigo que cair em cada luta levanta, com **50%** da Vida máxima (`Extra` com `Pool` "EnemyRevive", `PoolUses` 1: carga do time no motor, como a Chupa-cabra). Antes todos levantavam uma vez com 20%. Texto: "O primeiro inimigo que cair revive com 50% da Vida".
 
 #### Ajustes de 12/12/2026 (pedido do usuário)

@@ -681,7 +681,7 @@
         "Id": "Hard",
         "Index": 3,
         "Name": "Difícil",
-        "Recommended": 678850
+        "Recommended": 675890
       }
     ],
     "Fights": 5000,
@@ -987,6 +987,34 @@
       "Role": "Tank",
       "Tags": [
         "Tank"
+      ]
+    },
+    {
+      "Base": {
+        "Atk": 100,
+        "Hp": 1700,
+        "Spd": 320
+      },
+      "BrawlPassiveByStars": [
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, tira uma foto do próximo ataque ou habilidade que acertar outro brainrot do seu time: anula o dano e cura o aliado protegido em 15% da Vida máxima do aliado.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, tira uma foto do próximo ataque ou habilidade que acertar outro brainrot do seu time: anula o dano e cura o aliado protegido em 22.5% da Vida máxima do aliado.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, tira uma foto do próximo ataque ou habilidade que acertar outro brainrot do seu time: anula o dano e cura o aliado protegido em 30% da Vida máxima do aliado.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, tira uma foto do próximo ataque ou habilidade que acertar outro brainrot do seu time: anula o dano e cura o aliado protegido em 37.5% da Vida máxima do aliado."
+      ],
+      "Id": "Sharex",
+      "Name": "Sharex",
+      "Passive": "Ao atacar, recebe uma carga.\n\nCom 2 cargas, tira uma foto do próximo ataque ou habilidade que acertar outro brainrot do seu time: anula o dano e cura o aliado protegido em 15% da Vida máxima do aliado.",
+      "PassiveByStars": [
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, tira uma foto do próximo ataque ou habilidade que acertar outro brainrot do seu time: anula o dano e cura o aliado protegido em 15% da Vida máxima do aliado.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, tira uma foto do próximo ataque ou habilidade que acertar outro brainrot do seu time: anula o dano e cura o aliado protegido em 22.5% da Vida máxima do aliado.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, tira uma foto do próximo ataque ou habilidade que acertar outro brainrot do seu time: anula o dano e cura o aliado protegido em 30% da Vida máxima do aliado.",
+        "Ao atacar, recebe uma carga.\n\nCom 2 cargas, tira uma foto do próximo ataque ou habilidade que acertar outro brainrot do seu time: anula o dano e cura o aliado protegido em 37.5% da Vida máxima do aliado."
+      ],
+      "Rarity": "Secret",
+      "Role": "Support",
+      "Tags": [
+        "SingleTarget",
+        "Back"
       ]
     },
     {
@@ -1567,6 +1595,12 @@
         3690261,
         6236969
       ],
+      "Sharex": [
+        610246,
+        1665177,
+        3685444,
+        6229397
+      ],
       "TralaleroTralala": [
         691359,
         1886578,
@@ -1640,6 +1674,10 @@
         "Name": "Prr Prr Aquapim"
       },
       {
+        "Id": "Sharex",
+        "Name": "Sharex"
+      },
+      {
         "Id": "TralaleroTralala",
         "Name": "Tralalero Tralala"
       },
@@ -1674,6 +1712,11 @@
       "Description": "Atira de longe: fica no último lugar do time (3) e só usa artefato de dano.",
       "Id": "Ranged",
       "Name": "À distância"
+    },
+    {
+      "Description": "Fraco na frente: fica no último lugar do time (3), atrás até de quem atira de longe.",
+      "Id": "Back",
+      "Name": "Fundo"
     },
     {
       "Description": "Nenhum papel definido.",

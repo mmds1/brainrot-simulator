@@ -6,7 +6,7 @@
 > guide notes are a dated changelog — newer lines win. Text is in Portuguese. One-file versions: `everything.md`
 > (all guides) and `all-data.json` (all configs). Battle outcomes: use the simulator API (`../API.md`).
 
-Versão do jogo: 99b3da4 2026-12-24 · montado em 2026-12-26T17:47:38.876691300+00:00
+Versão do jogo: 99b3da4 2026-12-24 · montado em 2027-01-01T12:49:20.591071300+00:00
 
 ## Tópicos
 
@@ -45,8 +45,8 @@ Versão do jogo: 99b3da4 2026-12-24 · montado em 2026-12-26T17:47:38.876691300+
   - [DuelConfig](data/DuelConfig.json) (1 KB)
   - [DungeonConfig](data/DungeonConfig.json) (25 KB)
   - [EconomyConfig](data/EconomyConfig.json) (1 KB)
-  - [EggConfig](data/EggConfig.json) (33 KB)
-  - [EggFieldConfig](data/EggFieldConfig.json) (4 KB)
+  - [EggConfig](data/EggConfig.json) (34 KB)
+  - [EggFieldConfig](data/EggFieldConfig.json) (5 KB)
   - [EventConfig](data/EventConfig.json) (28 KB)
   - [FishConfig](data/FishConfig.json) (8 KB)
   - [FishWheelConfig](data/FishWheelConfig.json) (1 KB)
@@ -69,12 +69,12 @@ Versão do jogo: 99b3da4 2026-12-24 · montado em 2026-12-26T17:47:38.876691300+
   - [RarityConfig](data/RarityConfig.json) (1 KB)
   - [RebirthConfig](data/RebirthConfig.json) (1 KB)
   - [SeaMonsterConfig](data/SeaMonsterConfig.json) (1 KB)
-  - [SettingsConfig](data/SettingsConfig.json) (2 KB)
+  - [SettingsConfig](data/SettingsConfig.json) (3 KB)
   - [ShopConfig](data/ShopConfig.json) (23 KB)
   - [ShowcaseConfig](data/ShowcaseConfig.json) (2 KB)
   - [SizeConfig](data/SizeConfig.json) (2 KB)
   - [SkillConfig](data/SkillConfig.json) (13 KB)
-  - [SpeciesConfig](data/SpeciesConfig.json) (47 KB)
+  - [SpeciesConfig](data/SpeciesConfig.json) (48 KB)
   - [StatusConfig](data/StatusConfig.json) (2 KB)
   - [TeleportConfig](data/TeleportConfig.json) (1 KB)
   - [TowerBossConfig](data/TowerBossConfig.json) (2 KB)

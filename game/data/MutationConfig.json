@@ -13,18 +13,18 @@
       "DiamondBonus": 2,
       "EggLook": {
         "BeamColor": "#ffd232",
-        "Color": "#ffc41e",
         "Emoji": "✨",
-        "Material": "Enum.Material.Metal",
-        "Reflectance": 0.3,
+        "Material": "Enum.Material.SmoothPlastic",
         "Scale": 1.03,
-        "ShineColorMix": 0.7,
-        "ShineFade": 0.85,
+        "ShineTint": {
+          "X": 1.6,
+          "Y": 2.2,
+          "Z": 6.5
+        },
+        "ShineTransparency": 0.5,
         "Speed": 0.42,
-        "StripeScaleExtra": 0.015,
-        "StripeTransparency": 0.5,
         "Tint": "#ffe16e",
-        "Transparency": 0.5
+        "Transparency": 0.28
       },
       "GoldBonus": 2,
       "HatchText": "DOURADO!",
@@ -38,13 +38,15 @@
       "DiamondBonus": 5,
       "EggLook": {
         "BeamColor": "#ff78dc",
-        "Color": "#ffa0dc",
         "Emoji": "🌈",
         "Material": "Enum.Material.SmoothPlastic",
-        "Reflectance": 0,
         "Scale": 1.03,
-        "ShineBrighten": 0.6,
-        "ShineClear": 0.5,
+        "ShineTint": {
+          "X": 1.6,
+          "Y": 1.6,
+          "Z": 1.6
+        },
+        "ShineTransparency": 0.275,
         "Speed": 0.42,
         "Tint": "#ffffff",
         "Transparency": 0.55

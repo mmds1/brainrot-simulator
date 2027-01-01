@@ -97,6 +97,12 @@
   },
   "SkipRetry": 0.3,
   "SkippedBannerTime": 1.15,
+  "Snapshot": {
+    "ArenaBusy": 1.1,
+    "ArenaFreeze": 0.5,
+    "Hold": 0.4,
+    "Shot": 0.31
+  },
   "SpeedModes": [
     "Tower",
     "Abyss",

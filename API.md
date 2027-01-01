@@ -19,7 +19,7 @@ resultado é o mesmo do jogo. Não tem servidor: tudo roda no navegador (ou no s
 > Request/response format below. Species and artifact ids come from `data.json`.
 >
 > **Roles ("only tanks", "AoE team"...):** filter species by `Species[].Tags` (`Tank`, `AoE`, `SingleTarget`, `MultiHit`,
-> `Ranged`; meanings in the top-level `Tags[]`). A species can have several tags; `["None"]` = no role. Do NOT use `Species[].Role`: it is
+> `Ranged`, `Back`; meanings in the top-level `Tags[]`). A species can have several tags; `["None"]` = no role. Do NOT use `Species[].Role`: it is
 > an old field and does not match the real roles.
 
 ## O que ele simula
@@ -138,6 +138,7 @@ Erro: `{ "Error": "mensagem" }`.
 | `SingleTarget` | Alvo único: dano forte num alvo só |
 | `MultiHit` | Vários golpes num ataque; combina com a Jakalopita |
 | `Ranged` | À distância: fica no lugar `"3"` e só usa artefato de dano |
+| `Back` | Fundo (Sharex): fraco na frente, sempre no lugar `"3"`, atrás até do `Ranged` |
 
 - Um brainrot pode ter mais de uma tag (Boneca Ambalabu = `Tank` + `AoE`) ou nenhuma (`["None"]`).
 - As tags não mudam dano nem Vida. Dizem o papel de cada um.

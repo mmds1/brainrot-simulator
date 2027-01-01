@@ -69,35 +69,24 @@
      {
       "Color": [
        255,
-       196,
-       30
-      ],
-      "Material": "Metal",
-      "Name": "MutationLayer",
-      "OnShine": {
-       "ColorMix": 0.7
-      },
-      "Reflectance": 0.3,
-      "Scale": 1.03,
-      "SpinTurnsPerSecond": 0,
-      "Transparency": 0.5
-     },
-     {
-      "Color": [
-       255,
        255,
        255
       ],
       "Material": "SmoothPlastic",
-      "Name": "MutationStripeLayer",
+      "Name": "MutationLayer",
       "OnShine": {
-       "TransparencyFade": 0.85
+       "Multiply": [
+        1.600000023841858,
+        2.200000047683716,
+        6.5
+       ],
+       "Transparency": 0.5
       },
       "Reflectance": 0,
-      "Scale": 1.045,
+      "Scale": 1.03,
       "SpinTurnsPerSecond": 0.42,
       "Texture": "mutations/GoldSum.png",
-      "Transparency": 0.5
+      "Transparency": 0.28
      }
     ],
     "ShellTint": [
@@ -260,8 +249,12 @@
       "Material": "SmoothPlastic",
       "Name": "MutationLayer",
       "OnShine": {
-       "Brighten": 0.6,
-       "TransparencyClear": 0.5
+       "Multiply": [
+        1.600000023841858,
+        1.600000023841858,
+        1.600000023841858
+       ],
+       "Transparency": 0.275
       },
       "Reflectance": 0,
       "Scale": 1.03,

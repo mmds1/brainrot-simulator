@@ -98,8 +98,8 @@
   "ShotAim": 0.95,
   "ShotLane": 4,
   "Stand": {
-    "FeetY": 8.46,
-    "Radius": 53.25
+    "FeetY": 8.68,
+    "Radius": 52
   },
   "StrikeGap": {
     "Attack": 0.45,

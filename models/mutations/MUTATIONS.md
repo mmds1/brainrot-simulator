@@ -46,25 +46,20 @@ vertex colour).
 `Egg.Layers` lists the layers in drawing order (first = closest to the shell). Every layer:
 
 - uses **the same shape as the shell** (same geometry, same UVs), scaled by `Scale` around the egg's centre;
-- is see-through with `Transparency`, drawn after the shell. Don't write depth for it, otherwise the layer above
-  would be hidden;
+- is see-through with `Transparency`, drawn after the shell;
 - `Texture` = image mapped with the shell's UVs. The egg UVs go from u = −1 to 0, so use repeat wrapping. The UVs
   follow the glTF convention: if you load the image on its own, don't flip it vertically. A layer that has a texture
-  shows the image (multiplied by its colour, normally white). A layer without a texture is a plain `Color`;
-- `Material` / `Reflectance`: `Metal` with `Reflectance` 0.3 is a shiny, reflective gold. In PBR terms, about
-  metalness 0.7–0.9 and roughness 0.3–0.4 with an environment map. `SmoothPlastic` is a normal matte-ish surface,
-  not metallic;
+  shows the image (multiplied by its colour, normally white);
+- `Material`: `SmoothPlastic` is a normal matte-ish surface, not metallic;
 - `SpinTurnsPerSecond`: the layer spins around the egg's vertical axis through its centre, angle
   `−time × SpinTurnsPerSecond × 2π` radians (so a negative rotation around +Y). 0 = still. The shell itself does not
   spin.
 
-**Golden** has 2 layers:
-1. `MutationLayer`: plain gold metal, scale 1.03, half transparent, still.
-2. `MutationStripeLayer`: `GoldSum.png`, scale 1.045 (always a bit bigger than layer 1, so the two never overlap),
-   half transparent, spinning.
+Each mutation has 1 layer, `MutationLayer`, spinning:
+- **Golden**: `GoldSum.png`.
+- **Rainbow**: `RainbowSum.png`.
 
-**Rainbow** has 1 layer:
-1. `MutationLayer`: `RainbowSum.png`, scale 1.03, Transparency 0.55, spinning.
+An egg with a see-through shell (Crystal, Diamond) hides that shell when mutated: the layer sits over the inner core.
 
 ## 4. The shine (white flash)
 
@@ -81,10 +76,8 @@ While it lasts, each layer changes by its `OnShine` (outside a shine, glow = 0 a
 
 | OnShine field | effect |
 |---|---|
-| `ColorMix` | colour = lerp(`Color`, `Shine.Color`, glow × ColorMix) (Golden metal layer: it turns almost white) |
-| `TransparencyFade` | Transparency = T + (1 − T) × glow × TransparencyFade (Golden gradient layer: fades out, so the white of the metal layer under it shows **on top of** the gold) |
-| `TransparencyClear` | Transparency = T × (1 − glow × TransparencyClear) (Rainbow: the layer gets stronger) |
-| `Brighten` | image colour × (1 + glow × Brighten) (Rainbow: the gradient gets brighter, values above 1 are fine) |
+| `Transparency` | Transparency = lerp(T, `OnShine.Transparency`, glow) |
+| `Multiply` | image colour × lerp((1, 1, 1), `Multiply`, glow), per channel (values above 1 are fine, clamp at white) |
 
 T = the layer's `Transparency`.
 

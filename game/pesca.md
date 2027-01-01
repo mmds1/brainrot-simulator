@@ -34,6 +34,13 @@ _Escritas a cada mudança, em ordem de data: quando uma linha nova contradiz uma
 
 Ideia da pesca em Ideias futuras. Os peixes, o peixe pego e a loja: Peixaria. Como o mapa vai para o Git: Mapa - Studio e Git.
 
+#### Píer do Blender (31/12/2026, pedido do usuário; no jogo, testado por ele)
+Vale por cima do que está abaixo sobre tábuas, postes, cordas e lampiões. Mesmo formato, lugar e círculos de pesca.
+- `assets/models/Pier/make_pier.py` (cena "Pier"; `build()`, `previews()`, `export()`) → `Pier.fbx` + `pier.json` → Import 3D → ids em `IMPORTED` do `tools/pier/new_pier` e rodar. O script mede tudo pelas bases `BaseStem`/`BaseCross`/`BaseNub` (invisíveis, não apagar: a pesca e o time em fila usam).
+- Piso com o topo em y 3,5. As malhas não colidem: a colisão são as peças `PierModelo/Formas`. Corda = guarda-corpo de estaca a estaca, sem colisão, aberta nos lugares de pesca.
+- Cores iguais às da prévia aprovada, sem escurecer nada (pedido do usuário).
+- **5 postes** (`Lamps/Lamp`, modelo separado, da foto do usuário), brilho 1,8 e alcance 22. Luz só na tardinha e de noite, um poste depois do outro: [Dia e noite](fluxo.md).
+
 #### O que é (23/11/2026, pedido do usuário)
 - Píer de madeira na praia **atrás da Torre** (ponta norte da ilha), saindo da areia para o mar, em forma de T com uma ponta na frente.
 - Visual da referência do usuário: tábuas marrons com frestas claras, postes grossos de madeira nas bordas, estacas na água, cordas que **seguram as tábuas**: sempre atravessando as tábuas, perto das pontas delas (haste e ponta da frente: duas cordas no comprido, 2,2 studs para dentro da beira; travessa: uma corda atravessada perto da haste); nunca contornando a beira nem em volta dos postes (correções do usuário, 23/11/2026). Lampiões **em cima dos postes**, a haste sai direto do topo do poste (sem base preta), lanterna escura com vidro aceso e `PointLight`.
@@ -211,6 +218,12 @@ Médias: teto 72,5 >> 67,2 >> 65,2 (09/12/2026) (Prism. 82,5 >> 80 >> 75,9); tam
 - **Caixa de iscas** (`ShopConfig.BaitBox`, Épica, 📦 por enquanto sem imagem): abre como os baús (`Effect.Type` "Chest", `Pool = "Baits"`, só iscas) e dá **5 iscas** sempre: pesos Comum 45 (Minhoca), Raro 30 (Joaninha/Grilo), Épico 18 (Isca de peixe/Ímã), Mítico 2,27 (Minhoca Dourada; era Lendário 7 até 09/12/2026). Sem sorte: Minhoca 47,2%, Joaninha/Grilo 15,7% cada, Isca de peixe/Ímã 9,4% cada, Minhoca Dourada 2,4%; com +180% de sorte de caixa: 21,6% / 20,2% / 16% / **6%** (pedido do usuário: Minhoca Dourada 6% com +180%). Sorte de caixa vale. Detalhe da mochila: "Chance de cada isca:" com uma linha por isca.
 - **Texto flutuante**: com giro para usar, a placa "🐟 Peixaria" some e fica "GIRO GRÁTIS!" (ou "N GIROS GRÁTIS!") amarelo e grande com a seta ▼ subindo e descendo, igual à placa "EVENTO" do Coliseu (`Client/UI/EventSign` com `Text`; `FishWheelConfig.Sign`).
 - **Falar com o Anafaldo primeiro**: até apertar o E nele (`data.FishShopMet`, marcado no `Triggered` do prompt), uma parede invisível atravessa o píer logo depois da passarela da barraca (`FishConfig.Shop.Barrier`, no `Client/Controllers/TutorialBarrierController`, mensagem "Fale com o Anafaldo na Peixaria primeiro!") e a pesca não lança (`FishingConfig.NotMetText`, servidor e cliente). Vale para todo mundo, também quem já pescava antes.
+
+#### A Peixaria do Blender (31/12/2026, pedido do usuário; no jogo, testado por ele)
+Vale por cima da barraca abaixo; os pontos `NpcPoint`, `PromptPoint` e `SignAnchor` continuam os mesmos. Montada junto com o píer por `tools/pier/new_pier` (Píer de pesca).
+- Casinha azul com as vigas e o telhado da casa do terreno, toldo num pano só, sem nome escrito.
+- Peixe de holograma 2D na frente da fachada (`Shop/Placa`: `SurfaceGui` dos dois lados, etiqueta `Bob`), afastado da parede para ver que flutua. Imagem por `assets/models/Pier/paint_sign.py`. Desde 01/01/2027 (pedido do usuário: brilhar como a placa da Torre) os riscos de luz são peças Neon fininhas soldadas na placa, por cima da imagem (`glow` do `tools/pier/new_pier`; só isso: `lune run tools/pier/new_pier placa`).
+- A placa flutuante "🐟 Peixaria" saiu do `FishShopController`; em cima do telhado só aparece o "GIRO GRÁTIS!".
 
 #### A barraca (Map/FishingPier/Shop)
 - **A barraca é do usuário** (25/11/2026): ele refez e renomeou para `Shop`, com bem menos peças. O código acha tudo pelas etiquetas (`FishShopNpc`, `FishShopPrompt`) e pelo `SignAnchor` ao lado do `NpcPoint`, não pelo nome do Model. Nunca refazer a barraca por cima.

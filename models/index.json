@@ -8,7 +8,7 @@
   "obj": "Mesh with UVs. egg.obj is shared by every egg except the Diamond and Nature eggs; its UV u runs from -1 to 0, so use repeat wrapping."
  },
  "Viewer": "https://mmds1.github.io/brainrot-simulator/models/",
- "Updated": "2026-12-26",
+ "Updated": "2027-01-01",
  "Eggs": [
   {
    "Id": "NestEgg",
@@ -417,6 +417,7 @@
    "Morbura",
    "IndoAli",
    "Beegy",
+   "Sharex",
    "TrippiTroppi"
   ]
  },
@@ -853,10 +854,8 @@
    "Bones": [
     "Model",
     "body",
-    "skirtFront",
-    "skirtBack",
-    "skirtRight",
-    "skirtLeft",
+    "skirt",
+    "skirtLow",
     "head",
     "rightEye",
     "leftEye",
@@ -1025,10 +1024,7 @@
    "Bones": [
     "Model",
     "body",
-    "coatFront",
-    "coatBack",
-    "coatRight",
-    "coatLeft",
+    "hem",
     "collar",
     "head",
     "glasses",
@@ -1919,8 +1915,14 @@
     "leftHelm",
     "rightArm",
     "rightElbow",
+    "rightFore",
+    "rightMiddle",
+    "rightHand",
     "leftArm",
     "leftElbow",
+    "leftFore",
+    "leftMiddle",
+    "leftHand",
     "rightFlap",
     "leftFlap",
     "rightLeg",
@@ -2094,6 +2096,55 @@
     "bbmodel": "brainrots/Beegy/Beegy.bbmodel",
     "texture": "brainrots/Beegy/Beegy.png",
     "animation": "brainrots/Beegy/Beegy.animation.json"
+   }
+  },
+  {
+   "Id": "Sharex",
+   "Name": "Sharex",
+   "Rarity": "Secret",
+   "RarityName": "Prismático",
+   "New": true,
+   "InGame": true,
+   "Animations": [
+    "attack",
+    "focus",
+    "idle",
+    "patrol",
+    "photo",
+    "run",
+    "walk"
+   ],
+   "Bones": [
+    "Model",
+    "body",
+    "rightTail",
+    "leftTail",
+    "backTail",
+    "collar",
+    "head",
+    "lens",
+    "lensFront",
+    "lidTop",
+    "lidBottom",
+    "rightArm",
+    "rightElbow",
+    "rightHand",
+    "ram",
+    "leftArm",
+    "leftElbow",
+    "leftHand",
+    "rightLeg",
+    "rightKnee",
+    "rightFoot",
+    "leftLeg",
+    "leftKnee",
+    "leftFoot"
+   ],
+   "Files": {
+    "glb": "brainrots/Sharex/Sharex.glb",
+    "bbmodel": "brainrots/Sharex/Sharex.bbmodel",
+    "texture": "brainrots/Sharex/Sharex.png",
+    "animation": "brainrots/Sharex/Sharex.animation.json"
    }
   },
   {

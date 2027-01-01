@@ -1180,6 +1180,51 @@ function BattleEngine.cowering(unit: Unit): boolean
 	return (unit :: any).Cower ~= nil
 end
 
+-- Print! do Sharex (Snapshot, 27/12/2026, pedido do usuário; nota notas/Habilidade Print.md): com as cargas cheias (uma
+-- por ataque dele), tira uma foto do próximo ataque ou habilidade que for causar dano em OUTRO brainrot do time dele e
+-- anula: o golpe não faz nada (nem dano, nem efeito, nem espinhos). Vale o ataque inteiro: as outras pancadas do mesmo
+-- brainrot no mesmo turno nesse aliado também (como na Pele de metal). Espinhos, veneno, queimadura e raio não são
+-- ataque: não gastam a foto. Atordoado, congelado ou na bolha ele não fotografa.
+-- Devolve os campos do evento: Nulled = dano anulado; PhotoBy = quem tirou a foto agora (só na 1ª pancada). nil = passa
+-- Depois do evento do golpe, photoHeal cura o protegido em HealPercent da Vida máxima dele (cresce com as estrelas)
+function BattleEngine.snapshot(state: State, attacker: Unit, target: Unit): { [string]: any }?
+	local holder = target :: any
+	local shot = holder.Snapped
+	if shot and shot.By == attacker and shot.Turn == state.turns then
+		return { Nulled = true }
+	end
+	if holder.Dummy or attacker.Side == target.Side then
+		return nil
+	end
+	for _, mate in state.units do
+		local own = mate :: any
+		if mate.Side ~= target.Side or mate == target or not mate.Alive or mate.Hp <= 0 then
+			continue
+		end
+		local effect = effects(mate, "Snapshot")[1] :: any
+		if
+			effect
+			and (own.SnapCharges or 0) >= (effect.Need or 2)
+			and mate.Stun <= 0
+			and not own.Bubble
+			and not BattleEngine.cowering(mate)
+		then
+			own.SnapCharges = 0
+			own.ShownCharge = 0 -- as bolinhas apagam na foto (PhotoBy)
+			holder.Snapped = { By = attacker, Turn = state.turns }
+			if state.turnSeconds then
+				-- Arena: quem bateu espera um pouco mais e o Sharex termina a foto antes de atacar
+				local freeze = attacker :: any
+				freeze.Frozen = (freeze.Frozen or 0) + CombatConfig.Snapshot.ArenaFreeze
+				mate.Next =
+					math.max(mate.Next, (if state.now then state.now() else 0) + CombatConfig.Snapshot.ArenaBusy)
+			end
+			return { Nulled = true, PhotoBy = mate.Key, By = mate, HealPercent = effect.HealPercent or 0 }
+		end
+	end
+	return nil
+end
+
 local function hurt(unit: Unit, amount: number, pierce: number?, pure: number?): (number, number)
 	if BattleEngine.cowering(unit) then
 		return 0, 0
@@ -1270,6 +1315,18 @@ local function heal(
 			Lifesteal = if steal then true else nil,
 			From = from,
 		})
+	end
+end
+
+-- Cura da foto do Sharex (Photo no evento: a tela mostra na hora da foto, uma vez por foto)
+function BattleEngine.photoHeal(state: State, photo: { [string]: any }?, target: Unit)
+	if photo and photo.PhotoBy and photo.HealPercent > 0 then
+		local mark = #state.events
+		heal(state, target, round(photo.HealPercent * target.MaxHp), photo.By, nil, nil, true)
+		local event = state.events[mark + 1]
+		if event and event.T == "Heal" then
+			event.Photo = true
+		end
 	end
 end
 
@@ -1447,7 +1504,8 @@ local function checkDown(state: State, unit: Unit, killer: Unit?, credit: Unit?)
 			for _, foe in areaOf(state, unit) do
 				if foe.Alive and foe.Hp > 0 then
 					local immune = BattleEngine.cowering(foe)
-					local amount = if immune then 0 else full
+					local photo = if immune then nil else BattleEngine.snapshot(state, unit, foe)
+					local amount = if immune or photo then 0 else full
 					hurt(foe, amount, 1)
 					emit(state, {
 						T = "DeathBlast",
@@ -1459,8 +1517,11 @@ local function checkDown(state: State, unit: Unit, killer: Unit?, credit: Unit?)
 						Shield = foe.Shield,
 						Burst = true,
 						Immune = immune or nil,
+						Nulled = photo and true or nil,
+						PhotoBy = photo and photo.PhotoBy,
 						First = if not hit then true else nil,
 					})
+					BattleEngine.photoHeal(state, photo, foe)
 					table.insert(burstHit, foe)
 					hit = true
 				end
@@ -1531,7 +1592,8 @@ local function checkDown(state: State, unit: Unit, killer: Unit?, credit: Unit?)
 	for _, effect in blasts do
 		if killer and killer.Alive and killer.Hp > 0 then
 			local immune = BattleEngine.cowering(killer)
-			local blast = if immune then 0 else math.max(1, round((effect.Multiplier or 1) * attackOf(unit)))
+			local photo = if immune then nil else BattleEngine.snapshot(state, unit, killer)
+			local blast = if immune or photo then 0 else math.max(1, round((effect.Multiplier or 1) * attackOf(unit)))
 			local _, over = hurt(killer, blast)
 			emit(state, {
 				T = "DeathBlast",
@@ -1542,8 +1604,11 @@ local function checkDown(state: State, unit: Unit, killer: Unit?, credit: Unit?)
 				Hp = killer.Hp,
 				Shield = killer.Shield,
 				Immune = immune or nil,
+				Nulled = photo and true or nil,
+				PhotoBy = photo and photo.PhotoBy,
 				Passive = unit.PassiveName,
 			})
+			BattleEngine.photoHeal(state, photo, killer)
 			blasted = true
 		end
 	end
@@ -1975,6 +2040,8 @@ local function chargeCount(unit: Unit, info: ChargeRules.Info): number
 	local count = 0
 	if info.Kind == "Hit" then
 		count = holder.HitCharges or 0
+	elseif info.Kind == "Shot" then
+		count = holder.SnapCharges or 0
 	elseif info.Kind == "Hurt" then
 		count = if (holder.Charged or 1) > 1 then 1 else 0
 	elseif info.Kind == "Shell" then
@@ -2616,6 +2683,35 @@ local function strike(
 		end
 	end
 
+	-- Print! do Sharex: a foto anula o golpe que ia acertar
+	local photo = BattleEngine.snapshot(state, attacker, target)
+	if photo then
+		emit(state, {
+			T = kind,
+			U = attacker.Key,
+			Target = target.Key,
+			Hit = hit,
+			Dmg = 0,
+			Nulled = true,
+			PhotoBy = photo.PhotoBy,
+			Basic = options.Basic or nil,
+			Twin = options.Twin or nil,
+			Rate = if attacker.IntervalOf then 1 / intervalOf(attacker) else nil,
+			Hp = target.Hp,
+			Shield = target.Shield,
+			Passive = options.Passive,
+			Fx = options.Fx,
+			Step = options.Step,
+			FxFirst = options.FxFirst,
+			Between = between,
+			Chain = options.Chain,
+			All = options.All,
+			Assist = options.Assist or (state.grabbed == target) or nil,
+		})
+		BattleEngine.photoHeal(state, photo, target)
+		return false
+	end
+
 	-- Quebra-escudo (ShieldBreak, Tung; 08/12/2026, pedido do usuário): todo golpe que acerta tira Percent do MAIOR escudo
 	-- que o alvo já teve, ANTES do dano (o dano já bate no escudo que sobrou)
 	local shieldBroken = 0
@@ -2837,7 +2933,8 @@ local function strike(
 			for _, effect in effects(target, "Shield") do
 				-- 16/11/2026 (pedido do usuário): fração da Vida MÁXIMA de quem tinha o escudo (era × Ataque)
 				if (effect.BreakHpDamage or 0) > 0 then
-					local blast = math.max(1, round((effect.BreakHpDamage or 0) * target.MaxHp))
+					local shot = BattleEngine.snapshot(state, target, attacker)
+					local blast = if shot then 0 else math.max(1, round((effect.BreakHpDamage or 0) * target.MaxHp))
 					local _, blastOver = hurt(attacker, blast)
 					emit(state, {
 						T = "ShieldBreak",
@@ -2845,10 +2942,13 @@ local function strike(
 						Target = attacker.Key,
 						Dmg = blast,
 						Over = BattleEngine.over(blastOver),
+						Nulled = shot and true or nil,
+						PhotoBy = shot and shot.PhotoBy,
 						Hp = attacker.Hp,
 						Shield = attacker.Shield,
 						Passive = target.PassiveName,
 					})
+					BattleEngine.photoHeal(state, shot, attacker)
 					stealLife(state, target, blast)
 					onHurt(state, attacker)
 					splashFrom(state, target, attacker, blast)
@@ -3460,8 +3560,14 @@ end
 
 -- Um ataque (o do turno, ou o dos aliados na mordida do Glorbo) + as cargas de quem bateu no 1º golpe dele
 act = function(state: State, unit: Unit)
-	local mark = #state.events
+	local mark, attacks = #state.events, unit.Attacks
 	actInner(state, unit)
+	-- Print! do Sharex: cada ataque dele dá uma carga (a bolinha acende na pancada)
+	local shot = unit.Effects.Snapshot and unit.Effects.Snapshot[1] :: any
+	if shot and unit.Attacks > attacks then
+		local holder = unit :: any
+		holder.SnapCharges = math.min((holder.SnapCharges or 0) + 1, shot.Need or 2)
+	end
 	syncAttackerCharge(state, unit, mark)
 end
 
@@ -4322,7 +4428,9 @@ castBubble = function(state: State, by: Unit, effect: any, spent: boolean?): boo
 	end
 	local damage, crit, unreduced, over = 0, 1, 0, 0
 	local metal, metalBreak = 1, nil
-	local immune = BattleEngine.cowering(target) -- encolhido (Beegy): zero de dano e a bolha não prende
+	-- encolhido (Beegy) ou anulada pela foto do Sharex: zero de dano e a bolha não prende
+	local photo = if BattleEngine.cowering(target) then nil else BattleEngine.snapshot(state, by, target)
+	local immune = photo ~= nil or BattleEngine.cowering(target)
 	if (effect.Multiplier or 0) > 0 and not immune then
 		local rolled = table.pack(rollDamage(state, by, target, { Multiplier = effect.Multiplier }))
 		damage, crit, unreduced = rolled[1], rolled[2], rolled[9]
@@ -4333,7 +4441,7 @@ castBubble = function(state: State, by: Unit, effect: any, spent: boolean?): boo
 	-- Já estava numa bolha (26/11/2026, pedido do usuário): a bolha nova estoura a antiga, que tira mais o Bonus DELA ×
 	-- o dano da bolha nova (sem a redução do alvo) em dano verdadeiro (Pop/PopTrue no evento). Arena: estoura agora, com o Bonus × todo o dano
 	-- levado dentro dela (a bolha nova já conta, pelo hurt)
-	local old = (target :: any).Bubble
+	local old = if photo then nil else (target :: any).Bubble
 	local popTrue = 0
 	if old then
 		(target :: any).Bubble = nil
@@ -4370,7 +4478,9 @@ castBubble = function(state: State, by: Unit, effect: any, spent: boolean?): boo
 		Passive = by.PassiveName,
 		Fx = effect.Fx,
 		Dmg = if damage > 0 then damage elseif immune then 0 else nil,
-		Immune = immune or nil,
+		Immune = (immune and not photo) or nil,
+		Nulled = photo and true or nil,
+		PhotoBy = photo and photo.PhotoBy,
 		Over = BattleEngine.over(over),
 		Crit = if crit > 1 then true else nil,
 		Pop = if old then true else nil, -- estourou a bolha que ele já tinha
@@ -4381,6 +4491,7 @@ castBubble = function(state: State, by: Unit, effect: any, spent: boolean?): boo
 		Trapped = trapped,
 	}
 	emit(state, bubbleEvent)
+	BattleEngine.photoHeal(state, photo, target)
 	splashFrom(state, by, target, damage + popTrue)
 	if spent then
 		syncCharge(state, by, bubbleEvent, "AttackerCharge")
@@ -4822,6 +4933,9 @@ local function duration(events: { { [string]: any } }): number
 	for index, event in events do
 		-- Veneno e fogo seguidos saem juntos na tela (DotBatch): a conta faz igual
 		local dotWait = DotBatch.wait(events, index)
+		if event.PhotoBy then -- foto do Sharex: quem bateu fica travado
+			total += CombatConfig.Snapshot.Shot + CombatConfig.Snapshot.Hold
+		end
 		-- (2º golpe do ataque duplo: cabe no tempo do 1º)
 		total += if dotWait
 			then dotWait
@@ -5388,6 +5502,8 @@ local function fillCharges(state: State, unit: Unit)
 	local holder = unit :: any
 	if info.Kind == "Hit" then
 		holder.HitCharges = info.Need
+	elseif info.Kind == "Shot" then
+		holder.SnapCharges = info.Need
 	elseif info.Kind == "Hurt" then
 		for _, effect in effects(unit, "HurtCharge") do
 			local multiplier = effect.Multiplier or 1
@@ -5519,6 +5635,19 @@ function BattleEngine.trainingSkill(session: Training, key: string, hitShare: nu
 		holder.ChargeTurn = nil
 		for _ = 1, 2 do
 			ghostHit(state, dummy, unit, unit.MaxHp * hitShare, { Multiplier = 1, Basic = true })
+		end
+	elseif ownOf(unit, "Snapshot")[1] then
+		-- Sharex: cargas cheias e um golpe fantasma num aliado (sozinho, só enche as cargas)
+		fillCharges(state, unit)
+		for _, ally in state.sides.A do
+			if ally ~= unit and not ally.Dummy and ally.Alive and ally.Hp > 0 then
+				(ally :: any).Snapped = nil
+				local dodges = { ally.Effects.FirstDodge, ally.Effects.Dodge, ally.Effects.OpeningDodge }
+				ally.Effects.FirstDodge, ally.Effects.Dodge, ally.Effects.OpeningDodge = nil, nil, nil
+				ghostHit(state, dummy, ally, ally.MaxHp * hitShare, { Multiplier = 1, Basic = true })
+				ally.Effects.FirstDodge, ally.Effects.Dodge, ally.Effects.OpeningDodge = dodges[1], dodges[2], dodges[3]
+				break
+			end
 		end
 	elseif plan == "Struck" or plan == "Shield" or plan == "Revive" then
 		local atk = unit.MaxHp * hitShare
@@ -7048,8 +7177,8 @@ SOURCES["src/shared/Arena/BotFormation.luau"] = [=[
 	brainrot para o lugar novo no "Fight" (ArenaBattleController), como quando o jogador arrasta.
 
 	Regras (etiquetas em Config/BattleTagConfig):
-	  - Meio (lugar 2): o Tank de mais Vida; sem Tank, o AoE de mais Vida; sem nenhum, o de mais Vida. Ranged (Indo Ali) só
-	    vai no meio se todos forem (16/12/2026, pedido do usuário).
+	  - Meio (lugar 2): o Tank de mais Vida; sem Tank, o AoE de mais Vida; sem nenhum, o de mais Vida. Ranged (Indo Ali) e
+	    Back (Sharex, 01/01/2027) só vão no meio se todos forem (16/12/2026, pedido do usuário).
 	  - Lados (1 e 3): os outros dois, na ordem que dá o melhor confronto com quem está na frente de cada lado
 	    (Layout.opponent): SingleTarget quer pegar AoE (melhor) ou Tank e foge de outro SingleTarget; os outros fogem de
 	    SingleTarget (AoE mais que todos, porque é o alvo preferido dele).
@@ -7058,8 +7187,8 @@ SOURCES["src/shared/Arena/BotFormation.luau"] = [=[
 		BotFormation.arrange(teams)           → troca team.Slots de cada time com Bot = true
 		BotFormation.slots(team, side, teams) → os lugares que o robô escolhe (sem mudar nada)
 		BotFormation.line(specs, get?)        → fila da luta por turnos (PvP Solo e Torre): mais tank na frente, mais frágil atrás, Ranged
-		                                        por último
-		BotFormation.offMiddle(slots, speciesOf) → tira o Ranged do meio numa formação sorteada (evento Arena)
+		                                        e Back (Sharex) por último
+		BotFormation.offMiddle(slots, speciesOf) → tira o Ranged e o Back do meio numa formação sorteada (evento Arena)
 	teams = lado → { Bot: boolean, Units = { { Spec } }, Slots = { índice em Units ou 0, por lugar 1–3 } }
 ]]
 
@@ -7074,6 +7203,11 @@ local SIDES = { 1, 3 }
 
 local function hp(unit: any): number
 	return unit and unit.Spec and unit.Spec.Stats and unit.Spec.Stats.Hp or 0
+end
+
+-- Ranged ou Back: nunca no meio
+local function stays(unit: any): boolean
+	return unit ~= nil and unit.Spec ~= nil and BattleTagConfig.backRank(unit.Spec.Species) > 0
 end
 
 local function has(unit: any, tag: string): boolean
@@ -7116,16 +7250,16 @@ function BotFormation.shuffle(slots: { number })
 	end
 end
 
--- Formação sorteada com um Ranged no meio: troca com um dos lados que não seja Ranged
+-- Formação sorteada com um Ranged ou Back no meio: troca com um dos lados que não seja
 function BotFormation.offMiddle(slots: { number }, speciesOf: (index: number) -> string?)
-	local function ranged(slot: number): boolean
-		return slots[slot] > 0 and BattleTagConfig.has(speciesOf(slots[slot]), "Ranged")
+	local function back(slot: number): boolean
+		return slots[slot] > 0 and BattleTagConfig.backRank(speciesOf(slots[slot])) > 0
 	end
-	if not ranged(MIDDLE) then
+	if not back(MIDDLE) then
 		return
 	end
 	for _, slot in SIDES do
-		if slots[slot] > 0 and not ranged(slot) then
+		if slots[slot] > 0 and not back(slot) then
 			slots[MIDDLE], slots[slot] = slots[slot], slots[MIDDLE]
 			return
 		end
@@ -7140,12 +7274,12 @@ function BotFormation.slots(team: any, side: string, teams: { [string]: any }): 
 	if #indices == 0 then
 		return { 0, 0, 0 }
 	end
-	-- Meio: Tank de mais Vida, senão AoE de mais Vida, senão o de mais Vida que não seja Ranged, senão qualquer um
+	-- Meio: Tank de mais Vida, senão AoE de mais Vida, senão o de mais Vida que não seja Ranged nem Back, senão qualquer um
 	local middle
 	for _, tag in { "Tank", "AoE", "Close", "" } do
 		for _, index in indices do
 			local unit = team.Units[index]
-			local fits = tag == "" or (if tag == "Close" then not has(unit, "Ranged") else has(unit, tag))
+			local fits = tag == "" or (if tag == "Close" then not stays(unit) else has(unit, tag))
 			if fits and (not middle or hp(unit) > hp(team.Units[middle])) then
 				middle = index
 			end
@@ -7185,7 +7319,7 @@ end
 
 -- Fila do PvP Solo (posição 1 = frente, apanha primeiro; 26/11/2026, pedido do usuário): os Tank primeiro, por Vida;
 -- depois os outros, por Vida, e o de menos Vida (o mais "de papel") fica no fim. Ranged (Indo Ali) sempre por último,
--- não importa a Vida (16/12/2026, pedido do usuário). Ordena no lugar.
+-- não importa a Vida (16/12/2026, pedido do usuário), e o Back (Sharex) atrás até dele. Ordena no lugar.
 -- get(item) → (espécie, Vida) para listas que não são UnitSpec (inimigos da Torre, 28/11/2026); nil = spec.Species/Stats.Hp
 function BotFormation.line(specs: { any }, get: ((any) -> (string, number))?)
 	local function key(spec: any): (number, number)
@@ -7195,8 +7329,9 @@ function BotFormation.line(specs: { any }, get: ((any) -> (string, number))?)
 		else
 			species, health = spec.Species, spec.Stats and spec.Stats.Hp or 0
 		end
-		if BattleTagConfig.has(species, "Ranged") then
-			return -1, health
+		local back = BattleTagConfig.backRank(species)
+		if back > 0 then
+			return -back, health
 		end
 		return if BattleTagConfig.has(species, "Tank") then 1 else 0, health
 	end
@@ -7515,29 +7650,30 @@ SOURCES["src/shared/Brainrot/BlockModel.luau"] = [=[
 -- Gerado por tools/battlesim/build_site: só a duração das animações (o site não leva os modelos 3D)
 local LENGTHS = {
 	["BombombiniGusini"] = { ["attack"] = 1.26, ["flame"] = 0.23333000000000001, ["idle"] = 8, ["idle_honk"] = 1.6000000000000001, ["idle_look"] = 1.8, ["idle_wings"] = 1.6000000000000001, ["power"] = 0.94999999999999996, ["run"] = 1.6000000000000001, ["run_stop"] = 1.05, ["walk"] = 1, ["walk_stop"] = 0.75 },
-	["BurbaloniLuliloli"] = { ["attack"] = 0.69999999999999996, ["idle"] = 4, ["interact"] = 0.45000000000000001, ["power"] = 1, ["power_idle"] = 0, ["test"] = 0.69999999999999996, ["walk"] = 1 },
+	["BonecaAmbalabu"] = { ["POSE"] = 0, ["POSE2"] = 0, ["crouch"] = 0, ["idle"] = 10, ["interact"] = 0.34999999999999998, ["power_idle"] = 0, ["power_in"] = 0.45000000000000001, ["power_walk"] = 0, ["run"] = 1.7, ["run_2"] = 1.7, ["walk"] = 0.55000000000000004 },
 	["GlorboFruttodrillo"] = { ["attack"] = 0.55000000000000004, ["attack_grab"] = 0, ["bite"] = 0.55000000000000004, ["crouch"] = 0, ["grab_backwards_walk"] = 1, ["idle"] = 12, ["idle_2"] = 1.8500000000000001, ["interact"] = 0.40000000000000002, ["run"] = 0.69999999999999996, ["walk"] = 1 },
 	["FrigoCamelo"] = { ["attack"] = 1.3, ["crouch"] = 0, ["idle"] = 12, ["interact"] = 0.5, ["run"] = 1, ["walk"] = 1 },
 	["LiriliLarila"] = { ["attack"] = 0.65000000000000002, ["clock_idle"] = 0, ["idle"] = 7, ["run"] = 0.55000000000000004, ["walk"] = 0.55000000000000004, ["za_warudo"] = 1.25 },
+	["BobritoBandito"] = { ["attack"] = 0.92000000000000004, ["idle"] = 8, ["idle_hat"] = 3.3999999999999999, ["idle_look"] = 1.8999999999999999, ["idle_tail"] = 1.1000000000000001, ["rajada"] = 0.35999999999999999, ["run"] = 0.5, ["walk"] = 0.83999999999999997 },
 	["PaPaPimPaPaPum"] = { ["attack"] = 0.97999999999999998, ["drum"] = 1.95, ["gororoba"] = 1.05, ["idle"] = 8, ["run"] = 0.41999999999999998, ["walk"] = 0.76000000000000001 },
-	["TungTungTungSahur"] = { ["attack"] = 0.55000000000000004, ["attack2"] = 0.80000000000000004, ["attack3"] = 1, ["aura"] = 2, ["crouch"] = 0, ["idle"] = 8, ["idle_2"] = 2, ["interact"] = 0.55000000000000004, ["laugh"] = 1, ["pose"] = 0, ["run"] = 0.65000000000000002, ["walk"] = 1 },
-	["CappuccinoAssassino"] = { ["attack"] = 0.90000000000000002, ["idle"] = 1.7, ["parry"] = 0.84999999999999998, ["run"] = 0.40000000000000002, ["walk"] = 0.80000000000000004 },
+	["TungTungTungSahur"] = { ["attack"] = 0.55000000000000004, ["attack2"] = 0.80000000000000004, ["attack3"] = 1, ["aura"] = 2, ["crouch"] = 0, ["idle"] = 8, ["idle_2"] = 2, ["idle_angry"] = 2.3999999999999999, ["idle_inspect"] = 4.2999999999999998, ["idle_look"] = 1.8999999999999999, ["idle_smug"] = 3.1000000000000001, ["idle_surprise"] = 2, ["idle_twirl"] = 2.3999999999999999, ["interact"] = 0.55000000000000004, ["laugh"] = 1, ["pose"] = 0, ["run"] = 0.65000000000000002, ["walk"] = 1 },
 	["PrrPrrAquapim"] = { ["ability"] = 1, ["attack"] = 0.65000000000000002, ["idle"] = 8, ["pose1"] = 0, ["run"] = 1, ["swim"] = 1, ["walk"] = 1 },
-	["Morangofanto"] = { ["attack"] = 0.94999999999999996, ["idle"] = 8, ["run"] = 0.56000000000000005, ["sneeze"] = 1.8, ["thump"] = 2.2999999999999998, ["walk"] = 0.92000000000000004 },
 	["GiraffaCeleste"] = { ["attack"] = 0.95999999999999996, ["idle"] = 8, ["idle_float"] = 4.4000000000000004, ["idle_look"] = 2, ["run"] = 0.62, ["walk"] = 0.85999999999999999 },
+	["Morangofanto"] = { ["attack"] = 0.94999999999999996, ["idle"] = 8, ["run"] = 0.56000000000000005, ["sneeze"] = 1.8, ["thump"] = 2.2999999999999998, ["walk"] = 0.92000000000000004 },
+	["CappuccinoAssassino"] = { ["attack"] = 0.90000000000000002, ["idle"] = 1.7, ["parry"] = 0.84999999999999998, ["run"] = 0.40000000000000002, ["walk"] = 0.80000000000000004 },
 	["TrulimeroTrulichina"] = { ["attack"] = 0.92000000000000004, ["idle"] = 4.7999999999999998, ["idle_stretch"] = 2.7999999999999998, ["run"] = 0.5, ["walk"] = 0.62 },
 	["BallerinaCappuccina"] = { ["crouch"] = 0, ["crouch_walk"] = 1.5, ["idle"] = 4, ["idle_2"] = 2, ["interact"] = 0.5, ["parry"] = 0.64439999999999997, ["power"] = 1.05, ["run"] = 1, ["walk"] = 1 },
 	["TralaleroTralala"] = { ["attack"] = 0.71999999999999997, ["dance"] = 1.2, ["idle"] = 4, ["run"] = 0.46000000000000002, ["surf"] = 1.5, ["walk"] = 0.59999999999999998 },
-	["Morbura"] = { ["attack"] = 0.95999999999999996, ["idle"] = 4, ["idle_hair"] = 3.2999999999999998, ["idle_hair_model"] = 3.3999999999999999, ["idle_model"] = 4, ["idle_order"] = 3, ["idle_order_model"] = 3.1000000000000001, ["idle_threat"] = 4.5999999999999996, ["idle_threat_model"] = 4.7000000000000002, ["idle_to_model"] = 1.1000000000000001, ["model_to_idle"] = 1.1000000000000001, ["ready"] = 1.95, ["ready_model"] = 1.95, ["run"] = 0.68000000000000005, ["walk"] = 0.95999999999999996 },
+	["Morbura"] = { ["attack"] = 1.04, ["idle"] = 4, ["idle_hair"] = 3.2999999999999998, ["idle_hair_model"] = 3.3999999999999999, ["idle_model"] = 4, ["idle_order"] = 3, ["idle_order_model"] = 3.1000000000000001, ["idle_threat"] = 4.5999999999999996, ["idle_threat_model"] = 4.7000000000000002, ["idle_to_model"] = 1.1000000000000001, ["model_to_idle"] = 1.1000000000000001, ["ready"] = 1.95, ["ready_model"] = 1.95, ["run"] = 0.68000000000000005, ["walk"] = 0.95999999999999996 },
 	["IndoAli"] = { ["attack"] = 1.1000000000000001, ["attack1"] = 1.1000000000000001, ["attack2"] = 1.1000000000000001, ["attack3"] = 1.1000000000000001, ["attack4"] = 1.1000000000000001, ["idle"] = 4, ["run"] = 0.5, ["twirl"] = 3.2000000000000002, ["walk"] = 0.80000000000000004 },
-	["ChimpanziniBananini"] = { ["attack"] = 0.25, ["crouch_walk"] = 0.59999999999999998, ["idle"] = 6, ["mid_air"] = 10, ["power"] = 1.1000000000000001, ["power_in"] = 1.1000000000000001, ["run"] = 0.94999999999999996, ["run_one"] = 0.5, ["run_two"] = 0.45000000000000001, ["walk"] = 1.1499999999999999, ["walk_one"] = 0.65000000000000002, ["walk_two"] = 0.45000000000000001 },
 	["OdinDinDinDun"] = { ["attack"] = 0.68000000000000005, ["flex"] = 2, ["idle"] = 4, ["run"] = 0.5, ["walk"] = 0.81999999999999995 },
+	["ChimpanziniBananini"] = { ["attack"] = 0.25, ["crouch_walk"] = 0.59999999999999998, ["idle"] = 6, ["mid_air"] = 10, ["power"] = 1.1000000000000001, ["power_in"] = 1.1000000000000001, ["run"] = 0.94999999999999996, ["run_one"] = 0.5, ["run_two"] = 0.45000000000000001, ["walk"] = 1.1499999999999999, ["walk_one"] = 0.65000000000000002, ["walk_two"] = 0.45000000000000001 },
 	["TrippiTroppi"] = { ["attack"] = 1, ["idle"] = 8, ["idle_tail"] = 4.4000000000000004, ["idle_tilt"] = 2, ["run"] = 0.46000000000000002, ["walk"] = 0.66000000000000003 },
-	["BobritoBandito"] = { ["attack"] = 0.92000000000000004, ["idle"] = 8, ["idle_hat"] = 3.3999999999999999, ["idle_look"] = 1.8999999999999999, ["idle_tail"] = 1.1000000000000001, ["rajada"] = 0.35999999999999999, ["run"] = 0.5, ["walk"] = 0.83999999999999997 },
+	["Sharex"] = { ["attack"] = 1, ["focus"] = 1.95, ["idle"] = 8, ["patrol"] = 1.95, ["photo"] = 1.1000000000000001, ["run"] = 0.54000000000000004, ["walk"] = 0.97999999999999998 },
 	["BrrBrrPatapim"] = { ["attack"] = 0.84999999999999998, ["hammer"] = 1.1000000000000001, ["idle"] = 2.3999999999999999, ["roar"] = 1.2, ["run"] = 0.54000000000000004, ["slam"] = 1.8, ["summon"] = 2.5, ["tap"] = 1.8, ["walk"] = 0.88 },
 	["Beegy"] = { ["attack"] = 1.3600000000000001, ["cower"] = 0.54000000000000004, ["cower_idle"] = 1, ["cower_out"] = 1.02, ["grin"] = 1.95, ["idle"] = 8, ["run"] = 0.5, ["walk"] = 0.92000000000000004, ["wave"] = 1.98 },
 	["LaVacaSaturnoSaturnita"] = { ["attack"] = 1, ["idle"] = 8, ["idle_chew"] = 1.8999999999999999, ["idle_graze"] = 5, ["idle_tail"] = 1.6000000000000001, ["run"] = 2.3999999999999999, ["walk"] = 0.92000000000000004 },
-	["BonecaAmbalabu"] = { ["POSE"] = 0, ["POSE2"] = 0, ["crouch"] = 0, ["idle"] = 10, ["interact"] = 0.34999999999999998, ["power_idle"] = 0, ["power_in"] = 0.45000000000000001, ["power_walk"] = 0, ["run"] = 1.7, ["run_2"] = 1.7, ["walk"] = 0.55000000000000004 },
+	["BurbaloniLuliloli"] = { ["attack"] = 0.69999999999999996, ["idle"] = 4, ["interact"] = 0.45000000000000001, ["power"] = 1, ["power_idle"] = 0, ["test"] = 0.69999999999999996, ["walk"] = 1 },
 	["BombardiroCrocodilo"] = { ["crouch"] = 0, ["idle"] = 6, ["interact"] = 0.59999999999999998, ["power"] = 3, ["run"] = 4, ["walk"] = 2 },
 	["BlueberriniOctopussini"] = { ["attack"] = 0.5, ["idle"] = 0, ["run"] = 0.69999999999999996, ["spell"] = 0.59999999999999998, ["walk"] = 1.5 },
 }
@@ -7712,22 +7848,22 @@ end
 
 -- Melhor ordem da fila (posição 1 = frente, que apanha primeiro): a de maior
 -- F = soma de (Ataque × Velocidade) × (Vida dele + de quem está na frente). Na prática: Tanque na frente.
--- Ranged (Indo Ali, BattleTagConfig) sempre no fim: só valem as ordens em que ninguém fica atrás dele (16/12/2026, pedido
--- do usuário)
+-- Ranged (Indo Ali) e Back (Sharex, 01/01/2027) sempre no fim: só valem as ordens em que ninguém fica atrás deles, e o
+-- Sharex atrás do Indo Ali (BattleTagConfig.backRank; pedidos do usuário)
 function BrainrotStats.bestOrder(list: { Types.BrainrotData }): { Types.BrainrotData }
 	local best, bestScore = list, -1
 	for _, order in permutations(list) do
 		local score, shield = 0, 0
-		local rangedBefore, valid = false, true
+		local backBefore, valid = 0, true
 		for _, brainrot in order do
 			local stats = BrainrotStats.get(brainrot)
 			shield += stats.Hp
 			score += stats.Atk * stats.Spd * shield
-			local ranged = BattleTagConfig.has(brainrot.Species, "Ranged")
-			if rangedBefore and not ranged then
+			local back = BattleTagConfig.backRank(brainrot.Species)
+			if back < backBefore then
 				valid = false
 			end
-			rangedBefore = rangedBefore or ranged
+			backBefore = back
 		end
 		if valid and score > bestScore then
 			best, bestScore = order, score
@@ -7794,6 +7930,7 @@ SOURCES["src/shared/Brainrot/ChargeRules.luau"] = [=[
 	  Hurt   — levar dano dá a única carga (Pirueta da Ballerina, HurtCharge)
 	  Shell  — golpe dado ou levado dá uma; com Need, o próximo entra no coco (Casca de Coco do Burbaloni, Every − 1)
 	  Dealt  — golpe dado dá uma; com Need, o próximo também cura (Nadadeiras do Trulimero, HealEveryHits Dealt, Every − 1)
+	  Shot   — cada ataque dele dá uma; com Need, fica esperando para anular o próximo golpe num aliado (Snapshot do Sharex)
 	  Period — habilidade a cada Period ataques (padrão de ataques com UM passo especial, NUKE, Za Warudo, onda do Orcalero,
 	           escudo do Frigo): cada ataque normal dá uma; Need = Period − 1; o passo especial no 1º ataque = começa cheio
 
@@ -7817,6 +7954,7 @@ ChargeRules.Kinds = {
 	"HitCharge",
 	"Bubble",
 	"Cower",
+	"Snapshot",
 	"HurtCharge",
 	"CocoShell",
 	"HealEveryHits",
@@ -7846,6 +7984,8 @@ local function of(effect: any): Info?
 	if kind == "HitCharge" or kind == "Cower" or (kind == "Bubble" and effect.Need) then
 		local need = effect.Need or 3
 		return { Kind = "Hit", Need = need, Start = math.min(effect.StartCharges or 0, need) }
+	elseif kind == "Snapshot" then
+		return { Kind = "Shot", Need = effect.Need or 2, Start = 0 }
 	elseif kind == "HurtCharge" then
 		return { Kind = "Hurt", Need = 1, Start = 0 }
 	elseif kind == "CocoShell" and (effect.Every or 2) >= 2 then
@@ -8398,7 +8538,8 @@ function PassiveText.segments(
 		if field and DAMAGE[field] then
 			damage = value
 		elseif
-			field == "HealPercent"
+			-- Foto do Sharex (Snapshot): a cura é da Vida do ALIADO, então não há número para o balão (27/12/2026)
+			(field == "HealPercent" and not (typeof(effect) == "table" and effect.Type == "Snapshot"))
 			or field == "OwnHpDamage"
 			or (field == "Percent" and typeof(effect) == "table" and OWN_MAX_HP[effect.Type] and not effect.OwnMaxHp)
 		then
@@ -9193,7 +9334,7 @@ local ArenaBattleConfig = {
 	-- Arquibancada: o avatar fica em pé na fileira colorida da frente (Row2); a câmera fica atrás e acima dele (pela
 	-- foto de referência do usuário: o avatar embaixo no meio, os 3 brainrots dele logo acima, a arquibancada da frente
 	-- em cima). Distance/LookRadius = do centro do Coliseu, na direção da arquibancada
-	Stand = { Radius = 53.25, FeetY = 8.46 }, -- 35,5 e 5,64 (medido no Studio: topo da Row2)
+	Stand = { Radius = 52, FeetY = 8.68 }, -- em cima do pano do 2º degrau (Coliseu do Blender, 26/12/2026; era 53,25 e 8,46)
 	-- (a parede de fora fica em 73,5–75,75 do centro, até 43,5 de altura: a câmera fica na frente dela)
 	-- 08/11/2026: a câmera que o usuário deixou no Studio (mais alta: 44,2 do centro, 31,6 de altura, 39° para baixo);
 	-- 13/11/2026 × 1,5 (era Distance 44,2, Height 31,6, LookRadius 9,3, LookHeight 3)
@@ -9323,8 +9464,8 @@ ArtifactConfig.Images = {
 	BorderSheet = "rbxassetid://101563479881128",
 }
 
--- Os mesmos ícones COM o contorno preto (os de antes de 19/11/2026): só na mochila/artefatos no modo escuro
--- (Client/UI/DarkMode troca a imagem)
+-- Os mesmos ícones COM o contorno preto (os de antes de 19/11/2026): nas telas escuras (mochila, artefatos, Correio;
+-- Client/UI/Palette troca a imagem)
 ArtifactConfig.OutlinedImages = {
 	Apple = "rbxassetid://72063993901111",
 	Heart = "rbxassetid://77299843576037",
@@ -10728,17 +10869,63 @@ BattleFxConfig.Cower = {
 	},
 }
 
+-- "Print!" do Sharex (27/12/2026, pedido do usuário; Client/UI/SnapFx): os tempos são do CombatConfig.Snapshot
+BattleFxConfig.Snapshot = {
+	Animation = "photo",
+	LensBone = "lensFront",
+	NullText = "Dano anulado", -- no lugar do número, em quem ia levar o golpe
+	NullColor = Color3.fromRGB(150, 225, 255),
+	-- Obturador (Pro Sound Effects, da biblioteca do Roblox). O arquivo só tem o clique forte em 0,49 s (medido na onda):
+	-- StartAt pula até ele, senão o som sai meio segundo depois do clarão (28/12/2026, bug do usuário)
+	Sound = { Id = "rbxassetid://9113678227", Volume = 0.6, StartAt = 0.48 },
+	FlashColor = Color3.new(1, 1, 1),
+	FlashStuds = 9,
+	FlashSeconds = 0.3,
+	LightRange = 22,
+	LightBrightness = 6,
+	ScreenTransparency = 0.6, -- clarão leve na tela toda
+	ScreenSeconds = 0.2,
+	ScreenOrder = 1,
+	ArenaScale = 0.9,
+	-- O balão do THUMP bem menor, em cima do Sharex (tools/paint_print.py → assets/fx/Print.png; Image vazia = o desenho
+	-- em código)
+	Balloon = {
+		Image = "rbxassetid://105921740610248",
+		StarRect = { Vector2.new(0, 0), Vector2.new(1024, 600) },
+		WordRect = { Vector2.new(0, 600), Vector2.new(1024, 424) },
+		WordShare = 0.78,
+		Text = "PRINT!",
+		Seconds = 0.9,
+		InTime = 0.45,
+		OutTime = 0.14,
+		WordDelay = 0.04,
+		Studs = 4.2,
+		MinPixels = 24,
+		Above = 0.9,
+		Rise = 0.8,
+		Tilt = 6,
+		InkWidth = 2.5,
+		Ink = Color3.fromRGB(20, 14, 18),
+		StarColor = Color3.fromRGB(95, 200, 255),
+		CoreColor = Color3.fromRGB(225, 246, 255),
+		TextColor = Color3.fromRGB(28, 84, 190),
+	},
+}
+
 BattleFxConfig.ShieldBreak = {
 	Side = 0.3, -- o número anda esta fração da largura dele para a direita (um pouco mais para o lado que os outros)
 	Shards = {
 		-- 08/12/2026 (pedido do usuário: "pouco visíveis"): maiores, mais cacos, mais devagar e somem mais tarde (eram
 		-- 12–16, Pixel 3, 520–820 px/s, vida 0,28–0,38 s, FadeFrom 0,55)
+		-- 30/12/2026 (pedido do usuário): presos ao mundo. Os px abaixo são os da luta 3x3 (720 de altura) e viram studs
+		-- por aqui: 2 × 23,4 studs de câmera × tan(50° / 2) ÷ 720
+		StudsPerPixel = 0.0303,
 		Count = { 18, 24 },
 		Lifetime = { 0.36, 0.46 }, -- segundos
-		Speed = { 380, 620 }, -- px/s na referência de 720 de altura
+		Speed = { 380, 620 }, -- px/s (× StudsPerPixel)
 		Gravity = 700, -- px/s² (só um pouco: a velocidade de saída é bem maior)
 		Drag = 2.2, -- freada por segundo
-		Pixel = 5, -- px de tela por pixel do desenho (7x7), na referência de 720
+		Pixel = 5, -- px por pixel do desenho (7x7), × StudsPerPixel
 		Spin = 900, -- graus/s no máximo
 		StartRadius = 8, -- px: nascem um pouco espalhados em volta do ponto
 		FadeFrom = 0.75, -- fração da vida em que começam a sumir
@@ -10770,12 +10957,15 @@ SOURCES["src/shared/Config/BattleTagConfig.luau"] = [=[
 		Ranged       → atira de longe (16/12/2026, pedido do usuário): SEMPRE o último da fila (BotFormation.line, inimigos da
 		               Masmorra, "Equipar melhores"; na Arena, nunca no meio) e só artefato de dano (Artifacts.Ranged no lugar
 		               das outras tabelas, nunca a Fragrância de Luana)
+		Back         → fica sempre no fundo (Sharex, 01/01/2027, pedido do usuário: fraco na frente), atrás até do Ranged; os
+		               artefatos continuam os das outras etiquetas
 
 	Uma espécie pode ter mais de uma (Tralalero = AoE + SingleTarget; Boneca Ambalabu = Tank + AoE) ou nenhuma.
 	Espécie nova: uma linha em Species (sem linha = sem etiqueta).
 
 		BattleTagConfig.has(espécie, etiqueta) → boolean
 		BattleTagConfig.of(espécie)            → { etiqueta } (lista vazia se não tiver)
+		BattleTagConfig.backRank(espécie)      → 0 = qualquer lugar, 1 = Ranged, 2 = Back (maior = mais para o fundo)
 		BattleTagConfig.artifactWeights(espécie) → tipo de artefato → peso (sorteio dos que não são fixos)
 		BattleTagConfig.fixedArtifacts(espécie)  → { tipo } que a espécie sempre leva, na ordem (antes do sorteio)
 ]]
@@ -10821,6 +11011,7 @@ BattleTagConfig.Species = {
 	PrrPrrAquapim = { "Tank" },
 	PaPaPimPaPaPum = { "SingleTarget" }, -- veneno + gororoba no 1º alvo
 	Morbura = { "SingleTarget", "MultiHit" }, -- ataque duplo com veneno: artefatos por golpe saem duas vezes
+	Sharex = { "SingleTarget", "Back" }, -- anula golpes nos aliados; bate rápido e fraco; sempre no fundo
 	Morangofanto2 = { "Tank" }, -- versão de teste (DEV)
 	Morangofanto = { "Tank" }, -- THUMP: 13% da própria Vida máxima
 	BombardiroCrocodilo = { "AoE" },
@@ -10899,6 +11090,14 @@ end
 
 function BattleTagConfig.has(speciesId: string?, tag: string): boolean
 	return table.find(BattleTagConfig.of(speciesId), tag) ~= nil
+end
+
+-- Quem nunca fica na frente nem no meio: maior = mais para o fundo (Sharex atrás até do Indo Ali)
+function BattleTagConfig.backRank(speciesId: string?): number
+	if BattleTagConfig.has(speciesId, "Back") then
+		return 2
+	end
+	return if BattleTagConfig.has(speciesId, "Ranged") then 1 else 0
 end
 
 -- Pesos de artefato da espécie (tipo → peso)
@@ -10982,6 +11181,11 @@ SOURCES["src/shared/Config/BlockAnimConfig.luau"] = [=[
 	             Names e Ready = os mesmos gestos e a mesma Ready, saindo dela e voltando para ela; To/Back = troca do idle
 	             para ela e dela para o idle. A cada IdleExtras.Every, Chance de trocar de pose no lugar de um gesto. Parou de
 	             andar, acabou um gesto, outra animação ou a Ready: Other de chance de ficar na outra pose
+	  Faces    → peças do rosto que dormem dentro da cabeça e a animação empurra para fora (rostos da Morbura, bocas do
+	             Tung, pálpebras do Sharex), em grupos: Names = os ossos; só o que passou de Skin aparece, em Shown, e um
+	             por vez (All = podem aparecer juntos; Always = sempre tem um, o mais para fora). O resto fica em Stored,
+	             longe da pele: um fio atrás dela vazava, principalmente no Dourado (01/01/2027, bug do usuário).
+	             Tudo = z do meio da peça no Blockbench
 	  Cast     → lançar uma habilidade que não é golpe (Bolha): toca Animation e a habilidade sai em Hit segundos
 ]]
 
@@ -11022,6 +11226,7 @@ export type Entry = {
 		Chance: number,
 		Other: number,
 	}?,
+	Faces: { { Names: { string }, Skin: number, Shown: number, Stored: number, All: boolean?, Always: boolean? } }?,
 	-- Animação de lançar a habilidade que não é golpe (Bolha do Prr Prr Aquapim, 26/11/2026): Hit = quando ela sai
 	Cast: { Animation: string, Hit: number }?,
 }
@@ -11149,12 +11354,22 @@ local SPECIES: { [string]: Entry } = {
 		HorizontalSpeed = true,
 		Gait = RUN_LATE,
 	},
+	-- Personagem do usuário (27/12/2026; tools/modelgen/sharex.py e sharex_anims.py): toda animação tem a pose inteira.
+	-- "photo" = a habilidade (BattleFxConfig.Snapshot, Client/UI/SnapFx)
+	Sharex = {
+		Attacks = { { Name = "attack", Hit = 0.36, Alone = true } },
+		Reach = 4.6,
+		IdleExtras = { Names = { "focus", "patrol" }, Every = CALM, Alone = true },
+		HorizontalSpeed = true,
+		Gait = RUN_LATE,
+		Faces = { { Names = { "lidTop", "lidBottom" }, Skin = -13.2, Shown = -13.65, Stored = -12, All = true } },
+	},
 	-- Personagem do usuário (23/12/2026; tools/modelgen/morbura.py e morbura_anims.py): toda animação tem a pose inteira.
-	-- "attack" = garrada dupla em X, as garras chegam em 0,32 s; o 2º golpe do ataque duplo sai na mesma animação
+	-- "attack" = garrada dupla: a garra azul bate em 0,32 s e a vermelha Gap depois, no 2º golpe do ataque duplo
 	-- (CombatConfig.TwinStrike). Parada: ameaça (aponta e passa a garra no pescoço), joga o cabelo ou manda. Os rostos trocam dentro das animações
 	Morbura = {
 		Attacks = { { Name = "attack", Hit = 0.32, Alone = true } },
-		Reach = 3.8,
+		Reach = 5.6, -- era 3.8 (26/12/2026, pedido do usuário): a mão estica até o alvo e a cabeça fica longe dele
 		Ready = "ready",
 		IdleExtras = { Names = { "idle_threat", "idle_hair", "idle_order" }, Every = { 8, 8 }, Alone = true },
 		-- Pose de modelo: uma mão no quadril e a outra largada
@@ -11170,6 +11385,16 @@ local SPECIES: { [string]: Entry } = {
 		Showcase = "idle",
 		HorizontalSpeed = true,
 		Gait = RUN_LATE,
+		Faces = {
+			{
+				Names = { "faceNormal", "faceAngry", "faceBored", "faceFocus" },
+				Skin = -6,
+				Shown = -6.3,
+				Stored = -2,
+				Always = true,
+			},
+			{ Names = { "faceLids" }, Skin = -6, Shown = -6.6, Stored = -2 },
+		},
 	},
 	-- Trulimero novo (23/12/2026): rabada; toda animação tem a pose inteira. Parado, de vez em quando se espreguiça.
 	-- Gerado por tools/modelgen (golpe também em BlockAnimGenerated: esta linha vale por cima)
@@ -11235,6 +11460,13 @@ local SPECIES: { [string]: Entry } = {
 			{ Name = "attack3", Hit = 0.3 },
 		},
 		Reach = 3.5,
+		-- Gestos e caras do Tung (31/12/2026, aprovados pelo usuário; tools/modelgen/tung_anims.py)
+		IdleExtras = {
+			Names = { "idle_inspect", "idle_twirl", "idle_angry", "idle_surprise", "idle_look", "idle_smug" },
+			Every = CALM,
+			Alone = true,
+		},
+		Faces = { { Names = { "mouthGrit", "mouthSmirk" }, Skin = -5.08, Shown = -5.33, Stored = -4.4 } },
 	},
 }
 
@@ -11356,6 +11588,7 @@ return {
 	PenguinoCocosino = { Attacks = { { Name = "attack", Hit = 0.34 } }, Reach = 3.2 },
 	PotHotspot = { Attacks = { { Name = "attack", Hit = 0.32 } }, Reach = 3.5 },
 	RhinoToasterino = { Attacks = { { Name = "attack", Hit = 0.4 } }, Reach = 4.8 },
+	Sharex = { Attacks = { { Name = "attack", Hit = 0.36 } }, Reach = 4.6 },
 	SpioniroGolubiro = { Attacks = { { Name = "attack", Hit = 0.3 } }, Reach = 3.1 },
 	TaTaTaSahur = { Attacks = { { Name = "attack", Hit = 0.34 } }, Reach = 4 },
 	TracotucotuluDelapeladustuz = { Attacks = { { Name = "attack", Hit = 0.4 } }, Reach = 4.4 },
@@ -11608,6 +11841,10 @@ local CombatConfig = {
 	TwinStrike = { Gap = 0.12 },
 	-- Beegy (Cower, 25/12/2026): na Arena, s entre levantar e o próximo ataque
 	CowerRecover = 0.8,
+	-- Foto do Sharex (efeito Snapshot, 27/12/2026, pedido do usuário). Shot = segundo da animação "photo" em que a foto sai
+	-- (SNAP do tools/modelgen/sharex_anims.py) e Hold = quanto quem bateu continua travado depois dela. Arena: Freeze =
+	-- quanto atrasa o próximo ataque de quem bateu; Busy = espera até o próximo ataque do Sharex
+	Snapshot = { Shot = 0.31, Hold = 0.4, ArenaFreeze = 0.5, ArenaBusy = 1.1 },
 	TimeStopHits = { Delay = 0.5, Gap = 0.2 }, -- 1º golpe aos 0,5 s (25/11/2026, pedido do usuário: voltou; 24/11 foi 0,25); Gap 0,25 >> 0,2 em 14/12/2026
 
 	-- Quanto tempo (s, na velocidade 1x) a tela gasta em cada evento do roteiro.
@@ -11868,10 +12105,9 @@ return {
 		[11] = { Right = { { 0, 0, 1, 0.875 } }, Left = { { 0, 0, 1, 0.875 } }, Back = { { 0, 0, 1, 0.875 } }, Front = { { 0, 0, 1, 0.875 } } },
 	},
 	EspressonaSignora = {
-		[2] = { Right = { { 0, 0.2, 1, 0.8 } }, Left = { { 0, 0.2, 1, 0.8 } }, Back = { { 0, 0.2, 1, 0.8 } }, Front = { { 0, 0.2, 1, 0.8 } } },
-		[3] = { Right = { { 0, 0, 1, 0.75 } }, Left = { { 0, 0, 1, 0.75 } }, Back = { { 0, 0, 1, 0.75 } }, Front = { { 0, 0, 1, 0.75 } } },
-		[10] = { Bottom = { { 0, 0, 0.5, 1 } } },
-		[12] = { Top = { { 0.5, 0, 0.5, 1 } } },
+		[2] = { Right = { { 0, 0, 1, 0.75 } }, Left = { { 0, 0, 1, 0.75 } }, Back = { { 0, 0, 1, 0.75 } }, Front = { { 0, 0, 1, 0.75 } } },
+		[7] = { Bottom = { { 0, 0, 0.5, 1 } } },
+		[9] = { Top = { { 0.5, 0, 0.5, 1 } } },
 	},
 	FrigoCamelo = {
 		[13] = { Bottom = { { 0, 0.714286, 1, 0.285714 } }, Front = { { 0, 0, 1, 0.5 } } },
@@ -11937,13 +12173,13 @@ return {
 		[32] = { Top = { { 0, 0, 1, 1 } }, Bottom = { { 0, 0, 1, 1 } }, Back = { { 0, 0, 1, 1 } }, Front = { { 0, 0, 1, 1 } } },
 		[40] = { Right = { { 0.8, 0, 0.2, 1 } }, Back = { { 0, 0, 0.25, 1 } } },
 		[44] = { Top = { { 0, 0, 1, 1 } }, Bottom = { { 0, 0, 1, 1 } }, Back = { { 0, 0, 1, 1 } }, Front = { { 0, 0, 1, 1 } } },
-		[48] = { Right = { { 0, 0.1, 1, 0.9 } }, Left = { { 0, 0.1, 1, 0.9 } }, Back = { { 0, 0.1, 1, 0.9 } }, Front = { { 0, 0.1, 1, 0.9 } } },
-		[49] = { Left = { { 0, 0.5, 1, 0.5 } }, Top = { { 0, 0, 0.25, 1 } } },
-		[52] = { Right = { { 0, 0.1, 1, 0.9 } }, Left = { { 0, 0.1, 1, 0.9 } }, Back = { { 0, 0.1, 1, 0.9 } }, Front = { { 0, 0.1, 1, 0.9 } } },
-		[61] = { Right = { { 0, 0, 1, 0.777778 } }, Left = { { 0, 0, 1, 0.777778 } }, Back = { { 0, 0, 1, 0.777778 } } },
-		[62] = { Bottom = { { 0, 0.5, 1, 0.5 } }, Back = { { 0, 0, 1, 0.5 } } },
-		[67] = { Right = { { 0, 0, 1, 0.777778 } }, Left = { { 0, 0, 1, 0.777778 } }, Back = { { 0, 0, 1, 0.777778 } } },
-		[68] = { Bottom = { { 0, 0.5, 1, 0.5 } }, Back = { { 0, 0, 1, 0.5 } } },
+		[48] = { Right = { { 0, 0.333333, 1, 0.666667 } }, Left = { { 0, 0.333333, 1, 0.666667 } }, Back = { { 0, 0.333333, 1, 0.666667 } }, Front = { { 0, 0.333333, 1, 0.666667 } } },
+		[51] = { Left = { { 0, 0.5, 1, 0.5 } }, Top = { { 0, 0, 0.25, 1 } } },
+		[54] = { Right = { { 0, 0.333333, 1, 0.666667 } }, Left = { { 0, 0.333333, 1, 0.666667 } }, Back = { { 0, 0.333333, 1, 0.666667 } }, Front = { { 0, 0.333333, 1, 0.666667 } } },
+		[65] = { Right = { { 0, 0, 1, 0.777778 } }, Left = { { 0, 0, 1, 0.777778 } }, Back = { { 0, 0, 1, 0.777778 } } },
+		[66] = { Bottom = { { 0, 0.5, 1, 0.5 } }, Back = { { 0, 0, 1, 0.5 } } },
+		[71] = { Right = { { 0, 0, 1, 0.777778 } }, Left = { { 0, 0, 1, 0.777778 } }, Back = { { 0, 0, 1, 0.777778 } } },
+		[72] = { Bottom = { { 0, 0.5, 1, 0.5 } }, Back = { { 0, 0, 1, 0.5 } } },
 	},
 	OdinDinDinDun = {
 		[6] = { Right = { { 0.066667, 0, 0.933333, 1 } }, Left = { { 0, 0, 0.933333, 1 } }, Top = { { 0, 0.066667, 1, 0.933333 } }, Bottom = { { 0, 0.066667, 1, 0.933333 } } },
@@ -11994,8 +12230,19 @@ return {
 	RhinoToasterino = {
 		[8] = { Right = { { 0, 0, 1, 0.833333 } }, Left = { { 0, 0, 1, 0.833333 } }, Back = { { 0, 0, 1, 0.833333 } }, Front = { { 0, 0, 1, 0.833333 } } },
 	},
+	Sharex = {
+		[1] = { Bottom = { { 0.090909, 0.927536, 0.818182, 0.072464 } }, Front = { { 0.090909, 0, 0.818182, 1 } } },
+		[2] = { Right = { { 0, 0.25, 1, 0.75 } }, Left = { { 0, 0.25, 1, 0.75 } }, Back = { { 0, 0.25, 1, 0.75 } } },
+		[5] = { Bottom = { { 0, 0, 1, 0.75 } } },
+		[6] = { Front = {} },
+		[9] = { Right = { { 0, 0, 1, 0.916667 } }, Left = { { 0, 0, 1, 0.916667 } }, Back = { { 0, 0, 1, 0.833333 } }, Front = { { 0, 0, 1, 0.916667 } } },
+		[19] = { Top = { { 0, 0, 0.5, 1 } }, Bottom = { { 0.5, 0, 0.5, 1 } } },
+		[38] = { Right = { { 0, 0, 1, 0.5 } }, Left = { { 0, 0, 1, 0.5 } }, Back = { { 0, 0, 1, 0.5 } }, Front = { { 0, 0, 1, 0.5 } } },
+		[39] = { Right = { { 0, 0, 1, 0.9 } }, Left = { { 0, 0, 1, 0.9 } }, Back = { { 0, 0, 1, 0.9 } }, Front = { { 0, 0, 1, 0.9 } } },
+		[43] = { Right = { { 0, 0, 1, 0.5 } }, Left = { { 0, 0, 1, 0.5 } }, Back = { { 0, 0, 1, 0.5 } }, Front = { { 0, 0, 1, 0.5 } } },
+		[44] = { Right = { { 0, 0, 1, 0.9 } }, Left = { { 0, 0, 1, 0.9 } }, Back = { { 0, 0, 1, 0.9 } }, Front = { { 0, 0, 1, 0.9 } } },
+	},
 	SpioniroGolubiro = {
-		[2] = { Right = { { 0, 0.2, 1, 0.8 } }, Left = { { 0, 0.2, 1, 0.8 } }, Back = { { 0, 0.2, 1, 0.8 } }, Front = { { 0, 0.2, 1, 0.8 } } },
 		[3] = { Right = { { 0, 0, 1, 0.714286 } }, Left = { { 0, 0, 1, 0.714286 } }, Back = { { 0, 0, 1, 0.714286 } }, Front = { { 0, 0, 1, 0.714286 } } },
 	},
 	TaTaTaSahur = {
@@ -12022,9 +12269,7 @@ return {
 		[3] = { Right = { { 0.333333, 0, 0.666667, 1 } }, Left = { { 0, 0, 0.666667, 1 } }, Top = { { 0, 0.333333, 1, 0.666667 } }, Bottom = { { 0, 0.333333, 1, 0.666667 } } },
 	},
 	TungTungTungSahur = {
-		[7] = { Bottom = {} },
-		[9] = { Bottom = { { 0, 0.222222, 1, 0.777778 } } },
-		[13] = { Back = { { 0, 0.666667, 1, 0.333333 } } },
+		[13] = { Bottom = { { 0, 0.888889, 1, 0.111111 } } },
 	},
 	ZibraZubraZibralini = {
 		[3] = { Front = { { 0, 0, 1, 0.210526 } } },
@@ -12225,17 +12470,17 @@ return {
 		[23] = { { 0, 0, 0.19556 }, { -0.09556, 0, -0.19556 } },
 	},
 	EspressonaSignora = {
-		[13] = { { 0, 0, -0.02656 }, { 0, 0, -0.02656 } },
-		[14] = { { 0, 0, -0.02656 }, { 0, 0, -0.02656 } },
-		[15] = { { 0, 0, -0.02656 }, { 0, 0, -0.02656 } },
-		[16] = { { 0, 0, 0.27656 }, { 0, 0, -0.27656 } },
-		[17] = { { 0, 0, 0.27656 }, { 0, 0, -0.27656 } },
-		[18] = { { 0, -0.27656, 0 }, { -0.17656, 0, 0 } },
-		[19] = { { 0.17656, -0.27656, 0.27656 }, { 0, 0.27656, -0.27656 } },
-		[20] = { { 0, 0, 0 }, { 0, 0.27656, 0 } },
-		[21] = { { 0.17656, 0, 0.55311 }, { 0, -0.27656, -0.55311 } },
-		[22] = { { 0, 0, 0.82967 }, { -0.17656, 0, -0.82967 } },
-		[23] = { { 0, 0.27656, 0.27656 }, { 0, 0, -0.27656 } },
+		[10] = { { 0, 0, -0.02656 }, { 0, 0, -0.02656 } },
+		[11] = { { 0, 0, -0.02656 }, { 0, 0, -0.02656 } },
+		[12] = { { 0, 0, -0.02656 }, { 0, 0, -0.02656 } },
+		[13] = { { 0, 0, 0.27656 }, { 0, 0, -0.27656 } },
+		[14] = { { 0, 0, 0.27656 }, { 0, 0, -0.27656 } },
+		[15] = { { 0, -0.27656, 0 }, { -0.17656, 0, 0 } },
+		[16] = { { 0.17656, -0.27656, 0.27656 }, { 0, 0.27656, -0.27656 } },
+		[17] = { { 0, 0, 0 }, { 0, 0.27656, 0 } },
+		[18] = { { 0.17656, 0, 0.55311 }, { 0, -0.27656, -0.55311 } },
+		[19] = { { 0, 0, 0.82967 }, { -0.17656, 0, -0.82967 } },
+		[20] = { { 0, 0.27656, 0.27656 }, { 0, 0, -0.27656 } },
 	},
 	FrigoCamelo = {
 		[3] = { { -0.1075, 0, 0 }, { 0.1075, 0, 0 } },
@@ -12388,24 +12633,20 @@ return {
 	},
 	Morbura = {
 		[1] = { { 0, -0.22, 0 }, { 0, 0, 0 } },
-		[15] = { { 0, 0, -0.21 }, { 0, 0, -0.21 } },
-		[16] = { { 0, 0, -0.07 }, { 0, 0, -0.07 } },
-		[17] = { { 0, 0, 0.07 }, { 0, 0, 0.07 } },
-		[18] = { { 0, 0, 0.21 }, { 0, 0, 0.21 } },
 		[19] = { { 0, 0, 0 }, { 0, -0.22, 0 } },
 		[21] = { { 0, 0, 0.22 }, { 0, 0, -0.22 } },
 		[48] = { { 0.22, 0, 0.22 }, { -0.22, 0, -0.22 } },
-		[52] = { { 0.22, 0, 0.22 }, { -0.22, 0, -0.22 } },
-		[59] = { { 0, 0, 0.22 }, { 0, 0, -0.22 } },
-		[60] = { { 0.195, 0, 0 }, { -0.195, 0, 0 } },
-		[61] = { { 0, 0, 0.22 }, { 0, 0, -0.22 } },
-		[63] = { { 0, -0.22, 0 }, { 0, 0, 0 } },
-		[64] = { { 0.22, 0, 0 }, { -0.22, 0.22, -0.22 } },
+		[54] = { { 0.22, 0, 0.22 }, { -0.22, 0, -0.22 } },
+		[63] = { { 0, 0, 0.22 }, { 0, 0, -0.22 } },
+		[64] = { { 0.195, 0, 0 }, { -0.195, 0, 0 } },
 		[65] = { { 0, 0, 0.22 }, { 0, 0, -0.22 } },
-		[66] = { { 0.195, 0, 0 }, { -0.195, 0, 0 } },
-		[67] = { { 0, 0, 0.22 }, { 0, 0, -0.22 } },
-		[69] = { { 0, 0, 0.22 }, { 0, -0.22, -0.44 } },
-		[70] = { { 0.22, 0.22, 0.22 }, { -0.22, 0, -0.66 } },
+		[67] = { { 0, -0.22, 0 }, { 0, 0, 0 } },
+		[68] = { { 0.22, 0, 0 }, { -0.22, 0.22, -0.22 } },
+		[69] = { { 0, 0, 0.22 }, { 0, 0, -0.22 } },
+		[70] = { { 0.195, 0, 0 }, { -0.195, 0, 0 } },
+		[71] = { { 0, 0, 0.22 }, { 0, 0, -0.22 } },
+		[73] = { { 0, 0, 0.22 }, { 0, -0.22, -0.44 } },
+		[74] = { { 0.22, 0.22, 0.22 }, { -0.22, 0, -0.66 } },
 	},
 	OdinDinDinDun = {
 		[8] = { { 0, 0, 0 }, { 0, 0, -0.2 } },
@@ -12464,8 +12705,8 @@ return {
 		[16] = { { 0, 0.32268, 0.32268 }, { 0, 0, -0.32268 } },
 	},
 	PenguinoCocosino = {
-		[5] = { { 0, 0, 0.53285 }, { 0, 0, 0.53285 } },
-		[6] = { { 0, 0, 0.53285 }, { 0, 0, 0.53285 } },
+		[5] = { { 0, 0, -0.03285 }, { 0, 0, -0.03285 } },
+		[6] = { { 0, 0, -0.03285 }, { 0, 0, -0.03285 } },
 		[10] = { { 0, 0, 0 }, { 0, 0.28285, 0 } },
 		[12] = { { 0, 0.28285, 0.28285 }, { 0, 0, -0.28285 } },
 	},
@@ -12501,23 +12742,43 @@ return {
 		[27] = { { 0.08433, 0, 0 }, { 0, 0, 0 } },
 		[28] = { { 0, 0, 0.18433 }, { -0.08433, 0, -0.18433 } },
 	},
+	Sharex = {
+		[3] = { { -0.26715, 0, 0 }, { 0, 0, 0 } },
+		[4] = { { 0, 0, 0 }, { 0.26715, 0, 0 } },
+		[5] = { { -0.26715, 0, 0 }, { 0.26715, 0, 0 } },
+		[10] = { { 0, 0, 0.26715 }, { -0.26715, 0.26715, -0.26715 } },
+		[11] = { { 0.26715, 0, 0.26715 }, { 0, 0.26715, -0.26715 } },
+		[12] = { { -0.26715, 0.26715, 0.26715 }, { 0.26715, 0, -0.5343 } },
+		[27] = { { 0, 0, 0 }, { -0.16715, 0, 0 } },
+		[28] = { { 0.16715, 0, 0 }, { 0, 0, 0 } },
+		[32] = { { 0.16715, 0, 0 }, { 0, 0, 0 } },
+		[33] = { { 0, 0, 0.16715 }, { -0.16715, 0, -0.16715 } },
+		[36] = { { 0, -0.26715, 0 }, { -0.16715, 0, 0 } },
+		[37] = { { 0.16715, 0, 0.26715 }, { 0, 0.26715, -0.26715 } },
+		[39] = { { 0.3343, 0, 0 }, { 0, 0, 0 } },
+		[41] = { { 0.16715, 0, 0.5343 }, { 0, -0.26715, -0.5343 } },
+		[42] = { { 0, 0.26715, 0.80146 }, { -0.16715, 0, -0.80146 } },
+		[43] = { { 0, 0.26715, 0.26715 }, { 0, -0.26715, -0.26715 } },
+		[44] = { { 0, 0.26715, 0.26715 }, { -0.3343, -0.26715, -0.26715 } },
+		[45] = { { 0, 0.26715, 0.26715 }, { 0, -0.26715, -0.26715 } },
+	},
 	SpioniroGolubiro = {
 		[4] = { { 0, 0, -0.00154 }, { 0, 0, -0.00154 } },
-		[9] = { { 0, 0, 0.30154 }, { 0, 0, 0 } },
-		[10] = { { 0, 0, 0.30154 }, { 0, 0, 0 } },
-		[13] = { { 0, 0, 0 }, { 0, 0, 0.30154 } },
-		[15] = { { 0.00154, 0, 0 }, { 0.00154, 0, 0 } },
-		[17] = { { -0.00154, 0, 0 }, { -0.00154, 0, 0 } },
-		[23] = { { 0, 0, 0 }, { -0.20154, 0, -0.30154 } },
-		[24] = { { 0.20154, 0, 0.20154 }, { 0, 0, -0.50307 } },
-		[26] = { { 0.20154, 0, 0 }, { 0, 0, -0.30154 } },
-		[27] = { { 0, 0, 0.20154 }, { -0.20154, 0, -0.50307 } },
-		[29] = { { 0, 0, 0 }, { -0.20154, 0, 0 } },
-		[30] = { { 0.20154, 0, 0.30154 }, { 0, 0, -0.30154 } },
-		[31] = { { 0, 0, 0 }, { 0, 0.30154, 0 } },
-		[32] = { { 0.20154, 0, 0 }, { 0, 0, 0 } },
-		[33] = { { 0, 0, 0.30154 }, { -0.20154, 0, -0.30154 } },
-		[34] = { { 0, 0.30154, 0.30154 }, { 0, 0, -0.30154 } },
+		[6] = { { 0, 0, 0.30154 }, { 0, 0, 0 } },
+		[7] = { { 0, 0, 0.30154 }, { 0, 0, 0 } },
+		[10] = { { 0, 0, 0 }, { 0, 0, 0.30154 } },
+		[12] = { { 0.00154, 0, 0 }, { 0.00154, 0, 0 } },
+		[14] = { { -0.00154, 0, 0 }, { -0.00154, 0, 0 } },
+		[20] = { { 0, 0, 0 }, { -0.20154, 0, -0.30154 } },
+		[21] = { { 0.20154, 0, 0.20154 }, { 0, 0, -0.50307 } },
+		[23] = { { 0.20154, 0, 0 }, { 0, 0, -0.30154 } },
+		[24] = { { 0, 0, 0.20154 }, { -0.20154, 0, -0.50307 } },
+		[26] = { { 0, 0, 0 }, { -0.20154, 0, 0 } },
+		[27] = { { 0.20154, 0, 0.30154 }, { 0, 0, -0.30154 } },
+		[28] = { { 0, 0, 0 }, { 0, 0.30154, 0 } },
+		[29] = { { 0.20154, 0, 0 }, { 0, 0, 0 } },
+		[30] = { { 0, 0, 0.30154 }, { -0.20154, 0, -0.30154 } },
+		[31] = { { 0, 0.30154, 0.30154 }, { 0, 0, -0.30154 } },
 	},
 	TaTaTaSahur = {
 		[2] = { { 0, 0, -0.03187 }, { 0, 0, -0.03187 } },
@@ -12594,22 +12855,26 @@ return {
 	},
 	TungTungTungSahur = {
 		[2] = { { 0, 0, -0.08918 }, { 0, 0, -0.08918 } },
-		[4] = { { 0, 0, -0.08918 }, { 0, 0, -0.08918 } },
-		[9] = { { 0, 0.14074, 0 }, { 0, 0, 0 } },
-		[12] = { { 0.16418, 0, 0 }, { -0.16418, 0, -0.16418 } },
-		[13] = { { 0.16418, 0, 0 }, { -0.16418, 0, 0 } },
-		[14] = { { 0, 0, 0.14543 }, { 0, 0, -0.14543 } },
-		[18] = { { 0, 0, 0 }, { -0.32836, 0, 0 } },
-		[19] = { { 0, 0, 0.16418 }, { -0.16418, 0, -0.16418 } },
-		[20] = { { -0.16418, 0, 0 }, { 0, 0, 0 } },
-		[21] = { { 0, 0, 0.14543 }, { 0, 0, -0.14543 } },
-		[22] = { { 0.32836, 0, 0 }, { 0, 0, 0 } },
-		[23] = { { 0.16418, 0, 0.16418 }, { 0, 0, -0.16418 } },
-		[24] = { { 0, 0, 0 }, { 0.16418, 0, 0 } },
-		[25] = { { 0, 0, -0.16418 }, { 0, 0, 0 } },
-		[26] = { { 0, 0, 0 }, { 0, 0.16418, -0.16418 } },
-		[29] = { { 0, 0.16418, 0.16418 }, { 0, 0, -0.49254 } },
-		[30] = { { 0, 0, 0 }, { 0, 0, -0.32836 } },
+		[7] = { { 0, 0, -0.08918 }, { 0, 0, -0.08918 } },
+		[15] = { { 0, 0.14074, 0 }, { 0, 0, 0 } },
+		[18] = { { 0.16418, 0, 0 }, { -0.16418, 0.16418, -0.16418 } },
+		[19] = { { 0.32836, 0, -0.08418 }, { -0.32836, 0, -0.08418 } },
+		[20] = { { 0.32836, 0, -0.08418 }, { -0.32836, 0, -0.08418 } },
+		[21] = { { 0.16418, 0, 0 }, { -0.16418, 0, 0 } },
+		[22] = { { 0.16418, 0, 0 }, { -0.16418, 0, 0 } },
+		[23] = { { 0.32836, 0, 0 }, { -0.32836, 0, 0 } },
+		[24] = { { 0, 0, 0.14543 }, { 0, 0, -0.14543 } },
+		[28] = { { 0, 0, 0 }, { -0.32836, 0, 0 } },
+		[29] = { { 0, 0, 0.16418 }, { -0.16418, 0, -0.16418 } },
+		[30] = { { -0.16418, 0, 0 }, { 0, 0, 0 } },
+		[31] = { { 0, 0, 0.14543 }, { 0, 0, -0.14543 } },
+		[32] = { { 0.32836, 0, 0 }, { 0, 0, 0 } },
+		[33] = { { 0.16418, 0, 0.16418 }, { 0, 0, -0.16418 } },
+		[34] = { { 0, 0, 0 }, { 0.16418, 0, 0 } },
+		[35] = { { 0, 0, -0.16418 }, { 0, 0, 0 } },
+		[36] = { { 0, 0, 0 }, { 0, 0.16418, -0.16418 } },
+		[39] = { { 0, 0.16418, 0.16418 }, { 0, 0, -0.49254 } },
+		[40] = { { 0, 0, 0 }, { 0, 0, -0.32836 } },
 	},
 	ZibraZubraZibralini = {
 		[6] = { { 0.09467, 0, 0 }, { 0.09467, 0, 0 } },
@@ -13065,23 +13330,7 @@ return {
 		},
 	},
 	EspressonaSignora = {
-		[4] = {
-			Front = { { 0.210526, 0, 0.578947, 1 }, { 0.105263, 0.363636, 0.105263, 0.636364 }, { 0.789474, 0.363636, 0.105263, 0.636364 }, { 0.052632, 0.636364, 0.052632, 0.363636 }, { 0.894737, 0.636364, 0.052632, 0.363636 }, { 0.157895, 0.181818, 0.052632, 0.181818 }, { 0.789474, 0.181818, 0.052632, 0.181818 }, { 0, 0.818182, 0.052632, 0.181818 }, { 0.947368, 0.818182, 0.052632, 0.181818 } },
-			Both = true,
-		},
-		[5] = {
-			Front = { { 0.210526, 0, 0.578947, 1 }, { 0.105263, 0.363636, 0.105263, 0.636364 }, { 0.789474, 0.363636, 0.105263, 0.636364 }, { 0.052632, 0.636364, 0.052632, 0.363636 }, { 0.894737, 0.636364, 0.052632, 0.363636 }, { 0.157895, 0.181818, 0.052632, 0.181818 }, { 0.789474, 0.181818, 0.052632, 0.181818 }, { 0, 0.818182, 0.052632, 0.181818 }, { 0.947368, 0.818182, 0.052632, 0.181818 } },
-			Both = true,
-		},
-		[6] = {
-			Right = { { 0.235294, 0, 0.529412, 1 }, { 0.117647, 0.363636, 0.117647, 0.636364 }, { 0.764706, 0.363636, 0.117647, 0.636364 }, { 0.058824, 0.636364, 0.058824, 0.363636 }, { 0.882353, 0.636364, 0.058824, 0.363636 }, { 0.176471, 0.181818, 0.058824, 0.181818 }, { 0.764706, 0.181818, 0.058824, 0.181818 }, { 0, 0.818182, 0.058824, 0.181818 }, { 0.941176, 0.818182, 0.058824, 0.181818 } },
-			Both = true,
-		},
-		[7] = {
-			Right = { { 0.235294, 0, 0.529412, 1 }, { 0.117647, 0.363636, 0.117647, 0.636364 }, { 0.764706, 0.363636, 0.117647, 0.636364 }, { 0.058824, 0.636364, 0.058824, 0.363636 }, { 0.882353, 0.636364, 0.058824, 0.363636 }, { 0.176471, 0.181818, 0.058824, 0.181818 }, { 0.764706, 0.181818, 0.058824, 0.181818 }, { 0, 0.818182, 0.058824, 0.181818 }, { 0.941176, 0.818182, 0.058824, 0.181818 } },
-			Both = true,
-		},
-		[13] = {
+		[10] = {
 			Front = { { 0.25, 0, 0.5, 1 }, { 0, 0.5, 0.25, 0.5 }, { 0.75, 0.5, 0.25, 0.5 } },
 			Both = true,
 		},
@@ -13452,27 +13701,27 @@ return {
 			Front = { { 0.846154, 0.2, 0.153846, 0.4 }, { 0, 0.866667, 0.384615, 0.133333 }, { 0.769231, 0.4, 0.076923, 0.4 }, { 0.615385, 0.666667, 0.153846, 0.2 }, { 0.384615, 0.8, 0.230769, 0.133333 }, { 0.923077, 0, 0.076923, 0.2 }, { 0.846154, 0.6, 0.076923, 0.133333 }, { 0.692308, 0.6, 0.076923, 0.066667 }, { 0.538462, 0.733333, 0.076923, 0.066667 }, { 0.307692, 0.8, 0.076923, 0.066667 } },
 			Both = true,
 		},
-		[53] = {
-			Front = { { 0, 0, 1, 1 } },
-			Both = true,
-		},
-		[54] = {
-			Front = { { 0, 0, 1, 1 } },
-			Both = true,
-		},
-		[55] = {
-			Right = { { 0, 0, 1, 1 } },
-			Both = true,
-		},
-		[56] = {
-			Front = { { 0, 0, 1, 1 } },
-			Both = true,
-		},
 		[57] = {
 			Front = { { 0, 0, 1, 1 } },
 			Both = true,
 		},
 		[58] = {
+			Front = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[59] = {
+			Right = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[60] = {
+			Front = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[61] = {
+			Front = { { 0, 0, 1, 1 } },
+			Both = true,
+		},
+		[62] = {
 			Right = { { 0, 0, 1, 1 } },
 			Both = true,
 		},
@@ -13621,27 +13870,11 @@ return {
 			Front = { { 0, 0, 0.125, 0.4 }, { 0.875, 0, 0.125, 0.4 }, { 0.125, 0.4, 0.125, 0.4 }, { 0.75, 0.4, 0.125, 0.4 }, { 0.25, 0.8, 0.125, 0.2 }, { 0.625, 0.8, 0.125, 0.2 } },
 			Both = true,
 		},
-		[5] = {
-			Front = { { 0.058824, 0.090909, 0.411765, 0.909091 }, { 0.529412, 0.090909, 0.411765, 0.909091 }, { 0.117647, 0, 0.352941, 0.090909 }, { 0.529412, 0, 0.352941, 0.090909 }, { 0, 0.545455, 0.058824, 0.454545 }, { 0.941176, 0.545455, 0.058824, 0.454545 } },
-			Both = true,
-		},
-		[6] = {
-			Front = { { 0.058824, 0.090909, 0.882353, 0.909091 }, { 0.117647, 0, 0.764706, 0.090909 }, { 0, 0.545455, 0.058824, 0.454545 }, { 0.941176, 0.545455, 0.058824, 0.454545 } },
-			Both = true,
-		},
-		[7] = {
-			Right = { { 0.071429, 0.090909, 0.857143, 0.909091 }, { 0.142857, 0, 0.714286, 0.090909 }, { 0, 0.545455, 0.071429, 0.454545 }, { 0.928571, 0.545455, 0.071429, 0.454545 } },
-			Both = true,
-		},
-		[8] = {
-			Right = { { 0.071429, 0.090909, 0.857143, 0.909091 }, { 0.142857, 0, 0.714286, 0.090909 }, { 0, 0.545455, 0.071429, 0.454545 }, { 0.928571, 0.545455, 0.071429, 0.454545 } },
-			Both = true,
-		},
-		[15] = {
+		[12] = {
 			Right = { { 0, 0, 1, 1 } },
 			Both = true,
 		},
-		[17] = {
+		[14] = {
 			Right = { { 0, 0, 1, 1 } },
 			Both = true,
 		},
@@ -13786,7 +14019,7 @@ return {
 		},
 	},
 	TungTungTungSahur = {
-		[10] = {
+		[16] = {
 			Front = { { 0, 0, 1, 1 } },
 			Back = { { 0.75, 0, 0.25, 1 } },
 			Right = { { 0, 0, 1, 1 } },
@@ -13794,7 +14027,7 @@ return {
 			Top = { { 0, 0, 1, 1 } },
 			Bottom = { { 0, 0, 1, 1 } },
 		},
-		[11] = {
+		[17] = {
 			Front = { { 0, 0, 1, 1 } },
 			Back = { { 0, 0, 0.25, 1 } },
 			Right = { { 0, 0, 1, 1 } },
@@ -16302,6 +16535,9 @@ local EventConfig = {
 			-- Pulo duplo dentro do Coliseu enquanto vale (Client/DoubleJumpController; pedido do usuário, 06/11/2026):
 			-- o 2º pulo tem a altura do 1º; a fumacinha do pé some em SmokeSeconds
 			DoubleJump = { SmokeSeconds = 0.75 },
+			-- Paredes invisíveis do alto do Coliseu ligadas enquanto vale (EventService setMidEventBlockers). Só este evento tem as do alto
+			-- (26/12/2026, pedido do usuário): ninguém foge com o ovo por cima da parede (nos pilares com tocha dá para subir, 31/12/2026)
+			ClosedArena = true,
 
 			Visible = 60, -- duração: chegou a zero, quem está com o ovo ganha na hora (08/11/2026, sem o "??")
 			Overtime = 10, -- ovo solto no fim: quem pegar primeiro ganha, até este tempo
@@ -16466,13 +16702,13 @@ SOURCES["src/shared/Config/MutationConfig.luau"] = [=[
 	      SparkleSize         → tamanho do brilhinho = altura do modelo × isto
 	  EggLook       → ovo com esta mutação (ovo Dourado/Arco-íris do campo, 21/11/2026; Shared/Brainrot/EggModel.applyMutation):
 	      Tint                → cor que tinge a textura da casca (VertexColor da malha)
-	      Color / Material / Reflectance / Transparency / Scale → película por cima da casca ("MutationLayer"), um
-	                            tiquinho maior (Scale) e meio transparente: o metal aparece por cima da pintura do ovo
-	      Texture             → imagem na película (Arco-íris: o mesmo degradê dos brainrots, Look.Rainbow.Stripes.Sum, posto
-	                            no fim do arquivo); com ela, a película gira em volta do ovo a Speed voltas por segundo e
-	                            as cores andam (MutationFxController)
-	      StripeTexture / StripeTransparency / ShineFade → Dourado: degradê dourado numa 2ª película por cima, girando a
-	                            Speed voltas por segundo e sumindo ShineFade no clarão branco
+	      Texture             → imagem da película por cima da casca ("MutationLayer"; o mesmo degradê dos brainrots, posto no
+	                            fim do arquivo), que gira em volta do ovo a Speed voltas por segundo (MutationFxController)
+	      Material / Transparency / Scale → da película (Scale = um tiquinho maior que a casca)
+	      ShineTransparency / ShineTint → no auge do clarão: transparência da película e quanto cada cor (R, G, B) da
+	                            imagem é multiplicada (acima de 1 clareia)
+	      UMA película só por ovo (30/12/2026, bug do usuário: o Dourado piscava): duas peças transparentes com o mesmo
+	      centro ficam à mesma distância da câmera e o Roblox troca a ordem de desenho delas de um quadro para o outro
 	      BeamColor           → cor do feixe de luz em cima do ovo no campo (Rainbow = feixe em arco-íris)
 	      Emoji               → emoji da mutação nos textos do ovo (aviso, mochila)
 ]]
@@ -16527,19 +16763,15 @@ MutationConfig.Mutations = {
 		},
 		EggLook = {
 			Tint = Color3.fromRGB(255, 225, 110),
-			Color = Color3.fromRGB(255, 196, 30),
-			Material = Enum.Material.Metal,
-			Reflectance = 0.3,
-			Transparency = 0.5,
+			Material = Enum.Material.SmoothPlastic,
+			-- 30/12/2026: uma película só, com o degradê (eram duas de 50%: metal parado + degradê girando = 75% de ouro)
+			Transparency = 0.28,
 			Scale = 1.03,
+			Speed = 0.42,
+			ShineTransparency = 0.5,
+			ShineTint = Vector3.new(1.6, 2.2, 6.5), -- leva os tons de ouro até o branco amarelado (Fx.ShineColor)
 			BeamColor = Color3.fromRGB(255, 210, 50),
 			Emoji = "✨",
-			-- película de cima com o degradê dourado (StripeTexture posto no fim do arquivo, 18/12/2026), girando
-			StripeTransparency = 0.5,
-			StripeScaleExtra = 0.015, -- película do degradê 1,5% maior que a de metal (nunca no mesmo tamanho)
-			Speed = 0.42,
-			ShineFade = 0.85,
-			ShineColorMix = 0.7, -- no clarão a película de metal vai até 70% da Fx.ShineColor
 		},
 		Fx = {
 			ShineEvery = 2, -- 19/11/2026 (pedido do usuário; era 4)
@@ -16610,15 +16842,13 @@ MutationConfig.Mutations = {
 		},
 		EggLook = {
 			Tint = Color3.new(1, 1, 1),
-			Color = Color3.fromRGB(255, 160, 220),
 			Material = Enum.Material.SmoothPlastic,
-			Reflectance = 0,
 			Transparency = 0.55, -- igual ao degradê dos brainrots (Look.Rainbow.Stripes.Transparency)
 			Scale = 1.03,
 			Speed = 0.42, -- igual ao Look.Rainbow.Speed
-			-- no clarão: a película fica até ShineClear menos transparente e a imagem até 1 + ShineBrighten mais clara
-			ShineClear = 0.5,
-			ShineBrighten = 0.6,
+			-- no clarão a película fica mais forte e mais clara
+			ShineTransparency = 0.275,
+			ShineTint = Vector3.new(1.6, 1.6, 1.6),
 			BeamColor = Color3.fromRGB(255, 120, 220), -- só de reserva (o feixe gira pelo arco-íris)
 			Emoji = "🌈",
 		},
@@ -16647,9 +16877,9 @@ MutationConfig.Mutations = {
 do
 	local rainbow = MutationConfig.Mutations.Rainbow
 	rainbow.EggLook.Texture = rainbow.Look.Rainbow.Stripes.Sum
-	-- Ovo Dourado (18/12/2026): o degradê dourado numa película por cima do metal (o clarão branco continua)
+	-- Ovo Dourado (18/12/2026): o degradê dourado na película (o clarão branco continua)
 	local golden = MutationConfig.Mutations.Golden
-	golden.EggLook.StripeTexture = golden.Look.Stripes.Sum
+	golden.EggLook.Texture = golden.Look.Stripes.Sum
 end
 
 -- Espécie que nunca é normal (25/12/2026, pedido do usuário: o Beegy sai sempre Dourado, ou Arco-íris): sem mutação, ou
@@ -17703,6 +17933,9 @@ export type Effect = {
 	-- Cower (Que Vergonha! do Beegy, 25/12/2026): com Need golpes levados se encolhe na hora: imune a dano e sem atacar por
 	-- Turns turnos globais (Arena: ArenaSeconds), e no fim cura HealPercent da Vida máxima (cresce com as estrelas)
 	HealPercent: number?,
+	-- Snapshot (Print! do Sharex, 27/12/2026, pedido do usuário): cada ataque dele dá uma carga; com Need, anula o próximo
+	-- ataque ou habilidade que acertar outro do time dele e cura HealPercent da Vida máxima do protegido, que cresce com
+	-- as estrelas (BattleEngine.snapshot)
 	-- TwinStrike (Morbura, 23/12/2026, pedido do usuário): todo ataque básico vira 2 golpes no mesmo alvo, com
 	-- CombatConfig.TwinStrike.Gap s entre eles, cada um com HitShare × o Ataque (cresce com as estrelas). Os dois contam como
 	-- ataque básico: crítico, veneno, Jakalopita, Julgamento de Eyros inteiro... em cada um
@@ -18562,6 +18795,25 @@ local LIST: { Species } = {
 			},
 		},
 		Shout = "Beegy? Beegy... é... oi.",
+	},
+	-- Personagem do usuário (27/12/2026; tools/modelgen/sharex.py e sharex_anims.py). Stats do usuário: Vida do Tung − 500.
+	-- Sai em todo ovo com Prismático, menos no da Natureza (pedido dele). Nota: notas/Habilidade Print.md
+	{
+		Id = "Sharex",
+		Name = "Sharex",
+		Rarity = "Secret",
+		Role = "Support",
+		Description = "Detetive robô com cabeça de câmera e sobretudo. Guarda todas as provas na memória RAM, que também serve de porrete.",
+		Base = { Hp = 1700, Atk = 100, Spd = 320 },
+		Growth = { Hp = 18.9, Atk = 11.8, Spd = 16.5 },
+		Passive = {
+			Name = "Print!",
+			Description = "Ao atacar, recebe uma carga.\n\nCom {charges} cargas, tira uma foto do próximo ataque ou habilidade que acertar outro brainrot do seu time: anula o dano e cura o aliado protegido em {1.HealPercent} da Vida máxima do aliado.",
+			Effects = {
+				{ Type = "Snapshot", Need = 2, HealPercent = 0.15 },
+			},
+		},
+		Shout = "Sharex... X! Isso vai pro relatório.",
 	},
 	{
 		Id = "TrippiTroppi",
@@ -20313,10 +20565,11 @@ function DungeonRules.enemies(difficulty: number, room: number, seed: number): {
 	end
 	-- Fila igual à do jogador (10/12/2026, pedido do usuário): Tanque na frente, Lutador no meio, Assassino atrás
 	-- (DungeonConfig.Roles pelas etiquetas; quem cumpre mais de uma fica na mais da frente); empate = mais Vida na frente. Ranged (Indo Ali) é sempre o
-	-- último, até atrás da Girafa (BackLine; 16/12/2026, pedido do usuário)
+	-- último, até atrás da Girafa (BackLine; 16/12/2026, pedido do usuário), e o Sharex (Back) atrás até dele
 	local function rank(enemy: any): number
-		if BattleTagConfig.has(enemy.Brainrot.Species, "Ranged") then
-			return #DungeonConfig.Roles + 3
+		local back = BattleTagConfig.backRank(enemy.Brainrot.Species)
+		if back > 0 then
+			return #DungeonConfig.Roles + 2 + back
 		end
 		if table.find(DungeonConfig.Boss.BackLine, enemy.Brainrot.Species) then
 			return #DungeonConfig.Roles + 2
@@ -21422,6 +21675,51 @@ export type PlayerData = {
 
 return {}
 ]=]
+SOURCES["src/shared/Util/Slice.luau"] = [=[
+--[[
+	Slice — divide um trabalho pesado em vários quadros (26/12/2026, pedido do usuário: engasgada ao equipar um brainrot
+	com mutação pela primeira vez).
+
+		Slice.run(4, function() ... end) → faz o trabalho nesta mesma thread, parando para o quadro seguinte a cada 4 ms
+		Slice.check()                     → posto dentro dos laços pesados: passou do tempo, espera o próximo quadro
+		Slice.active()                    → esta thread está dentro de um Slice.run?
+
+	Fora do Slice.run o check não faz nada: quem precisa do resultado na hora chama a mesma função de sempre.
+]]
+
+local Slice = {}
+
+type Entry = { budget: number, deadline: number }
+local running: { [thread]: Entry } = setmetatable({}, { __mode = "k" }) :: any
+
+function Slice.active(): boolean
+	return running[coroutine.running()] ~= nil
+end
+
+function Slice.check()
+	local entry = running[coroutine.running()]
+	if entry and os.clock() > entry.deadline then
+		task.wait()
+		entry.deadline = os.clock() + entry.budget
+	end
+end
+
+-- Devolve o que `work` devolver (erro dele sobe normalmente)
+function Slice.run<T>(milliseconds: number, work: () -> T): T
+	local current = coroutine.running()
+	local before = running[current]
+	local budget = milliseconds / 1000
+	running[current] = { budget = budget, deadline = os.clock() + budget }
+	local ok, result = pcall(work)
+	running[current] = before
+	if not ok then
+		error(result, 0)
+	end
+	return result
+end
+
+return Slice
+]=]
 SOURCES["tools/json"] = [=[
 --[[
 	json — JSON em Luau puro (o site não tem o serde do Lune). encode(valor) → texto; decode(texto) → valor.
@@ -22170,6 +22468,11 @@ return function(requireGame: (string) -> any, clock: any?)
 			Id = "Ranged",
 			Name = "À distância",
 			Description = "Atira de longe: fica no último lugar do time (3) e só usa artefato de dano.",
+		},
+		{
+			Id = "Back",
+			Name = "Fundo",
+			Description = "Fraco na frente: fica no último lugar do time (3), atrás até de quem atira de longe.",
 		},
 		{ Id = "None", Name = "Sem papel", Description = "Nenhum papel definido." },
 	}

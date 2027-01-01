@@ -1223,6 +1223,35 @@
     },
     {
       "Base": {
+        "Atk": 100,
+        "Hp": 1700,
+        "Spd": 320
+      },
+      "Description": "Detetive robô com cabeça de câmera e sobretudo. Guarda todas as provas na memória RAM, que também serve de porrete.",
+      "Growth": {
+        "Atk": 11.8,
+        "Hp": 18.9,
+        "Spd": 16.5
+      },
+      "Id": "Sharex",
+      "Name": "Sharex",
+      "Passive": {
+        "Description": "Ao atacar, recebe uma carga.\n\nCom {charges} cargas, tira uma foto do próximo ataque ou habilidade que acertar outro brainrot do seu time: anula o dano e cura o aliado protegido em {1.HealPercent} da Vida máxima do aliado.",
+        "Effects": [
+          {
+            "HealPercent": 0.15,
+            "Need": 2,
+            "Type": "Snapshot"
+          }
+        ],
+        "Name": "Print!"
+      },
+      "Rarity": "Secret",
+      "Role": "Support",
+      "Shout": "Sharex... X! Isso vai pro relatório."
+    },
+    {
+      "Base": {
         "Atk": 115,
         "Hp": 840,
         "Spd": 115

@@ -308,6 +308,8 @@ Lápis ✏️ no canto de cima à esquerda da janela da casa/academia (`GymContr
 
 **3ª versão da esteira e do saco** (26/12/2026, pedido do usuário: ao lado da casa a 2ª era "muito destoante", o metal "parecia pedra" e "tudo sem detalhe"; aprovada e nos 8 terrenos no mesmo dia, falta o teste no Play): cores da casa (vermelho da telha, ferro do lampião, vidro escuro, dourado da maçaneta) e um desenho por face (`DRAW` no `make_gym.py`). Metal = chapa lisa com brilho inclinado inteiro e parafuso, nunca lasquinha. Esteira ganhou tampa do motor, botões e tela com batimento; saco ganhou cinta com fivela e corrente de ferro (a etiqueta com luva de boxe saiu, pedido dele). Colchonete igual (os ids dele continuam). A versão de antes está em `backups/academia versao 2`. Para comparar com a casa, importar o `Cottage.fbx`: rodar o `build_shaded` regrava as texturas dela.
 
+**4ª versão da esteira e do saco** (26/12/2026, pedido do usuário; nos 8 terrenos no mesmo dia, falta o teste no Play): pegador preto dos braços só pintado e rente, três gomos retos com linha de luz e vão escuro que dão a volta inteira (`grip_face`; em relevo ele odiou, e a costura inclinada era "terrível"), lona lisa sem NENHUMA linha atravessada (recusada duas vezes; só o grão no sentido da corrida), tampa, alças, argola e corrente do saco no metal da esteira, sem os pinos dourados, e saco sem cinta, fivela nem remendo dos lados. Medidas iguais às da 3ª, menos o fundo do saco (3,276, sem a fivela).
+
 ### Placa do terreno
 
 O nome do terreno é escolhido na janela da casa (Academia).

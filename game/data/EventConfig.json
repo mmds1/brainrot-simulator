@@ -161,6 +161,7 @@
       },
       "Brawl": false,
       "CarrierSpeed": 0.7,
+      "ClosedArena": true,
       "ConsolationMin": 150,
       "ConsolationSeconds": 45,
       "DebugBots": {

@@ -24,6 +24,13 @@
     "Pitch": 32.9,
     "Yaw": -22
   },
+  "Loading": {
+    "MemorySlack": 2,
+    "QuietMax": 45,
+    "QuietSeconds": 1.5,
+    "Radius": 400,
+    "StallSeconds": 30
+  },
   "NetStats": {
     "Enabled": true,
     "Every": 30,
@@ -81,7 +88,7 @@
     "Message": "Você precisa ter {n} brainrots para liberar a Torre!"
   },
   "TutorialBarrier": {
-    "HalfSize": 82.8,
+    "HalfSize": 84.2,
     "Height": 250,
     "Margin": 4,
     "Message": "Você precisa completar o tutorial antes de entrar aqui!",

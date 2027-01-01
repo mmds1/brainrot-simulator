@@ -7,7 +7,7 @@
 - [EconomyConfig](data/EconomyConfig.json) (1 KB)
 - [RarityConfig](data/RarityConfig.json) (1 KB)
 - [TeleportConfig](data/TeleportConfig.json) (1 KB)
-- [SettingsConfig](data/SettingsConfig.json) (2 KB)
+- [SettingsConfig](data/SettingsConfig.json) (3 KB)
 
 ## O que é o jogo
 
@@ -187,6 +187,7 @@ Todas as telas usam `Client/UI/Theme` (cores e fonte) e `Client/UI/Responsive`: 
 - `Responsive.attachWindow(janela, { Left, Right, Top, Bottom }?)`: a janela ocupa a mesma parte da tela do print dele em qualquer monitor (`WindowFit.Share` 0,845), cabe inteira com as abas e nunca fica por cima do dinheiro: desce até ficar embaixo dele ou vai um pouco para a direita, o que deixar a janela maior. Contas em `Client/UI/WindowFit`. **Janela nova usa sempre este**, nunca o `attach`.
 - Usam: Fusão, Máquina de Vendas, Loja de Caixas, Cosméticos, Peixaria, Correio, Torre, PvP, Duelo, Skills, Masmorra, Casa/academia, pedestal, Conquistas, Configurações, notas de atualização, Mina, Tabela de brainrots e o ganho offline.
 - Mochila e Artefatos: também não tapam o dinheiro (`Responsive.attachInventory`; o painel lateral dos pedestais saiu em 25/12/2026).
+- **Mesma disposição em todo monitor** (27/12/2026, pedido do usuário): o dinheiro usa a escala das janelas (`Responsive.attachLikeWindows`), não a do HUD; antes ele empurrava a mochila para baixo em 1080p. Em 4K as janelas e o dinheiro também crescem (`WindowFit.MaxScale`).
 - Largura do dinheiro: `Theme.Hud.Money.Width`. Conferir: `lune run tools/ui/window_check` (13 telas, do celular ao 4K).
 
 #### HUD no celular (17/11/2026)
@@ -209,7 +210,11 @@ Todas as telas usam `Client/UI/Theme` (cores e fonte) e `Client/UI/Responsive`: 
 
 #### Tela preta de entrada (09/11/2026)
 - `src/first/LoadingScreen.client.luau` (roda em `ReplicatedFirst`, antes de todo o resto, por isso não usa `Shared` nem `Theme`; tempos no topo do arquivo).
-- Tudo preto com "Carregando" no centro e pontinhos em ciclo a cada 0,3 s (`.`, `..`, `...`, `.`). Aos 5 s aparece embaixo, no centro, "aperte qualquer tecla para continuar"; a partir daí tecla, clique, toque ou controle fecha. Aos 10 s fecha sozinha. Todo texto branco.
+- Tudo preto com "Carregando" no centro e pontinhos em ciclo a cada 0,3 s (`.`, `..`, `...`, `.`). Com tudo carregado aparece embaixo, no centro, "aperte qualquer tecla para continuar"; a partir daí tecla, clique, toque ou controle fecha, e 2,5 s depois ela fecha sozinha. Todo texto branco.
+- **Só sai com tudo pronto** (30/12/2026, pedido do usuário; antes era tempo fixo, 7,5 s e 10 s): `LoadingGateController` espera Configurações salvas, primeira música baixada, personagem com a aparência, toda textura e malha a até 400 studs e tudo quieto por 1,5 s (fila de download, peças chegando, memória de textura); aí põe `LoadingReady`. Números em `GameConfig.Loading`.
+- O chão (`MaterialVariant`) não tem aviso de pronto no Roblox: ele entra na conta pela fila de download e pela memória de textura paradas.
+- Ninguém fica preso: 30 s sem nenhum avanço libera, e a espera por tudo quieto soma no máximo 45 s; textura que falha duas vezes não segura.
+- A música só toca depois da tela e com as Configurações salvas valendo (`SettingsReady`). As texturas dos cartões da mochila baixam depois da tela.
 - Cobre a tela inteira, com a barra do Roblox escondida (`TopbarEnabled`) enquanto ela estiver aberta. O 3D continua rodando atrás: é o tempo de as luzes acenderem sem o jogador ver.
 
 #### Largar tralha (09/11/2026)
@@ -318,6 +323,20 @@ A engrenagem no canto de baixo à direita abre a janela (`Client/SettingsControl
 
 Na luta fora da Arena (Torre, Super chefe, PvP Solo, Duelo: tela `Battle`) a engrenagem vai para o canto de CIMA à direita, abaixo da faixa do Roblox, e a tela fica por cima da luta (`DisplayOrder` 61; `Settings` no `KEEP_GUIS` do `BattleController`). Antes sumia. Na Arena (tela `ArenaBattle`, evento e PvP Arena) também sobe, mas só para quem está LUTANDO (atributo `Playing` da tela); quem só assiste ao evento fica com ela no canto de baixo (15/12/2026, pedido do usuário).
 
+#### Abas (31/12/2026, pedido do usuário)
+Três botões no alto da janela (`SettingsConfig.Tabs`; cada opção diz a dela em `Tab`):
+- **Vídeo**: Gráficos, Saturação.
+- **Áudio**: Música, Sons e, no fim, Créditos.
+- **Acessibilidade**: Opacidade dos brainrots, câmera no pulo, Modo cinetose, vinhetas e, no fim, o Filtro de brainrots.
+
+Reabrir a janela volta na última aba usada (até sair do jogo).
+
+#### Câmera atravessa e o que está perto some (para todo mundo desde 31/12/2026, pedido do usuário; era só no Modo cinetose)
+- A câmera atravessa peças e modelos (`CameraRig` `throughParts`). Só param ela: o Terrain, a água e o piso feito de peças (topo da altura dos pés para baixo, `floorOn`), para ela não ir para baixo do píer ou da arena de um evento.
+- O que está a até 6 studs da câmera some e fica com borda branca (`NearCameraController`).
+- **Chão nunca some** (`Config/NearCameraConfig`): peça deitada e fina da altura dos pés para baixo, em qualquer lugar, e as malhas da lista `Floors` (pracinha da Torre, píer, chão dos terrenos, ruas, praça). Malha nova que tem chão junto com outra coisa = pôr na lista.
+- **A Torre some inteira** (`Groups`): a distância conta pelas formas invisíveis de colisão, não pela caixa das malhas. O Coliseu continua sem sumir (`KeepNearCamera`).
+
 #### Áudio
 Barras de 🎵 Música e 🔊 Sons (Kind "Volume"): mudam o Volume dos `SoundGroup` "Music" e "Sounds" do `SoundService`. Todo som novo do jogo tem que ir num desses grupos.
 
@@ -341,7 +360,7 @@ Sons padrão do personagem do Roblox (passos, nadar, pular, cair, aterrissar, mo
 - **Sem névoa em nenhum gráfico** (22/12/2026, pedido do usuário; só o Alto ainda tinha): `Density` 0 no `World/LightingSetup`. Ver Dia e noite.
 - **Ovos do centro sempre aparecem** em todo gráfico (22/12/2026, pedido do usuário), menos no Baixo dentro do Coliseu. Ver [Campo de ovos](ovos.md).
 - Quem aplica escuta `Client/UI/GraphicsMode.changed`. Ver Desempenho.
-- **🎨 Saturação** (`Id = "Saturation"`, Kind "Slider", 22/12/2026, pedido do usuário): barra de 70% a 100% (padrão 100%, o jogo como sempre foi). Tira até 30% da cor de tudo que é 3D (mapa, chão, brainrots, ovos, efeitos), também nas lutas; menus, textos e brainrots desenhados nos menus não mudam.
+- **🎨 Saturação** (`Id = "Saturation"`, Kind "Slider", 22/12/2026, pedido do usuário): barra de 70% a 120% (padrão 100%; até 120% desde 28/12/2026, pedido do usuário: 120% = o jogo como era antes de sair a saturação extra, `To = 1.2`; a migração 20 manteve a porcentagem de cada um). Muda a cor de tudo que é 3D (mapa, chão, brainrots, ovos, efeitos), também nas lutas; menus, textos e brainrots desenhados nos menus não mudam.
   - Como funciona: `WorldLight.setSaturation` multiplica a cor do `ColorCorrectionEffect` do jogo, por cima do dia e da noite (Dia e noite). O salvo é de 0 a 1; `From = 0.7` no `SettingsConfig` diz quanto vale a ponta esquerda (`SettingsConfig.amount`).
   - Placas e nomes que flutuam no mundo sem `AlwaysOnTop` são desenhados junto com o 3D e podem perder um pouco de cor também (falta ver no teste).
 
@@ -356,25 +375,23 @@ Sons padrão do personagem do Roblox (passos, nadar, pular, cair, aterrissar, mo
   - câmera sempre reta: nunca entorta para o lado (`MotionComfortController` `level`, depois de todos os efeitos) nem vira sozinha (modo "Follow" do Roblox, padrão no celular, vale como o clássico, no `CameraRig`; o Roblox não deixa script mudar `DevTouchCameraMode`); só o jogador gira;
   - o ponto seguido não anda com a inclinação do corpo (nadar deitado, cair no chão; `JumpCameraController` `uprightFix`);
   - dentro da água a câmera fica na altura de quando você entrou, até pisar em terra (`JumpCameraController`, `inWater`);
-  - câmera parada em TODO pulo, mesmo com "Mexer a câmera ao pular" marcada; a altura anda por uma mola sem tranco (`comfortStep`/`smooth`): cair na água freia de leve, pisou = 2 s;
+  - no pulo vale a opção "Mexer a câmera ao pular" (26/12/2026, pedido do usuário; antes ficava parada em todo pulo): marcada, a câmera sobe e desce junto; desmarcada, fica parada; a altura anda por uma mola sem tranco (`comfortStep`/`smooth`): cair na água freia de leve, pisou = 2 s;
   - perto da borda da tela (22/12/2026, pedido do usuário): cabeça ou pé a 10% da borda de cima/baixo = a câmera começa a ir até você devagar, como ao pisar (`reachOf`, `NEAR_PART`, `LAND_TIME`; chegou em você, para de novo, `chasing`). Sair um pouco da tela pode: segurar o corpo nela à força ficou brusco (reclamação no mesmo dia). Só bem longe, numa queda alta, ela vai mais depressa (`FAR_FROM`/`FAR_TO`);
-  - câmera atravessa peças e modelos, só o chão (Terrain) e a água param ela (`CameraRig` `throughParts`);
-  - objeto a até 6 studs (era 3) da câmera some e fica só com uma borda branca até ela se afastar (`Client/Controllers/NearCameraController`; coisa grande, como casa e terreno, some só a peça de perto; não vale em câmera por script);
   - mira "+" fixa no meio da tela, a 42,4% da altura (`Client/Controllers/MotionComfortController`), atrás das janelas.
 - **🌀 Vinheta ao mover a câmera** (`Id = "VignetteOnMove"`, caixinha logo acima da Vinheta, desligada por padrão; 22/12/2026, pedido do usuário): enquanto a câmera GIRA (botão direito, dedo, controle), a borda cresce 30% em cima da barra (0 → 30%, 50 → 80%, 100 → 130%) em 0,1 s; parou, volta em 0,2 s (`Vignette` `MOVE_EXTRA`/`GROW_SECONDS`/`SHRINK_SECONDS`). Girou com o botão direito apertado ou com o dedo na tela = a borda só volta ao soltar, mesmo com a câmera parada (`held`; no celular o dedo do analógico e os que estão em botões não contam, `fingers`/`walkFinger`). Zoom, andar e câmeras por script (luta, mina, espectador) não contam. As fileiras do desenho só mudam de lugar a cada quadro; o degradê é refeito só quando a barra ou a tela muda.
 - **🏃 Vinheta ao se mover** (`Id = "VignetteOnWalk"`, desligada por padrão; 22/12/2026, pedido do usuário): igual à de mover a câmera, enquanto o personagem anda, nada, pula ou cai (velocidade da raiz, `WALK_SPEED`/`FALL_SPEED`/`WALK_HOLD`). As duas juntas = vale a maior, não somam.
 - **Força** das duas (`VignetteMoveStrength`/`VignetteWalkStrength`, 0 = Fraco por padrão): barra Fraco → Forte que só aparece embaixo da caixinha marcada (`ShowWith` e `Ends` no `SettingsConfig`). Fraco = 30%; Forte = 60% a mais que isso, 48% (`Vignette` `STRONG`).
-- **⚫ Vinheta** (`Id = "Vignette"`, Kind "Slider", 0% por padrão, até 100%; pedido do usuário, como nos jogos de VR): borda SEMPRE preta em volta da tela; a barra muda o TAMANHO (o buraco oval do meio fecha, as laterais somem primeiro), nunca a opacidade; beirada suave. Só por cima do 3D: `Client/UI/Vignette` é uma tela com o DisplayOrder mais baixo (−50), então toda a HUD fica por cima (`KEEP_GUIS` das lutas; na animação de abrir ovo ela some e volta no fim, porque os ovos são 3D e tela sempre tapa o 3D, 24/12/2026; BillboardGui na frente da câmera não apareceu); nomes e placas que flutuam no mundo podem ficar embaixo dela (o usuário confirmou), só a HUD não. Vale na luta e no abrir ovo, com ou sem o Modo cinetose.
+- **⚫ Vinheta** (`Id = "Vignette"`, Kind "Slider", 0% por padrão, até 100%; pedido do usuário, como nos jogos de VR): borda SEMPRE preta em volta da tela; a barra muda o TAMANHO (o buraco oval do meio fecha, as laterais somem primeiro), nunca a opacidade; beirada suave. Só por cima do 3D: `Client/UI/Vignette` é uma tela com o DisplayOrder mais baixo (−50), então toda a HUD fica por cima (`KEEP_GUIS` das lutas; na animação de abrir ovo ela some e volta no fim, porque os ovos são 3D e tela sempre tapa o 3D, 24/12/2026; BillboardGui na frente da câmera não apareceu); nomes e placas que flutuam no mundo podem ficar embaixo dela (o usuário confirmou), só a HUD não. Não aparece em nenhum modo de combate, nem na formação antes da luta (26/12/2026, pedido do usuário; `BattleView.fighting`; quem só assiste à Arena do evento continua com ela), e volta quando a luta fecha. Vale com ou sem o Modo cinetose.
 - **Zoom máximo** da câmera: 112 studs (`GameConfig.CameraMaxZoom`; era 400), a distância em que o usuário estava no Studio.
 
 #### Créditos
-No fim da lista, "📜 Créditos" (`SettingsConfig.Credits`). Falta o autor e a licença do modelo do Ovo de Ninho.
+No fim da aba Áudio, "📜 Créditos" (`SettingsConfig.Credits`). Falta o autor e a licença do modelo do Ovo de Ninho.
 
 #### Opção nova
-Uma entrada em `SettingsConfig.Options` (Kind "Volume", "Slider" (efeito no `applySlider`), "Choice" ou "Toggle", os dois últimos com `Section` e `Choices`), o efeito no `SettingsController` (`applyChoice`) e, se for valor de botões, `Choices`.
+Uma entrada em `SettingsConfig.Options` (com o `Tab`; Kind "Volume", "Slider" (efeito no `applySlider`), "Choice" ou "Toggle", os dois últimos com `Section` e `Choices`), o efeito no `SettingsController` (`applyChoice`) e, se for valor de botões, `Choices`.
 
 #### Filtro de brainrots (07/12/2026, pedido do usuário)
-- Botão "🗑️ Filtro de brainrots" na seção FILTRO → página "Filtro" na mesma janela (`SettingsController` `buildFilterPage`/`rebuildFilter`): uma carta por espécie do Index (raridade mais alta primeiro); clicar marca/desmarca na hora (vermelha com 🗑️) e manda `SetBrainrotFilter(espécie, ligado)`.
+- Botão "🗑️ Filtro de brainrots" na seção FILTRO da aba Acessibilidade → página "Filtro" na mesma janela (`SettingsController` `buildFilterPage`/`rebuildFilter`): uma carta por espécie do Index (raridade mais alta primeiro); clicar marca/desmarca na hora (vermelha com 🗑️) e manda `SetBrainrotFilter(espécie, ligado)`.
 - Mutados: uma linha por mutação ("✨ Dourados" e "🌈 Arco-íris"), cada uma com Guardar/Jogar fora → `SetBrainrotFilterMutated(mutação, ligado)`. Padrão Guardar: Dourado/Arco-íris de espécie filtrada ficam, cada um pela sua linha.
 - Dados `BrainrotFilter` (espécie → true) e `BrainrotFilterMutations` (mutação → true = jogar fora); não zeram no rebirth. Handlers no `SettingsService`.
 - 10/12/2026 (pedido do usuário): janela aberta = DisplayOrder 500, por cima de tudo (luta, cartas da masmorra, avisos); fechada volta a 34 (61 na luta).
@@ -411,6 +428,7 @@ Pedido do usuário em 22/12/2026: o dia vira noite antes de cada troca dos ovos 
 - Faltando **10 s**, amanhece: é o anoitecer ao contrário (23/12/2026, pedido do usuário: o céu mudava de repente), o sol sobe por onde desceu e o céu clareia aos poucos, e fica dia na hora em que os ovos trocam. Dá uns 35 s de noite, com a lua quase parada.
 - A noite é **clara**, de luar bem azul (mais azul no mesmo dia, pedido do usuário, com a mesma claridade; 22/12/2026, o usuário achou a primeira "muito escura"): a claridade de uns 40% do anoitecer, com lua e estrelas. Nunca escurecer mais que isso sem ele pedir.
 - Todos veem a mesma hora do dia. O Modo blitz não muda nada: só conta a troca de verdade.
+- **Luzes do píer e da Peixaria** (31/12/2026, pedido do usuário): acendem já na tardinha e ficam até amanhecer. De dia ficam carregadas com o brilho quase em zero, e cada uma acende um pouco depois da outra (atributo `LampDelay`; `From`/`To` próprios na linha do `DayNightConfig.Lamps`), para não travar. [Píer de pesca](pesca.md)
 - **Lamparinas das casas** (22/12/2026, pedido do usuário): as duas da frente acendem no meio do anoitecer e apagam no meio do amanhecer. De noite o vidro brilha laranja e clareia a parede e o chão; de dia ficam fracas.
 - **Sons**: grilos 2 s antes de ficar noite (6 s, sumindo a partir dos 3 s) e um de dois galos 1 s antes de ficar dia, o mesmo para todos. Quem está numa luta (Torre, masmorra, PvP, Arena) não ouve.
 - A mina e a masmorra têm a luz delas, igual a qualquer hora. As lutas da Torre são ao ar livre: lá também anoitece.
@@ -423,8 +441,10 @@ Pedido do usuário em 22/12/2026: o dia vira noite antes de cada troca dos ovos 
 - Mudança quase reta do começo ao fim (`ease`), sem correr no meio. De noite o sol e o céu quase não iluminam: por isso a luz ambiente da noite é mais forte que a do pôr do sol. `DawnClock` (19,2) = hora em que a noite acaba. O céu do Roblox troca de cor só com o sol perto do horizonte: até 23/12/2026 o sol dava a volta por trás (12 horas em 10 s) e passava ali em cerca de 1 s. Agora volta pelo mesmo caminho (3 horas em 10 s) e ainda desacelera no meio (`DawnSlowMiddle`), no passo do anoitecer.
 - `Config/DayNightConfig` (tempos e cores da tardinha, do pôr do sol e da noite), `Client/Controllers/DayNightController` (hora e sons), `Client/UI/WorldLight` (dono da luz do mundo na tela). Nada no servidor: cada tela calcula pela hora do servidor.
 - A luz do dia continua no `Server/World/LightingSetup`; o `WorldLight` lê de lá.
+- **Sem saturação extra** (28/12/2026, pedido do usuário): `Saturation` 0 em todas as luzes (era 0,2 de dia e 0,15 de noite); não pôr de volta.
 - A opção Saturação das Configurações entra por cima da saturação do dia e da noite (`WorldLight.setSaturation`).
 - Tela que precisa de outra luz usa `WorldLight.override(fonte, valores)` e `release(fonte)`. Guardar e devolver o `Lighting` à mão devolveria o dia no meio da noite.
 - Sem trocar de skybox: o céu padrão do Roblox já tem lua e estrelas, que aparecem com o `ClockTime`. Trocar o skybox seria de uma vez, sem fade.
+- Brilho macio em volta de lâmpada acesa (31/12/2026, pedido do usuário: "um pouquinho de bloom" no píer): `Halo` na linha dela em `DayNightConfig.Lamps` (tamanho, força, cor). É uma imagem, aparece em todos os gráficos; o Bloom do jogo só existe no Alto e só pega coisa muito clara.
 - Lâmpada que acende de noite: peça Neon ou luz do mapa com a etiqueta `NightLamp` + uma linha com o nome dela em `DayNightConfig.Lamps` (valor de dia e de noite). `Client/Controllers/NightLampController` lê o `WorldLight.dark()`. No gráfico Baixo a luz na parede some e o brilho do vidro fica. Casa: `LanternGlow`, `LanternCore`, `LanternLight`, postas por `tools/plots/new_house`. Luz forte (2,2) deixava a casa toda laranja: 0,8 é o certo.
 - Volumes em `SoundConfig`: `Rooster` 0,4 (era 0,5) e `Crickets` 0,5. O galo começa 1 s antes de ficar dia (`RoosterBefore`; 23/12/2026, pedido do usuário).
